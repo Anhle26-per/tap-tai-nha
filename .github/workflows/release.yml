@@ -20,8 +20,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          TITLE=$(git tag -l --format='%(contents:subject)' "$TAG")
-          BODY=$(git tag -l --format='%(contents:body)' "$TAG")
+          git fetch origin "refs/tags/$TAG:refs/tags/$TAG" --force
+          TITLE=$(git for-each-ref --format='%(contents:subject)' "refs/tags/$TAG")
+          BODY=$(git for-each-ref --format='%(contents:body)' "refs/tags/$TAG")
           if [ -z "$TITLE" ]; then
             TITLE="$TAG"
           fi
