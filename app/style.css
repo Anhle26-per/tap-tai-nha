@@ -481,3 +481,65 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
   width: 100%; min-height: 68px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--bg); color: var(--text); padding: 8px 10px; font: inherit; font-size: 15px; resize: vertical;
 }
+
+/* ---------- Missed Session Recovery & Week Preview ---------- */
+.missed-banner {
+  background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+  border-left: 4px solid var(--accent); border-radius: var(--radius);
+  padding: 12px 14px; margin: 10px 0;
+}
+.missed-banner .mb-title { font-weight: 700; font-size: 15px; color: var(--text); }
+.missed-banner .mb-sub { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+.missed-banner .mb-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+.reason-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.reason-btn {
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+  padding: 8px 6px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 40px;
+}
+.reason-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.opt-card {
+  border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
+  background: var(--surface-2); margin-top: 8px;
+}
+.opt-card.best { border-color: var(--accent); background: var(--surface); }
+.opt-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
+.opt-desc { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+
+.week-preview { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+.wp-cell {
+  border-radius: 7px; padding: 4px 2px; text-align: center; font-size: 10px;
+  background: var(--surface); border: 1px solid var(--line); line-height: 1.2;
+}
+.wp-cell b { display: block; font-size: 10px; color: var(--text-2); }
+.wp-cell span { display: block; font-weight: 700; margin-top: 1px; }
+.wp-cell.rest { background: var(--surface-2); color: var(--text-2); border-color: transparent; }
+.wp-cell.hi { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.wp-cell.done { background: var(--good-soft); color: var(--good); border-color: transparent; }
+.wp-cell.skipped { background: color-mix(in srgb, var(--text-2) 12%, var(--surface)); color: var(--text-2); border-color: transparent; }
+
+.cell.skipped {
+  background: color-mix(in srgb, var(--text-2) 14%, var(--surface-2));
+  border-color: transparent; color: var(--text-2);
+}
+
+/* ---------- Nutrition (Protein & Water) ---------- */
+.nutri-row { display: grid; gap: 10px; }
+.nutri-item { display: grid; gap: 5px; }
+.nutri-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 14px; font-weight: 700; }
+.nutri-head .nv { font-variant-numeric: tabular-nums; }
+.pbar {
+  height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
+}
+.pbar i { display: block; height: 100%; border-radius: 999px; transition: width .2s ease; }
+.pbar.pro i { background: var(--accent); }
+.pbar.wat i { background: #2b7cb3; }
+.pbar.ok i { background: var(--good); }
+.quick-adds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.qa-btn {
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px;
+  padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 32px;
+}
+.qa-btn:active { transform: scale(.97); }
+.nutri-foot { display: flex; gap: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

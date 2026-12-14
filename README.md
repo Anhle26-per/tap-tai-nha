@@ -9,16 +9,19 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
 - **Đồng hồ Bụng, Giãn cơ & Dẫn nhịp 3-2-1**: bấm giờ nhanh cho *Plank*, *Plank nghiêng 2 bên* (tự báo đổi bên), *Hollow hold*; đồng hồ giãn cơ **7 tư thế × 35s** (có nút bỏ qua bước); dẫn nhịp chậm **3-2-1** bằng tiếng bíp khi chạm ngưỡng tăng độ khó.
 - **Tăng tạ tự động**: đủ số hiệp và mọi hiệp chạm số lần trên cùng thì buổi sau app gợi ý "Lên X kg" kèm cách lắp bánh. Tạ 14,5 kg thì gợi ý tăng độ khó. Tuần Tết giữ nguyên tạ.
-- **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
+- **Trợ lý bù buổi thông minh**: nếu hôm trước lỡ buổi, mở app sẽ tự hiện banner nhắc + xem trước lịch 7 ngày để chọn **bù vào ngày nghỉ CN** (giữ đủ 100% buổi), **ưu tiên giữ Thân trên & Tay** khi lỡ nhiều buổi, hoặc đánh dấu **Nghỉ chủ động**. Có nút *"Không tập?"* ngay trong ngày để xem ngay ngày mai tập gì.
+- **Đếm nhanh Đạm & Nước uống**: cộng nhanh theo khẩu phần (*Trứng, Sữa, Ức gà/thịt, Cá/đậu, Whey, Nước*) ngay trên màn Hôm nay; đạt mục tiêu Đạm tự động tick **Đủ đạm**, tùy chỉnh được mục tiêu Đạm/Nước trong tab Thêm.
+- **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: đếm ngược đến Tết, biểu đồ cân nặng và vòng bụng, nhắc lịch chụp ảnh, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: xuất/nhập file sao lưu JSON, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v2`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chỉnh mục tiêu Đạm/Nước, xuất/nhập file sao lưu JSON, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v3`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.0.0`**: bổ sung bộ 50 ảnh hướng dẫn 3D, tab Thư viện Động tác, hình vẽ lắp bánh tạ SVG, tự tính tạ làm nóng 50%/75%, đồng hồ Bụng/Giãn cơ/Tempo 3-2-1, ghi chú buổi tập & RPE, lưu ảnh tiến độ IndexedDB + thanh trượt Before/After và tải sẵn 50 ảnh offline.
+- **Bản mới nhất — `v2.1.0`**: thêm **Trợ lý bù buổi thông minh** (tự nhắc khi lỡ buổi, xem trước lịch 7 ngày, tự ưu tiên thân trên & tay khi thiếu ngày bù, nút "Không tập?" xem mai tập gì, trạng thái Nghỉ chủ động) và **Đếm nhanh Đạm & Nước uống** (cộng nhanh 1 chạm, hoàn tác, tự tick *Đủ đạm* khi đạt mốc, tùy chỉnh mục tiêu).
+- **`v2.0.0`**: bộ 50 ảnh hướng dẫn 3D, tab Thư viện Động tác, hình vẽ lắp bánh tạ SVG, tự tính tạ làm nóng 50%/75%, đồng hồ Bụng/Giãn cơ/Tempo 3-2-1, ghi chú buổi tập & RPE, lưu ảnh tiến độ IndexedDB + thanh trượt Before/After.
 
 ## Cấu trúc
 | Đường dẫn | Là gì |

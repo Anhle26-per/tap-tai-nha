@@ -1,7 +1,7 @@
 // Service worker: cho app chạy khi không có mạng.
 // Chiến lược "mạng trước": có mạng thì luôn lấy bản mới nhất (nên đẩy code lên GitHub
 // là điện thoại tự cập nhật), mất mạng thì dùng bản đã lưu.
-const CACHE = 'tap-den-tet-v2';
+const CACHE = 'tap-den-tet-v3';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

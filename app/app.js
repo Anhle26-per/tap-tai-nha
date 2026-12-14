@@ -16,9 +16,22 @@
   const PLAN_END = PLAN.meta.end;
   const TET = '2027-02-06';
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v2';
+  const CACHE_NAME = 'tap-den-tet-v3';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
+  const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
+  const PROTEIN_PRESETS = [
+    { lbl: '🥚 Trứng +6g', p: 6 },
+    { lbl: '🥛 Sữa +8g', p: 8 },
+    { lbl: '🍗 Ức gà/thịt +28g', p: 28 },
+    { lbl: '🐟 Cá/đậu +22g', p: 22 },
+    { lbl: '🥤 Whey +25g', p: 25 },
+    { lbl: '+10g', p: 10 },
+  ];
+  const WATER_PRESETS = [
+    { lbl: '💧 +250ml', w: 250 },
+    { lbl: '🍼 +500ml', w: 500 },
+  ];
   const PHOTO_ANGLES = [
     { key: 'front', label: 'Trước' },
     { key: 'side', label: 'Nghiêng' },
@@ -83,11 +96,23 @@
     measures: {},     // date -> { weight, waist }
     photos: {},       // date -> true
     notes: {},        // date -> { feel, text }
+    skipped: {},      // date -> { reason, at }
+    nutrition: {},    // date -> { protein, water, log: [{dp, dw, lbl}] }
+    goals: { protein: 100, water: 2000 },
   });
+  const normalizeState = st => {
+    const base = defaultState();
+    const out = Object.assign(base, st);
+    out.goals = Object.assign({ protein: 100, water: 2000 }, (st && st.goals) || {});
+    out.skipped = Object.assign({}, (st && st.skipped) || {});
+    out.nutrition = Object.assign({}, (st && st.nutrition) || {});
+    out.notes = Object.assign({}, (st && st.notes) || {});
+    return out;
+  };
   const loadState = () => {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && s.v === 1) return Object.assign(defaultState(), s);
+      if (s && s.v === 1) return normalizeState(s);
     } catch (e) { /* bỏ qua */ }
     return defaultState();
   };
@@ -147,7 +172,140 @@
     return { ok: true, moves, dropped };
   }
   const weekDates = date => { const m = mondayOf(date); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)); };
-  const weekHasMoves = date => weekDates(date).some(d => Object.prototype.hasOwnProperty.call(S.moves, d));
+  const weekHasMoves = date => weekDates(date).some(d => Object.prototype.hasOwnProperty.call(S.moves, d) || !!(S.skipped && S.skipped[d]));
+
+  // ===================== Trợ lý bù buổi thông minh =====================
+  function missedInWeek(refDate) {
+    return weekDates(refDate).filter(d => inPlan(d) && d < refDate && dayStatus(d) === 'missed');
+  }
+  function previewOfWeek(refDate, moves, skipped, highlightDate) {
+    return weekDates(refDate).map(d => {
+      if (!inPlan(d)) return { d, empty: true };
+      const log = S.logs[d];
+      if (log && log.done) {
+        const s = sessionFor(d, moves);
+        return { d, label: SHORT[sessionName(s)] || sessionName(s), cls: 'done' };
+      }
+      if (skipped && skipped[d]) return { d, label: 'Nghỉ*', cls: 'skipped' };
+      const s = sessionFor(d, moves);
+      if (s && s.rest) return { d, label: 'Nghỉ', cls: 'rest' };
+      const lbl = SHORT[sessionName(s)] || sessionName(s);
+      return { d, label: lbl, cls: d === highlightDate ? 'hi' : '' };
+    });
+  }
+  function renderWeekPreview(cells) {
+    return `<div class="week-preview">${cells.map(c => c.empty
+      ? `<div class="wp-cell" style="visibility:hidden"></div>`
+      : `<div class="wp-cell ${c.cls}"><b>${wdShort(c.d)}</b><span>${esc(c.label)}</span></div>`).join('')}</div>`;
+  }
+  function buildWeekPlan(missedDates, fromDate, mode, reason = 'ignored') {
+    const mon = mondayOf(fromDate);
+    const sun = addDays(mon, 6);
+    const end = sun > PLAN_END ? PLAN_END : sun;
+    const missedSet = new Set(missedDates);
+    const availDates = [];
+    for (let d = fromDate; d <= end; d = addDays(d, 1)) {
+      if (!inPlan(d) || missedSet.has(d)) continue;
+      if (logHasProgress(S.logs[d]) || (S.skipped && S.skipped[d])) continue;
+      availDates.push(d);
+    }
+    const pendingSrcs = [];
+    const seenSrc = new Set();
+    for (const d of [...missedDates, ...availDates]) {
+      const src = srcOf(d, S.moves);
+      if (src && src !== 'rest' && DAY_BY_DATE[src] && DAY_BY_DATE[src].session !== 'Nghỉ' && !seenSrc.has(src)) {
+        seenSrc.add(src);
+        pendingSrcs.push(src);
+      }
+    }
+    const moves = JSON.parse(JSON.stringify(S.moves));
+    const skipped = JSON.parse(JSON.stringify(S.skipped || {}));
+    let dropped = [];
+    if (mode === 'ignore') {
+      missedDates.forEach(d => { skipped[d] = { reason, at: Date.now() }; });
+    } else {
+      let orderedKept = pendingSrcs;
+      if (mode === 'priority' && pendingSrcs.length > availDates.length) {
+        const sorted = [...pendingSrcs].sort((a, b) => {
+          const pa = SESSION_PRIORITY[DAY_BY_DATE[a].session] || 0;
+          const pb = SESSION_PRIORITY[DAY_BY_DATE[b].session] || 0;
+          return pb !== pa ? pb - pa : a.localeCompare(b);
+        });
+        const kept = new Set(sorted.slice(0, availDates.length));
+        orderedKept = pendingSrcs.filter(s => kept.has(s));
+        dropped = pendingSrcs.filter(s => !kept.has(s));
+      }
+      for (let k = 0; k < availDates.length; k++) {
+        const d = availDates[k];
+        if (k < orderedKept.length) moves[d] = orderedKept[k];
+        else if (DAY_BY_DATE[d] && DAY_BY_DATE[d].session === 'Nghỉ') delete moves[d];
+        else moves[d] = 'rest';
+      }
+      missedDates.forEach(d => {
+        if (DAY_BY_DATE[d] && DAY_BY_DATE[d].session === 'Nghỉ') delete moves[d];
+        else moves[d] = 'rest';
+        delete skipped[d];
+      });
+      weekDates(fromDate).forEach(d => { if (moves[d] === d) delete moves[d]; });
+    }
+    const nextNonRest = (() => {
+      for (let d = fromDate; d <= end; d = addDays(d, 1)) {
+        if (skipped[d]) continue;
+        const s = sessionFor(d, moves);
+        if (s && !s.rest) return { date: d, session: s.day.session };
+      }
+      return null;
+    })();
+    const firstDaySess = (() => {
+      if (skipped[fromDate]) return 'Nghỉ';
+      const s = sessionFor(fromDate, moves);
+      return s ? (s.rest ? 'Nghỉ' : s.day.session) : 'Nghỉ';
+    })();
+    const preview = previewOfWeek(fromDate, moves, skipped, fromDate);
+    return { mode, moves, skipped, dropped, nextNonRest, firstDaySess, preview, canFitAll: pendingSrcs.length <= availDates.length, hasAvail: availDates.length > 0 };
+  }
+  function buildRecoveryOptions(missedDates, fromDate, isFutureSkip, reason = 'busy') {
+    const opts = [];
+    const probe = buildWeekPlan(missedDates, fromDate, 'shift_all', reason);
+    const targetDayLabel = `${wdShort(fromDate)} ${dm(fromDate)}`;
+    if (probe.hasAvail) {
+      if (probe.canFitAll) {
+        opts.push({
+          mode: 'shift_all',
+          best: true,
+          badge: 'Khuyên dùng',
+          title: isFutureSkip
+            ? `Dời sang ${targetDayLabel}: ${probe.firstDaySess}`
+            : `Bù buổi lỡ ngay hôm nay (${probe.firstDaySess})`,
+          desc: 'Dùng ngày nghỉ cuối tuần để bù, giữ đủ 100% các buổi trong tuần.',
+          plan: probe,
+        });
+      } else {
+        const pr = buildWeekPlan(missedDates, fromDate, 'priority', reason);
+        const dropTxt = pr.dropped.map(s => DAY_BY_DATE[s].session).join(', ');
+        opts.push({
+          mode: 'priority',
+          best: true,
+          badge: 'Ưu tiên thân trên',
+          title: isFutureSkip
+            ? `Giữ buổi chính · ${targetDayLabel} tập ${pr.firstDaySess}`
+            : `Ưu tiên thân trên & tay (${pr.firstDaySess})`,
+          desc: dropTxt ? `Không đủ ngày bù nên tự cắt buổi nhẹ hơn (${dropTxt}) để giữ các buổi chính.` : 'Xếp lại các buổi ưu tiên cao nhất trong tuần.',
+          plan: pr,
+        });
+      }
+    }
+    const ig = buildWeekPlan(missedDates, fromDate, 'ignore', isFutureSkip ? reason : 'ignored');
+    opts.push({
+      mode: 'ignore',
+      best: !probe.hasAvail,
+      badge: probe.hasAvail ? '' : 'Khuyên dùng',
+      title: isFutureSkip ? `Nghỉ chủ động hôm nay · ${targetDayLabel} giữ lịch gốc` : `Bỏ qua buổi lỡ, tập đúng lịch hôm nay (${ig.firstDaySess})`,
+      desc: isFutureSkip ? 'Không đẩy các buổi sau; hôm nay chuyển thành ngày nghỉ phục hồi.' : 'Đánh dấu buổi trước là nghỉ chủ động và tiếp tục giáo án bình thường.',
+      plan: ig,
+    });
+    return opts;
+  }
 
   // ===================== Nhật ký tập =====================
   const getLog = (date, create) => {
@@ -177,6 +335,7 @@
     if (!s) return 'none';
     const log = S.logs[date];
     if (log && log.done) return 'done';
+    if (S.skipped && S.skipped[date] && !logHasProgress(log)) return 'skipped';
     if (s.rest) return 'rest';
     const t = todayISO();
     if (logHasProgress(log)) return date < t ? 'partial' : 'progress';
@@ -670,13 +829,18 @@
     const day = s.day;
     const phase = cal.phase;
     const daysLeft = diffDays(date, TET);
+    const skippedInfo = S.skipped && S.skipped[date];
+    const log = getLog(date, false);
+    const isSkippedDay = !!(skippedInfo && !logHasProgress(log));
+    const isRestDay = s.rest || isSkippedDay;
     h += `<div class="head-meta">
         <span class="badge">Tuần ${cal.week}</span>
         <span class="badge accent">${esc(phase)}</span>
         ${daysLeft > 0 ? `<span class="badge gold">Còn ${daysLeft} ngày đến Tết</span>` : `<span class="badge gold">Mùng 1 Tết 🧧</span>`}
       </div>`;
-    h += `<h1>${s.rest ? (s.moved ? 'Nghỉ (buổi đã dời)' : esc(day.title)) : esc(day.title)}</h1>`;
-    if (s.moved && !s.rest) h += `<div class="muted small">Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}</div>`;
+    h += `<h1>${isSkippedDay ? 'Nghỉ chủ động' : (s.rest ? (s.moved ? 'Nghỉ (buổi đã dời)' : esc(day.title)) : esc(day.title))}</h1>`;
+    if (s.moved && !isRestDay) h += `<div class="muted small">Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}</div>`;
+    if (isToday) h += renderMissedBanner(date);
 
     // Ghi chú
     const notes = [];
@@ -689,11 +853,13 @@
     if (cal.measure) h += renderMeasureCard(date);
     if (cal.photo) h += renderPhotoCard(date);
 
-    if (!s.rest) {
-      h += `<div class="seg" role="group" aria-label="Dụng cụ" style="margin-top:12px">
-          ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
+    if (!isRestDay) {
+      h += `<div class="row" style="margin-top:12px">
+          <div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
+            ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
+          </div>
+          ${!(log && log.done) ? `<button type="button" class="btn sm ghost" data-action="skip-today-sheet" data-date="${date}">Không tập?</button>` : ''}
         </div>`;
-      const log = getLog(date, false);
       const blocks = day.blocks;
       let firstWeighted = true;
       blocks.forEach((b, i) => {
@@ -703,17 +869,22 @@
         } else if (b.type === 'circuit') h += renderCircuit(date, i, b, mode, log);
         else if (b.type !== 'rest') h += renderSimpleBlock(date, i, b, log);
       });
+    } else if (isSkippedDay) {
+      const reasonTxt = skippedInfo.reason === 'tired' ? 'Mệt, nghỉ để cơ thể hồi phục.' : 'Bận việc, nghỉ chủ động hôm nay.';
+      h += `<div class="card"><div class="blk-title">🛌 ${esc(reasonTxt)}</div>
+        <div class="blk-sub" style="margin-top:4px">Giữ đủ đạm và uống đủ nước. Mai xem lịch tập tiếp bình thường!</div>
+        <button type="button" class="link" style="margin-top:6px" data-action="unskip" data-date="${date}">Khôi phục buổi tập hôm nay</button></div>`;
     } else {
       const restText = day && day.blocks[0] && day.blocks[0].text ? day.blocks[0].text : 'Nghỉ ngơi, đi bộ nhẹ nếu muốn.';
       h += `<div class="card"><div class="blk-title">😴 ${esc(restText)}</div>
         <div class="blk-sub">Ngủ đủ và ăn đủ đạm cũng là tập.</div></div>`;
     }
 
+    h += renderNutrition(date);
     h += renderHabits(date);
-    if (!s.rest) h += renderSessionNote(date);
+    if (!isRestDay) h += renderSessionNote(date);
 
-    if (!s.rest) {
-      const log = getLog(date, false);
+    if (!isRestDay) {
       if (log && log.done) {
         h += `<div class="card done" style="text-align:center"><div class="blk-title" style="color:var(--good)">✅ Đã xong buổi này</div>
           <button class="link" data-action="undone">Bỏ đánh dấu hoàn thành</button></div>`;
@@ -721,10 +892,26 @@
         h += `<button class="btn good block" style="margin-top:8px" data-action="finish">Hoàn thành buổi tập</button>`;
       }
       if (date >= todayISO() || !logHasProgress(log)) {
-        h += `<button class="btn ghost block" style="margin-top:8px" data-action="shift-sheet" data-date="${date}">Hôm nay bận? Dời buổi này…</button>`;
+        h += `<button class="btn ghost block" style="margin-top:8px" data-action="skip-today-sheet" data-date="${date}">Hôm nay không tập? Xem ngày mai tập gì…</button>`;
       }
     }
     return h;
+  }
+
+  function renderMissedBanner(date) {
+    const missed = missedInWeek(date);
+    if (!missed.length) return '';
+    const missedNames = missed.map(d => `${wdShort(d)} (${sessionName(sessionFor(d))})`).join(', ');
+    const opts = buildRecoveryOptions(missed, date, false);
+    const best = opts[0];
+    return `<div class="missed-banner">
+      <div class="mb-title">⚠️ Bạn chưa tập ${missed.length} buổi tuần này: ${esc(missedNames)}</div>
+      <div class="mb-sub">Gợi ý: <b>${esc(best.title)}</b> — ${esc(best.desc)}</div>
+      <div class="mb-actions">
+        <button type="button" class="btn primary sm" data-action="apply-recovery" data-missed="${esc(missed.join(','))}" data-from="${date}" data-mode="${best.mode}">Áp dụng gợi ý ngay</button>
+        <button type="button" class="btn sm" data-action="recovery-sheet" data-missed="${esc(missed.join(','))}" data-from="${date}">Xem các lựa chọn…</button>
+      </div>
+    </div>`;
   }
 
   function cueToggle(id, text, name) {
@@ -933,6 +1120,31 @@
       });
     } catch (e) { /* trình duyệt không hỗ trợ IndexedDB */ }
   }
+  function renderNutrition(date) {
+    const n = S.nutrition[date] || { protein: 0, water: 0, log: [] };
+    const goalP = (S.goals && S.goals.protein) || 100;
+    const goalW = (S.goals && S.goals.water) || 2000;
+    const pctP = Math.min(100, Math.round((n.protein / goalP) * 100));
+    const pctW = Math.min(100, Math.round((n.water / goalW) * 100));
+    const pDone = n.protein >= goalP;
+    const wDone = n.water >= goalW;
+    return `<h2>Đạm & Nước hôm nay</h2><div class="card">
+      <div class="nutri-row">
+        <div class="nutri-item">
+          <div class="nutri-head"><span>🥩 Đạm ${pDone ? '✅' : ''}</span><span class="nv">${n.protein} / ${goalP} g</span></div>
+          <div class="pbar pro ${pDone ? 'ok' : ''}"><i style="width:${pctP}%"></i></div>
+          <div class="quick-adds">${PROTEIN_PRESETS.map(x => `<button type="button" class="qa-btn" data-action="nutri-add" data-date="${date}" data-p="${x.p}" data-w="0" data-lbl="${esc(x.lbl)}">${esc(x.lbl)}</button>`).join('')}</div>
+        </div>
+        <div class="nutri-item">
+          <div class="nutri-head"><span>💧 Nước ${wDone ? '✅' : ''}</span><span class="nv">${n.water} / ${goalW} ml</span></div>
+          <div class="pbar wat ${wDone ? 'ok' : ''}"><i style="width:${pctW}%"></i></div>
+          <div class="quick-adds">${WATER_PRESETS.map(x => `<button type="button" class="qa-btn" data-action="nutri-add" data-date="${date}" data-p="0" data-w="${x.w}" data-lbl="${esc(x.lbl)}">${esc(x.lbl)}</button>`).join('')}</div>
+        </div>
+      </div>
+      ${n.log && n.log.length ? `<div class="nutri-foot"><button type="button" class="link small" data-action="nutri-undo" data-date="${date}">↩ Hoàn tác (${esc(n.log[n.log.length - 1].lbl)})</button><span class="spacer"></span><button type="button" class="link small" data-action="nutri-reset" data-date="${date}">Đặt lại</button></div>` : ''}
+    </div>`;
+  }
+
   function renderHabits(date) {
     const cal = DAY_BY_DATE[date];
     const names = (cal && cal.habits) || ['Đủ đạm', '8.000 bước', 'Ngủ 7 tiếng'];
@@ -951,27 +1163,57 @@
     return hv.filter(Boolean).length + (st === 'done' || st === 'rest' ? 1 : 0);
   }
 
-  function shiftSheet(date) {
-    const t = todayISO();
-    const s = sessionFor(date);
-    const one = simulateShift(date, 1);
-    let html = `<h3>Dời buổi ${esc(sessionName(s))} (${wdShort(date)} ${dm(date)})</h3>
-      <p class="muted small">Các buổi sau trong tuần sẽ lùi theo 1 ngày, dùng ngày nghỉ gần nhất để bù. Giai đoạn và tuần không đổi.</p>
-      <div class="actions">`;
-    if (one.ok) {
-      html += `<button class="btn primary" data-action="do-shift" data-date="${date}" data-steps="1">Dời sang ${wdShort(addDays(date, 1))} ${dm(addDays(date, 1))}${one.dropped.length ? ' (bỏ buổi ' + one.dropped.map(d => DAY_BY_DATE[d].session).join(', ') + ')' : ''}</button>`;
-    } else {
-      html += `<div class="note">Đây là ngày cuối tuần nên không dời tiếp được. Bỏ qua buổi này cũng không sao, tuần sau tập tiếp.</div>`;
-    }
-    if (date < t && mondayOf(date) === mondayOf(t)) {
-      const k = diffDays(date, t);
-      const sim = simulateShift(date, k);
-      if (sim.ok) html += `<button class="btn" data-action="do-shift" data-date="${date}" data-steps="${k}">Dời đến hôm nay (${wdShort(t)} ${dm(t)})${sim.dropped.length ? ' · bỏ ' + sim.dropped.map(d => DAY_BY_DATE[d].session).join(', ') : ''}</button>`;
-    }
-    if (weekHasMoves(date)) html += `<button class="btn" data-action="reset-week" data-date="${date}">Khôi phục lịch gốc của tuần này</button>`;
-    html += `<button class="btn ghost" data-action="close-sheet">Đóng</button></div>`;
+  function recoverySheet(missedDates, fromDate) {
+    const opts = buildRecoveryOptions(missedDates, fromDate, false);
+    const missedTxt = missedDates.map(d => `${wdShort(d)} ${dm(d)} (${sessionName(sessionFor(d))})`).join(', ');
+    let html = `<h3>Xử lý buổi chưa tập</h3>
+      <div class="muted small">Chưa tập: ${esc(missedTxt)}. Chọn cách sắp xếp lại tuần này:</div>`;
+    opts.forEach(o => {
+      html += `<div class="opt-card ${o.best ? 'best' : ''}">
+        <div class="opt-head"><span>${esc(o.title)}</span>${o.badge ? `<span class="badge accent">${esc(o.badge)}</span>` : ''}</div>
+        <div class="opt-desc">${esc(o.desc)}</div>
+        ${renderWeekPreview(o.plan.preview)}
+        <button type="button" class="btn ${o.best ? 'primary' : ''} block sm" style="margin-top:8px" data-action="apply-recovery" data-missed="${esc(missedDates.join(','))}" data-from="${fromDate}" data-mode="${o.mode}">Chọn phương án này</button>
+      </div>`;
+    });
+    if (weekHasMoves(fromDate)) html += `<button type="button" class="btn block" style="margin-top:8px" data-action="reset-week" data-date="${fromDate}">Khôi phục lịch gốc của tuần</button>`;
+    html += `<button type="button" class="btn ghost block" style="margin-top:8px" data-action="close-sheet">Đóng</button>`;
     openSheet(html);
   }
+
+  let skipReason = 'busy';
+  function skipTodaySheet(date) {
+    const s = sessionFor(date);
+    const nextDate = addDays(date, 1);
+    const canNext = inPlan(nextDate) && mondayOf(date) === mondayOf(nextDate);
+    const opts = canNext
+      ? buildRecoveryOptions([date], nextDate, true, skipReason)
+      : [{
+        mode: 'ignore', best: true, badge: 'Cuối tuần',
+        title: 'Nghỉ chủ động hôm nay · Tuần sau tập tiếp',
+        desc: 'Hôm nay là cuối tuần nên không dời tiếp sang ngày sau được.',
+        plan: buildWeekPlan([date], date, 'ignore', skipReason),
+      }];
+    let html = `<h3>Hôm nay (${wdShort(date)} ${dm(date)}) không tập ${esc(sessionName(s))}?</h3>
+      <div class="muted small">Chọn lý do để xem ngay ngày mai tập gì và lịch cả tuần:</div>
+      <div class="reason-row">
+        <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="busy" aria-pressed="${skipReason === 'busy'}">🗓️ Bận đột xuất</button>
+        <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="tired" aria-pressed="${skipReason === 'tired'}">🛌 Mệt, cần nghỉ</button>
+      </div>`;
+    opts.forEach(o => {
+      html += `<div class="opt-card ${o.best ? 'best' : ''}">
+        <div class="opt-head"><span>${esc(o.title)}</span>${o.badge ? `<span class="badge accent">${esc(o.badge)}</span>` : ''}</div>
+        <div class="opt-desc">${esc(o.desc)}</div>
+        ${renderWeekPreview(o.plan.preview)}
+        <button type="button" class="btn ${o.best ? 'primary' : ''} block sm" style="margin-top:8px" data-action="apply-skip" data-date="${date}" data-from="${canNext ? nextDate : date}" data-mode="${o.mode}" data-reason="${skipReason}">Áp dụng phương án này</button>
+      </div>`;
+    });
+    if (weekHasMoves(date)) html += `<button type="button" class="btn block" style="margin-top:8px" data-action="reset-week" data-date="${date}">Khôi phục lịch gốc của tuần</button>`;
+    html += `<button type="button" class="btn ghost block" style="margin-top:8px" data-action="close-sheet">Đóng</button>`;
+    openSheet(html);
+  }
+
+  function shiftSheet(date) { skipTodaySheet(date); }
 
   // ===================== Màn Lịch =====================
   function renderCalendar() {
@@ -983,7 +1225,8 @@
         <span><i style="background:var(--good-soft);border:1px solid var(--good)"></i>Đã tập</span>
         <span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Tập dở</span>
         <span><i style="background:var(--miss-soft);border:1px solid var(--miss)"></i>Bỏ lỡ</span>
-        <span>↷ đã dời · ⚖️ đo · 📷 ảnh</span>
+        <span><i style="background:color-mix(in srgb, var(--text-2) 14%, var(--surface-2));border:1px solid var(--line)"></i>Nghỉ chủ động</span>
+        <span>↷ đã dời · ⚖️ đo · 📷 ảnh · 📝 ghi chú</span>
       </div>`;
     for (let mon = mondayOf(PLAN_START); mon <= PLAN_END; mon = addDays(mon, 7)) {
       const first = DAY_BY_DATE[mon] || DAY_BY_DATE[addDays(mon, 1)];
@@ -1011,7 +1254,7 @@
   function calDaySheet(date) {
     const s = sessionFor(date);
     const st = dayStatus(date);
-    const label = { done: 'Đã tập ✅', missed: 'Bỏ lỡ', partial: 'Tập dở', progress: 'Đang tập', rest: 'Nghỉ', today: 'Hôm nay', future: 'Sắp tới' }[st] || '';
+    const label = { done: 'Đã tập ✅', missed: 'Bỏ lỡ', partial: 'Tập dở', progress: 'Đang tập', rest: 'Nghỉ', skipped: 'Nghỉ chủ động 🛌', today: 'Hôm nay', future: 'Sắp tới' }[st] || '';
     const title = s.rest ? (s.moved ? 'Nghỉ (buổi đã dời đi)' : 'Nghỉ') : s.day.title;
     const note = S.notes[date];
     const rpeLabel = note && note.feel ? (RPE_OPTS.find(o => o.key === note.feel) || {}).label : '';
@@ -1242,6 +1485,15 @@
       <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-action="default-mode" data-mode="${k}" aria-pressed="${S.defaultMode === k}">${v}</button>`).join('')}</div>
       <div class="muted small" style="margin-top:6px">Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>
 
+      <h2>Mục tiêu Đạm & Nước hằng ngày</h2>
+      <div class="card">
+        <div class="muted small">Khi cộng đủ mục tiêu Đạm trong ngày, app tự động tick thói quen <b>Đủ đạm</b>.</div>
+        <div class="inline-inputs">
+          <label>Đạm mỗi ngày (g)<div class="field"><input inputmode="numeric" data-goal="protein" value="${esc((S.goals && S.goals.protein) || 100)}"><span class="unit">g</span></div></label>
+          <label>Nước mỗi ngày (ml)<div class="field"><input inputmode="numeric" data-goal="water" value="${esc((S.goals && S.goals.water) || 2000)}"><span class="unit">ml</span></div></label>
+        </div>
+      </div>
+
       <h2>Sao lưu dữ liệu</h2>
       <div class="card">
         <div class="muted small">Dữ liệu chỉ nằm trong trình duyệt của máy này. Thỉnh thoảng hãy xuất file sao lưu để không bị mất khi đổi máy hoặc xóa trình duyệt.</div>
@@ -1393,6 +1645,69 @@
         break;
       }
       case 'undone': { const log = getLog(date, false); if (log) { log.done = false; save(); } closeSheet(); rerender(); break; }
+      case 'nutri-add': {
+        const dp = +el.dataset.p || 0, dw = +el.dataset.w || 0;
+        const n = S.nutrition[date] || (S.nutrition[date] = { protein: 0, water: 0, log: [] });
+        const prevP = n.protein;
+        n.protein = Math.max(0, n.protein + dp);
+        n.water = Math.max(0, n.water + dw);
+        n.log.push({ dp, dw, lbl: el.dataset.lbl || '' });
+        const goalP = (S.goals && S.goals.protein) || 100;
+        if (dp > 0 && prevP < goalP && n.protein >= goalP) {
+          const hv = S.habits[date] || (S.habits[date] = [false, false, false]);
+          if (!hv[0]) { hv[0] = true; toast('Đạt mục tiêu đạm! Đã tự tick Đủ đạm 💪'); }
+        }
+        save(); rerender();
+        break;
+      }
+      case 'nutri-undo': {
+        const n = S.nutrition[date];
+        if (!n || !n.log || !n.log.length) break;
+        const last = n.log.pop();
+        n.protein = Math.max(0, n.protein - (last.dp || 0));
+        n.water = Math.max(0, n.water - (last.dw || 0));
+        const goalP = (S.goals && S.goals.protein) || 100;
+        if ((last.dp || 0) > 0 && n.protein < goalP && S.habits[date] && S.habits[date][0]) {
+          S.habits[date][0] = false;
+        }
+        if (!n.protein && !n.water && !n.log.length) delete S.nutrition[date];
+        save(); rerender();
+        break;
+      }
+      case 'nutri-reset': {
+        delete S.nutrition[date];
+        if (S.habits[date] && S.habits[date][0]) S.habits[date][0] = false;
+        save(); rerender(); toast('Đã đặt lại đạm & nước hôm nay');
+        break;
+      }
+      case 'skip-today-sheet': skipTodaySheet(date); break;
+      case 'skip-reason': skipReason = el.dataset.reason; skipTodaySheet(date); break;
+      case 'recovery-sheet': recoverySheet(el.dataset.missed.split(',').filter(Boolean), el.dataset.from); break;
+      case 'apply-recovery': {
+        const missed = el.dataset.missed.split(',').filter(Boolean);
+        const plan = buildWeekPlan(missed, el.dataset.from, el.dataset.mode, 'ignored');
+        S.moves = plan.moves;
+        S.skipped = plan.skipped;
+        save(); closeSheet(); rerender();
+        toast(plan.dropped.length
+          ? `Đã xếp lại lịch (cắt ${plan.dropped.map(d => DAY_BY_DATE[d].session).join(', ')})`
+          : (plan.mode === 'ignore' ? 'Đã đánh dấu nghỉ chủ động buổi trước' : `Đã xếp bù buổi vào hôm nay (${plan.firstDaySess})`));
+        break;
+      }
+      case 'apply-skip': {
+        const plan = buildWeekPlan([date], el.dataset.from, el.dataset.mode, el.dataset.reason || 'busy');
+        S.moves = plan.moves;
+        S.skipped = plan.skipped;
+        save(); closeSheet(); rerender();
+        const nextLbl = plan.nextNonRest ? `${wdShort(plan.nextNonRest.date)} tập ${plan.nextNonRest.session}` : 'tuần sau tập tiếp';
+        toast(`Hôm nay nghỉ · ${nextLbl}`);
+        break;
+      }
+      case 'unskip': {
+        if (S.skipped) delete S.skipped[date];
+        save(); rerender(); toast('Đã khôi phục buổi tập hôm nay');
+        break;
+      }
       case 'shift-sheet': shiftSheet(date); break;
       case 'do-shift': {
         const sim = simulateShift(date, +el.dataset.steps);
@@ -1403,7 +1718,7 @@
         break;
       }
       case 'reset-week': {
-        weekDates(date).forEach(d => { delete S.moves[d]; });
+        weekDates(date).forEach(d => { delete S.moves[d]; if (S.skipped) delete S.skipped[d]; });
         save(); closeSheet(); rerender(); toast('Đã khôi phục lịch gốc của tuần');
         break;
       }
@@ -1510,6 +1825,14 @@
       const cnt = document.getElementById('lib-count');
       if (res) res.innerHTML = renderLibraryCards();
       if (cnt) cnt.textContent = `Đang hiện ${filterLibraryList().length} bài`;
+    } else if (el.dataset.goal) {
+      const k = el.dataset.goal;
+      const v = Math.round(parseNum(el.value) || 0);
+      if (v > 0) {
+        S.goals = S.goals || { protein: 100, water: 2000 };
+        S.goals[k] = v;
+        save();
+      }
     } else if (el.dataset.action === 'ba-slide') {
       const st = document.getElementById('ba-stage');
       if (st) st.style.setProperty('--pos', el.value + '%');
@@ -1583,7 +1906,7 @@
         const st = obj.state || obj;
         if (!st || st.v !== 1 || typeof st.logs !== 'object') throw new Error('sai định dạng');
         if (!confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?')) return;
-        S = Object.assign(defaultState(), st);
+        S = normalizeState(st);
         save(); rerender(); toast('Đã nhập dữ liệu sao lưu');
       } catch (e) { toast('File không đúng định dạng sao lưu của app'); }
     };
