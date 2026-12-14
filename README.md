@@ -33,17 +33,17 @@ Sau đó mở trình duyệt vào http://localhost:8765. Bấm `Ctrl + C` trong 
 
 ## Đưa lên GitHub để dùng trên điện thoại (làm 1 lần)
 1. Tạo tài khoản ở https://github.com nếu chưa có.
-2. Bấm **New repository**, đặt tên ví dụ `tap-den-tet`, chọn **Public** (GitHub Pages miễn phí cần repo public), không tick thêm gì, bấm **Create repository**.
-3. Trong PowerShell, ở folder này, chạy lần lượt (thay `TEN_BAN` bằng tên tài khoản GitHub):
+2. Bấm **New repository**, đặt tên ví dụ `tap-tai-nha`, chọn **Public** (GitHub Pages miễn phí cần repo public), không tick thêm gì, bấm **Create repository**.
+3. Trong PowerShell, ở folder này, chạy lần lượt:
    ```powershell
-   git remote add origin https://github.com/TEN_BAN/tap-den-tet.git
+   git remote add origin https://github.com/Anhle26-per/tap-tai-nha.git
    ```
    ```powershell
    git push -u origin main
    ```
    Lần đầu Windows sẽ mở cửa sổ đăng nhập GitHub.
 4. Trên trang repo: **Settings → Pages → Source: GitHub Actions**.
-5. Vào tab **Actions**, chờ dấu ✓ xanh (khoảng 1 phút). Link app sẽ là `https://TEN_BAN.github.io/tap-den-tet/`.
+5. Vào tab **Actions**, chờ dấu ✓ xanh (khoảng 1 phút). Link app sẽ là `https://anhle26-per.github.io/tap-tai-nha/`.
 
 ### Cài lên điện thoại
 - **iPhone**: mở link bằng **Safari** → nút Chia sẻ → **Thêm vào MH chính**.
