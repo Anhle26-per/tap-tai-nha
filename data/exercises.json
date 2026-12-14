@@ -1,0 +1,179 @@
+{
+ "Hít đất": {
+  "cue": "Người thẳng từ đầu đến gót, hạ ngực gần chạm sàn, khuỷu chếch 45°. Chưa được 8 cái thì chống gối; làm dễ quá thì gác chân lên ghế.",
+  "per_side": false,
+  "full_kit_variant": "Hít đất",
+  "sessions": [
+   "Đẩy"
+  ]
+ },
+ "Floor press 1 tay": {
+  "cue": "Nằm ngửa, co gối, 1 tay cầm tạ, tay kia duỗi trên sàn. Khuỷu chếch 45°, hạ đến khi bắp tay chạm sàn nhẹ, đẩy thẳng lên. Siết bụng để người không bị xoay.",
+  "per_side": true,
+  "full_kit_variant": "Floor press 2 quả",
+  "sessions": [
+   "Đẩy"
+  ]
+ },
+ "Đẩy vai 1 tay": {
+  "cue": "Đứng, tạ ngang vai, tay kia chống hông. Siết mông và bụng, đẩy thẳng lên đầu, không nghiêng người sang bên.",
+  "per_side": true,
+  "full_kit_variant": "Đẩy vai đứng 2 quả",
+  "sessions": [
+   "Đẩy"
+  ]
+ },
+ "Nâng vai ngang 1 tay": {
+  "cue": "Đứng, tay kia vịn ghế. Khuỷu hơi cong, nâng tạ sang ngang đến ngang vai rồi hạ chậm. Không nhún vai, không lấy đà. Hết 1 bên rồi đổi.",
+  "per_side": true,
+  "full_kit_variant": "Nâng vai ngang 2 quả",
+  "sessions": [
+   "Đẩy"
+  ]
+ },
+ "Duỗi tay sau qua đầu": {
+  "cue": "Hai tay ôm 1 đầu tạ giơ qua đầu, hạ ra sau gáy rồi duỗi thẳng lại; khuỷu luôn chỉ lên trần. Vặn chốt thật chặt trước bài này.",
+  "per_side": false,
+  "full_kit_variant": "Duỗi tay sau qua đầu",
+  "sessions": [
+   "Đẩy"
+  ]
+ },
+ "Hít đất kim cương": {
+  "cue": "Hai tay đặt sát nhau dưới ngực, ngón cái và ngón trỏ chạm thành hình thoi. Hạ ngực xuống gần tay, khuỷu ép sát sườn, rồi đẩy lên. Khó quá thì chống gối.",
+  "per_side": false,
+  "full_kit_variant": "Hít đất kim cương",
+  "sessions": [
+   "Đẩy"
+  ]
+ },
+ "Goblet squat": {
+  "cue": "Ôm dọc 1 quả tạ sát ngực, chân rộng bằng vai. Ngồi xuống đến khi đùi song song sàn, ngực thẳng, gót không nhấc, rồi đứng lên.",
+  "per_side": false,
+  "full_kit_variant": "Goblet squat",
+  "sessions": [
+   "Chân"
+  ]
+ },
+ "RDL ôm 1 quả": {
+  "cue": "Hai tay cùng nắm tay đòn của 1 quả tạ, tạ trước đùi, gối hơi chùng. Đẩy mông ra sau, tạ trượt sát đùi xuống giữa ống chân, lưng luôn thẳng, rồi đẩy hông đứng lên.",
+  "per_side": false,
+  "full_kit_variant": "RDL tạ đòn",
+  "sessions": [
+   "Chân"
+  ]
+ },
+ "Bulgarian split squat (ôm tạ)": {
+  "cue": "Ôm tạ dọc trước ngực. Mu bàn chân sau gác lên ghế, chân trước cách ghế 2 bước. Hạ thẳng người đến khi gối sau gần chạm sàn, đẩy gót chân trước đứng lên.",
+  "per_side": true,
+  "full_kit_variant": "Bulgarian split squat 2 quả",
+  "sessions": [
+   "Chân"
+  ]
+ },
+ "Hip thrust tạ đơn": {
+  "cue": "Bả vai tựa cạnh sofa, đặt tạ nằm ngang trên hông (lót khăn, hai tay giữ tạ). Đạp gót đẩy hông lên đến khi thân thẳng từ vai đến gối, siết mông 1 giây.",
+  "per_side": false,
+  "full_kit_variant": "Hip thrust tạ đòn",
+  "sessions": [
+   "Chân"
+  ]
+ },
+ "Nhón bắp chân 1 chân": {
+  "cue": "Đứng mũi chân trên bậc cửa, tay kia vịn tường. Hạ gót thấp hết cỡ rồi nhón cao hết cỡ, giữ 1 giây.",
+  "per_side": true,
+  "full_kit_variant": "Nhón bắp chân 1 chân",
+  "sessions": [
+   "Chân"
+  ]
+ },
+ "Chèo tạ 1 tay": {
+  "cue": "Một tay và một gối tì lên ghế, lưng phẳng. Kéo tạ về hông, khuỷu sát thân, không xoay người. Xong 1 bên mới đổi bên.",
+  "per_side": true,
+  "full_kit_variant": "Chèo tạ đòn cúi người",
+  "sessions": [
+   "Kéo"
+  ]
+ },
+ "Pullover nằm sàn": {
+  "cue": "Nằm ngửa, hai tay ôm 1 đầu tạ trên ngực. Khuỷu hơi cong, hạ tạ ra sau đầu gần chạm sàn, kéo về bằng lưng.",
+  "per_side": false,
+  "full_kit_variant": "Pullover nằm sàn",
+  "sessions": [
+   "Kéo"
+  ]
+ },
+ "Bay vai sau 1 tay": {
+  "cue": "Cúi người gần song song sàn, tay kia tì ghế. Khuỷu hơi cong, mở tay sang ngang như đôi cánh đến ngang vai, hạ chậm.",
+  "per_side": true,
+  "full_kit_variant": "Bay vai sau 2 quả",
+  "sessions": [
+   "Kéo"
+  ]
+ },
+ "Nằm sấp chữ Y–T": {
+  "cue": "Nằm sấp, trán gần sàn. Nâng hai tay thẳng thành chữ Y, giữ 2 giây, hạ; rồi dang ngang thành chữ T, giữ 2 giây. Mỗi Y + T là 1 lần.",
+  "per_side": false,
+  "full_kit_variant": "Nằm sấp chữ Y–T",
+  "sessions": [
+   "Kéo"
+  ]
+ },
+ "Cuốn tay 1 tay": {
+  "cue": "Đứng, khuỷu sát sườn, lòng bàn tay ngửa. Cuốn tạ lên vai, siết 1 giây, hạ chậm hết cỡ. Hết 1 bên rồi đổi.",
+  "per_side": true,
+  "full_kit_variant": "Cuốn tạ đòn",
+  "sessions": [
+   "Kéo"
+  ]
+ },
+ "Cuốn búa 1 tay": {
+  "cue": "Như cuốn tay nhưng lòng bàn tay hướng vào thân (cầm như cầm búa). Khuỷu không đưa ra trước.",
+  "per_side": true,
+  "full_kit_variant": "Cuốn búa 2 quả",
+  "sessions": [
+   "Kéo",
+   "Tay"
+  ]
+ },
+ "Đẩy vai Arnold 1 tay": {
+  "cue": "Ngồi ghế, lưng thẳng. Tạ trước mặt, lòng bàn tay hướng về mình; vừa đẩy lên vừa xoay cổ tay để đến đỉnh lòng bàn tay hướng trước. Hết 1 bên rồi đổi.",
+  "per_side": true,
+  "full_kit_variant": "Đẩy vai Arnold 2 quả",
+  "sessions": [
+   "Tay"
+  ]
+ },
+ "Nâng tạ trước mặt": {
+  "cue": "Đứng, hai tay ôm hai đầu 1 quả tạ trước đùi, tay gần thẳng. Nâng lên ngang tầm mắt, hạ chậm, không ngả người lấy đà.",
+  "per_side": false,
+  "full_kit_variant": "Nâng tạ trước mặt",
+  "sessions": [
+   "Tay"
+  ]
+ },
+ "Cuốn tay tập trung": {
+  "cue": "Ngồi ghế, khuỷu tì vào mặt trong đùi. Cuốn tạ lên vai, siết tay trước 1 giây, hạ chậm đến khi tay gần thẳng.",
+  "per_side": true,
+  "full_kit_variant": "Cuốn tạ đòn",
+  "sessions": [
+   "Tay"
+  ]
+ },
+ "Kickback tay sau": {
+  "cue": "Một tay và một gối tì ghế như chèo tạ, bắp tay áp sát sườn, song song sàn. Duỗi thẳng cẳng tay ra sau, giữ 1 giây; chỉ cẳng tay di chuyển.",
+  "per_side": true,
+  "full_kit_variant": "Kickback 2 quả",
+  "sessions": [
+   "Tay"
+  ]
+ },
+ "Chống đẩy ghế": {
+  "cue": "Ngồi mép ghế chắc chắn, hai tay chống mép ghế cạnh hông, trượt mông ra trước. Gập khuỷu hạ người đến khi bắp tay song song sàn rồi đẩy lên. Co gối cho dễ, duỗi thẳng chân cho khó.",
+  "per_side": false,
+  "full_kit_variant": "Chống đẩy ghế",
+  "sessions": [
+   "Tay"
+  ]
+ }
+}

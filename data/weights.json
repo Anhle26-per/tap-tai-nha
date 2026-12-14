@@ -1,0 +1,81 @@
+{
+ "note": "Tổng bánh trên 1 quả, chưa tính tay đòn. Mỗi đầu lắp giống nhau. Bánh có: 2,5 / 2 / 1,5 / 1,25 kg, mỗi loại 2 bánh (khi chỉ có 1 quả). Đủ dụng cụ: 4 bánh mỗi loại, 2 tay đòn 50 cm, 1 ống nối 40 cm.",
+ "max_kg": 14.5,
+ "steps": [
+  {
+   "kg": 2.5,
+   "each_end": "1,25",
+   "next_kg": 3
+  },
+  {
+   "kg": 3,
+   "each_end": "1,5",
+   "next_kg": 4
+  },
+  {
+   "kg": 4,
+   "each_end": "2",
+   "next_kg": 5
+  },
+  {
+   "kg": 5,
+   "each_end": "2,5",
+   "next_kg": 5.5
+  },
+  {
+   "kg": 5.5,
+   "each_end": "1,25 + 1,5",
+   "next_kg": 6.5
+  },
+  {
+   "kg": 6.5,
+   "each_end": "1,25 + 2",
+   "next_kg": 7
+  },
+  {
+   "kg": 7,
+   "each_end": "1,5 + 2",
+   "next_kg": 7.5
+  },
+  {
+   "kg": 7.5,
+   "each_end": "1,25 + 2,5",
+   "next_kg": 8
+  },
+  {
+   "kg": 8,
+   "each_end": "1,5 + 2,5",
+   "next_kg": 9
+  },
+  {
+   "kg": 9,
+   "each_end": "2 + 2,5",
+   "next_kg": 9.5
+  },
+  {
+   "kg": 9.5,
+   "each_end": "1,25 + 1,5 + 2",
+   "next_kg": 10.5
+  },
+  {
+   "kg": 10.5,
+   "each_end": "1,25 + 1,5 + 2,5",
+   "next_kg": 11.5
+  },
+  {
+   "kg": 11.5,
+   "each_end": "1,25 + 2 + 2,5",
+   "next_kg": 12
+  },
+  {
+   "kg": 12,
+   "each_end": "1,5 + 2 + 2,5",
+   "next_kg": 14.5
+  },
+  {
+   "kg": 14.5,
+   "each_end": "1,25 + 1,5 + 2 + 2,5",
+   "next_kg": null
+  }
+ ]
+}

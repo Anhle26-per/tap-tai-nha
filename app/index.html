@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tập đến Tết</title>
+  <meta name="theme-color" content="#c8322a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Tập đến Tết">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="view" aria-live="polite"></main>
+
+  <div class="timerbar" id="timer" hidden>
+    <div class="time" id="timer-time">0:00</div>
+    <div class="lbl" id="timer-lbl">Nghỉ</div>
+    <button type="button" data-action="timer-add">+15s</button>
+    <button type="button" data-action="timer-stop">Bỏ qua</button>
+    <div class="bar"><i id="timer-bar"></i></div>
+  </div>
+
+  <div class="interval" id="interval" hidden>
+    <div class="phase" id="iv-phase">TẬP</div>
+    <div class="exname" id="iv-ex"></div>
+    <div class="big" id="iv-time">40</div>
+    <div class="meta" id="iv-meta"></div>
+    <div class="meta" id="iv-next"></div>
+    <div class="ctrl">
+      <button type="button" data-action="iv-pause" id="iv-pause">Tạm dừng</button>
+      <button type="button" data-action="iv-stop">Kết thúc</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <nav class="tabbar" id="tabbar">
+    <button type="button" data-tab="today"><span class="ico">🏋️</span>Hôm nay</button>
+    <button type="button" data-tab="calendar"><span class="ico">📅</span>Lịch</button>
+    <button type="button" data-tab="progress"><span class="ico">📈</span>Tiến độ</button>
+    <button type="button" data-tab="more"><span class="ico">⚙️</span>Thêm</button>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

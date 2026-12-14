@@ -1,0 +1,11 @@
+# File Excel có số đo cá nhân: không đưa lên GitHub (repo GitHub Pages miễn phí là public)
+excel/
+*.xlsx
+
+# File sao lưu xuất từ app
+tap-den-tet-saoluu-*.json
+
+__pycache__/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
