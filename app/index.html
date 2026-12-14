@@ -33,8 +33,13 @@
     <div class="meta" id="iv-next"></div>
     <div class="ctrl">
       <button type="button" data-action="iv-pause" id="iv-pause">Tạm dừng</button>
+      <button type="button" data-action="iv-skip" id="iv-skip">Bỏ qua bước</button>
       <button type="button" data-action="iv-stop">Kết thúc</button>
     </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <div class="lightbox-card" role="dialog" aria-modal="true" aria-labelledby="lb-title"></div>
   </div>
 
   <div class="overlay" id="overlay" hidden>
@@ -46,6 +51,7 @@
   <nav class="tabbar" id="tabbar">
     <button type="button" data-tab="today"><span class="ico">🏋️</span>Hôm nay</button>
     <button type="button" data-tab="calendar"><span class="ico">📅</span>Lịch</button>
+    <button type="button" data-tab="library"><span class="ico">📘</span>Động tác</button>
     <button type="button" data-tab="progress"><span class="ico">📈</span>Tiến độ</button>
     <button type="button" data-tab="more"><span class="ico">⚙️</span>Thêm</button>
   </nav>

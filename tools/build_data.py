@@ -1,6 +1,6 @@
 """Gộp data/*.json thành app/data.js để app chạy được cả khi mở file trực tiếp.
 
-Chạy lại script này mỗi khi sửa plan.json, exercises.json hoặc weights.json:
+Chạy lại script này mỗi khi sửa plan.json, exercises.json, weights.json hoặc media.json:
     python tools/build_data.py
 """
 import json
@@ -19,6 +19,7 @@ bundle = {
     "plan": load("plan.json"),
     "exercises": load("exercises.json"),
     "weights": load("weights.json"),
+    "media": load("media.json"),
 }
 
 OUT.write_text(

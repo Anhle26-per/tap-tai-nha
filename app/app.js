@@ -10,13 +10,34 @@
   const PLAN = DATA.plan;
   const DAYS = PLAN.days;
   const WEIGHTS = DATA.weights;
+  const MEDIA = DATA.media || {};
   const DAY_BY_DATE = Object.fromEntries(DAYS.map(d => [d.date, d]));
   const PLAN_START = PLAN.meta.start;
   const PLAN_END = PLAN.meta.end;
   const TET = '2027-02-06';
   const STORE_KEY = 'tlt_state_v1';
+  const CACHE_NAME = 'tap-den-tet-v2';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
+  const PHOTO_ANGLES = [
+    { key: 'front', label: 'Trước' },
+    { key: 'side', label: 'Nghiêng' },
+    { key: 'back', label: 'Sau' },
+  ];
+  const RPE_OPTS = [
+    { key: 'easy', label: '😌 Nhẹ' },
+    { key: 'ok', label: '💪 Vừa sức' },
+    { key: 'hard', label: '🥵 Nặng' },
+  ];
+  const STRETCH_STEPS = [
+    'Đùi trước (kéo gót về mông)',
+    'Đùi sau (ngồi duỗi chân gập người)',
+    'Tư thế bồ câu (mở hông)',
+    'Giãn ngực (tay chống khung cửa)',
+    'Giãn vai (kéo tay ngang ngực)',
+    'Tư thế em bé (thả lỏng lưng)',
+    'Tư thế rắn hổ mang (giãn bụng)',
+  ];
 
   // ===================== Ngày tháng =====================
   const pad = n => String(n).padStart(2, '0');
@@ -41,6 +62,7 @@
   };
   const fmt = n => (n === null || n === undefined) ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const stripAccents = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const secondsOf = txt => {
     if (!txt) return 0;
     const nums = String(txt).match(/\d+/g);
@@ -56,10 +78,11 @@
     defaultMode: 'one_dumbbell',
     modeByDate: {},   // date -> mode
     moves: {},        // date -> ngày nguồn trong giáo án, hoặc 'rest'
-    logs: {},         // date -> { src, ex: {blockIdx: {sets:[{w,r,ok,m}]}}, rounds: {blockIdx: n}, chk: {blockIdx: true}, done }
+    logs: {},         // date -> { src, ex: {blockIdx: {sets:[{w,r,ok,m}]}}, rounds: {blockIdx: n}, chk: {blockIdx: true}, warmup: [bool, bool], done }
     habits: {},       // date -> [bool, bool, bool]
     measures: {},     // date -> { weight, waist }
     photos: {},       // date -> true
+    notes: {},        // date -> { feel, text }
   });
   const loadState = () => {
     try {
@@ -142,6 +165,7 @@
   };
   const logHasProgress = log => !!log && (
     log.done ||
+    (log.warmup && log.warmup.some(Boolean)) ||
     Object.values(log.ex || {}).some(e => e.sets.some(x => x.ok)) ||
     Object.values(log.rounds || {}).some(n => n > 0) ||
     Object.values(log.chk || {}).some(Boolean)
@@ -185,6 +209,53 @@
     return higher ? higher.kg : null;
   };
   const platesText = kg => { const st = stepOf(kg); return st ? `mỗi đầu: ${st.each_end} kg` : ''; };
+  const nearestStepKg = (targetKg, mode) => {
+    if (!targetKg || targetKg <= 0) return null;
+    if (mode === 'full_kit') return Math.max(2.5, Math.round(targetKg * 2) / 2);
+    let best = WEIGHTS.steps[0];
+    for (const st of WEIGHTS.steps) {
+      if (Math.abs(st.kg - targetKg) < Math.abs(best.kg - targetKg)) best = st;
+    }
+    return best.kg;
+  };
+  const parsePlates = eachEndStr => {
+    if (!eachEndStr) return [];
+    return String(eachEndStr).split('+').map(s => parseNum(s.trim())).filter(n => n !== null).sort((a, b) => b - a);
+  };
+  const PLATE_STYLE = {
+    2.5: { h: 24, w: 6.5, c: '#c8322a' },
+    2: { h: 20, w: 5.5, c: '#b7791f' },
+    1.5: { h: 17, w: 5, c: '#3b6e8c' },
+    1.25: { h: 14, w: 4.5, c: '#2f7d4f' },
+  };
+  function renderPlateSVG(kg, compact) {
+    if (!kg) return '';
+    const st = stepOf(kg);
+    if (!st) return '';
+    const plates = parsePlates(st.each_end);
+    if (!plates.length) return '';
+    const W = 142, H = 30, cy = 15;
+    let shapes = `<rect x="4" y="${cy - 2}" width="${W - 8}" height="4" rx="2" fill="#8e867f"/>`;
+    shapes += `<rect x="44" y="${cy - 3.5}" width="54" height="7" rx="2" fill="#524b46"/>`;
+    let lx = 39, rx = 103;
+    for (const p of plates) {
+      const ps = PLATE_STYLE[p] || { h: 16, w: 5, c: '#666' };
+      const y = cy - ps.h / 2;
+      shapes += `<rect x="${lx - ps.w}" y="${y}" width="${ps.w}" height="${ps.h}" rx="1.5" fill="${ps.c}"/>`;
+      shapes += `<rect x="${rx}" y="${y}" width="${ps.w}" height="${ps.h}" rx="1.5" fill="${ps.c}"/>`;
+      lx -= ps.w + 1.5;
+      rx += ps.w + 1.5;
+    }
+    return `<div class="plate-viz ${compact ? 'compact' : ''}">
+      <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${shapes}</svg>
+      <span class="pv-txt">Mỗi đầu: <b>${esc(st.each_end)}</b> kg</span>
+    </div>`;
+  }
+  const parseHintKg = hint => {
+    if (!hint) return null;
+    const m = String(hint).match(/(\d+(?:[.,]\d+)?)/);
+    return m ? parseNum(m[1]) : null;
+  };
 
   function suggestion(mode, v, date, phase) {
     const last = lastPerformance(mode, v.name, date);
@@ -222,6 +293,124 @@
   }
   function openSheet(html) { $('#sheet').innerHTML = html; $('#overlay').hidden = false; }
   function closeSheet() { $('#overlay').hidden = true; $('#sheet').innerHTML = ''; }
+  function closeLightbox() { $('#lightbox').hidden = true; $('#lightbox .lightbox-card').innerHTML = ''; }
+
+  const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
+  const MEDIA_KEYS_DESC = Object.keys(MEDIA).sort((a, b) => b.length - a.length);
+  const getMedia = name => MEDIA[name] || MEDIA[MEDIA_BY_LOWER[String(name || '').toLowerCase()]] || null;
+
+  function exerciseStats(name) {
+    let last = null, maxW = null, maxR = 0;
+    Object.keys(S.logs).sort().forEach(d => {
+      const log = S.logs[d]; const day = DAY_BY_DATE[log.src]; if (!day) return;
+      Object.entries(log.ex || {}).forEach(([i, e]) => {
+        const b = day.blocks[i]; if (!b || b.type !== 'exercise') return;
+        e.sets.filter(x => x.ok && x.m && b[x.m].name === name).forEach(x => {
+          const w = parseNum(x.w), r = parseNum(x.r) ?? 0;
+          if (w !== null) { last = `${fmt(w)} kg × ${r} lần (${dm(d)})`; maxW = Math.max(maxW ?? 0, w); }
+          else if (r) { last = `${r} lần (${dm(d)})`; }
+          maxR = Math.max(maxR, r);
+        });
+      });
+    });
+    return { last, maxW, maxR };
+  }
+  function openExerciseModal(name) {
+    const m = getMedia(name);
+    if (!m) return;
+    const st = exerciseStats(name);
+    const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
+    const statHtml = st.last
+      ? `<div class="sugg" style="margin-top:8px">Thành tích gần nhất: <b>${esc(st.last)}</b>${st.maxW ? ` · Nặng nhất: <b>${fmt(st.maxW)} kg</b>` : ''}</div>` : '';
+    $('#lightbox .lightbox-card').innerHTML = `
+      <div class="lightbox-head">
+        <div>
+          <h3 id="lb-title">${esc(name)}</h3>
+          <div class="head-meta" style="margin-top:4px"><span class="badge">${esc(m.group)}</span><span class="badge accent">${esc(m.equipment)}</span></div>
+        </div>
+        <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
+      </div>
+      <div class="guide-img-wrap" style="cursor:default">
+        <img src="${esc(m.img)}" alt="${esc(name)}">
+        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc</span></div>
+      </div>
+      ${muscles ? `<div class="muscles">${muscles}</div>` : ''}
+      <div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>
+      ${m.mistakes ? `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>` : ''}
+      ${statHtml}`;
+    $('#lightbox').hidden = false;
+  }
+
+  // ===================== IndexedDB ảnh tiến độ =====================
+  let activeObjectUrls = [];
+  function trackUrl(blob) { const u = URL.createObjectURL(blob); activeObjectUrls.push(u); return u; }
+  function revokeObjectUrls() { activeObjectUrls.forEach(u => URL.revokeObjectURL(u)); activeObjectUrls = []; }
+
+  function openPhotoDB() {
+    return new Promise((res, rej) => {
+      if (!('indexedDB' in window)) return rej(new Error('no-idb'));
+      const req = indexedDB.open('tlt_photos_v1', 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('photos')) req.result.createObjectStore('photos'); };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function putPhotoBlob(date, angle, blob) {
+    const db = await openPhotoDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put({ blob, updatedAt: Date.now() }, `${date}_${angle}`);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function deletePhotoBlob(date, angle) {
+    const db = await openPhotoDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(`${date}_${angle}`);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function listPhotoEntries() {
+    const db = await openPhotoDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readonly');
+      const store = tx.objectStore('photos');
+      const out = [];
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) return res(out);
+        const [date, angle] = String(cur.key).split('_');
+        out.push({ key: cur.key, date, angle, blob: cur.value.blob, updatedAt: cur.value.updatedAt });
+        cur.continue();
+      };
+      req.onerror = () => rej(req.error);
+    });
+  }
+  function compressImageFile(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const maxSide = 1200;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        cv.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', 0.82);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+      img.src = url;
+    });
+  }
 
   // Âm báo & rung
   let audioCtx = null;
@@ -266,20 +455,49 @@
     }
   });
 
-  // ===================== Đồng hồ nghỉ =====================
-  const timer = { end: 0, total: 0, label: '', running: false, iv: null, beeped: false };
+  // ===================== Đồng hồ nghỉ & Dẫn nhịp Tempo 3-2-1 =====================
+  const timer = { mode: 'rest', end: 0, total: 0, label: '', running: false, iv: null, beeped: false, tempoSec: 0, tempoPhase: '' };
   function startRest(seconds, label) {
     if (!seconds) return;
+    timer.mode = 'rest';
     timer.end = Date.now() + seconds * 1000;
     timer.total = seconds;
     timer.label = label;
     timer.running = true;
     timer.beeped = false;
     $('#timer').hidden = false;
+    $('[data-action="timer-add"]').hidden = false;
     $('#timer').classList.remove('over');
     clearInterval(timer.iv);
     timer.iv = setInterval(tickTimer, 250);
     tickTimer();
+  }
+  function startTempo() {
+    if (timer.running && timer.mode === 'tempo') { stopRest(); return; }
+    timer.mode = 'tempo';
+    timer.running = true;
+    timer.tempoSec = 0;
+    timer.tempoPhase = '';
+    $('#timer').hidden = false;
+    $('[data-action="timer-add"]').hidden = true;
+    $('#timer').classList.remove('over');
+    clearInterval(timer.iv);
+    tickTempo();
+    timer.iv = setInterval(tickTempo, 1000);
+  }
+  function tickTempo() {
+    if (!timer.running || timer.mode !== 'tempo') return;
+    const s = timer.tempoSec % 6;
+    let phase, left, freq;
+    if (s < 3) { phase = 'Hạ chậm'; left = 3 - s; freq = 523; }
+    else if (s < 5) { phase = 'Dừng lại'; left = 5 - s; freq = 659; }
+    else { phase = 'Đẩy lên'; left = 1; freq = 988; }
+    if (phase !== timer.tempoPhase) { timer.tempoPhase = phase; beep(freq, 0.14); }
+    else { beep(440, 0.05); }
+    $('#timer-time').textContent = `${left}s`;
+    $('#timer-lbl').textContent = `Nhịp 3-2-1 · ${phase}`;
+    $('#timer-bar').style.width = `${((s + 1) / 6) * 100}%`;
+    timer.tempoSec++;
   }
   function stopRest() {
     timer.running = false;
@@ -287,7 +505,7 @@
     $('#timer').hidden = true;
   }
   function tickTimer() {
-    if (!timer.running) return;
+    if (!timer.running || timer.mode !== 'rest') return;
     const left = (timer.end - Date.now()) / 1000;
     const el = $('#timer');
     if (left <= 0) {
@@ -304,24 +522,12 @@
     $('#timer-bar').style.width = `${100 * (1 - left / timer.total)}%`;
   }
 
-  // ===================== Đồng hồ interval 40/20 =====================
-  const iv = { on: false, paused: false, plan: [], idx: 0, phaseEnd: 0, pausedLeft: 0, timer: null };
-  function startInterval(block) {
-    const m = block.text.match(/(\d+)\s*\/\s*(\d+)\s*×\s*(\d+)\s*bài\s*×\s*(\d+)\s*vòng/);
-    if (!m) return;
-    const [work, rest, nEx, rounds] = m.slice(1).map(Number);
-    const listMatch = (block.cue || '').match(/bài:\s*([^.]+)\./);
-    let names = listMatch ? listMatch[1].split('→').map(s => s.trim()) : [];
-    if (names.length !== nEx) names = Array.from({ length: nEx }, (_, i) => `Bài ${i + 1}`);
-    iv.plan = [{ kind: 'prep', secs: 10, name: names[0], r: 1, e: 1 }];
-    for (let r = 1; r <= rounds; r++) {
-      for (let e = 1; e <= nEx; e++) {
-        iv.plan.push({ kind: 'work', secs: work, name: names[e - 1], r, e });
-        const last = r === rounds && e === nEx;
-        if (!last) iv.plan.push({ kind: 'rest', secs: rest, name: names[e % nEx], r: e === nEx ? r + 1 : r, e: e % nEx + 1 });
-      }
-    }
-    iv.meta = { rounds, nEx };
+  // ===================== Đồng hồ chuỗi tập (Cardio / Bụng / Giãn cơ) =====================
+  const iv = { on: false, paused: false, plan: [], idx: 0, phaseEnd: 0, pausedLeft: 0, timer: null, doneMsg: 'Xong! 💪' };
+  function startGuidedSequence(steps, doneMsg = 'Xong! 💪') {
+    if (!steps || !steps.length) return;
+    iv.plan = steps.map(s => Object.assign({}, s));
+    iv.doneMsg = doneMsg;
     iv.on = true; iv.paused = false; iv.idx = 0;
     iv.phaseEnd = Date.now() + iv.plan[0].secs * 1000;
     $('#interval').hidden = false;
@@ -329,6 +535,53 @@
     keepAwake(true);
     clearInterval(iv.timer);
     iv.timer = setInterval(tickInterval, 200);
+    tickInterval();
+  }
+  function startInterval(block) {
+    const m = block.text.match(/(\d+)\s*\/\s*(\d+)\s*×\s*(\d+)\s*bài\s*×\s*(\d+)\s*vòng/);
+    if (!m) return;
+    const [work, rest, nEx, rounds] = m.slice(1).map(Number);
+    const listMatch = (block.cue || '').match(/bài:\s*([^.]+)\./);
+    let names = listMatch ? listMatch[1].split('→').map(s => s.trim()) : [];
+    if (names.length !== nEx) names = Array.from({ length: nEx }, (_, i) => `Bài ${i + 1}`);
+    const steps = [{ kind: 'prep', secs: 10, name: names[0], meta: `Vòng 1/${rounds} · Bài 1/${nEx}` }];
+    for (let r = 1; r <= rounds; r++) {
+      for (let e = 1; e <= nEx; e++) {
+        steps.push({ kind: 'work', secs: work, name: names[e - 1], meta: `Vòng ${r}/${rounds} · Bài ${e}/${nEx}` });
+        if (!(r === rounds && e === nEx)) {
+          const nr = e === nEx ? r + 1 : r, ne = e % nEx + 1;
+          steps.push({ kind: 'rest', secs: rest, name: names[e % nEx], meta: `Vòng ${nr}/${rounds} · Bài ${ne}/${nEx}` });
+        }
+      }
+    }
+    startGuidedSequence(steps, 'Xong circuit! 💪');
+  }
+  function startAbsHoldTimer(label, secs, perSide) {
+    const steps = [{ kind: 'prep', secs: 5, name: perSide ? `${label} (bên trái)` : label, meta: perSide ? 'Lượt 1/2' : `${secs} giây` }];
+    if (perSide) {
+      steps.push({ kind: 'work', secs, name: `${label} · Bên trái`, meta: 'Lượt 1/2 · Giữ thẳng hông' });
+      steps.push({ kind: 'rest', secs: 5, name: `${label} (bên phải)`, meta: 'Đổi bên' });
+      steps.push({ kind: 'work', secs, name: `${label} · Bên phải`, meta: 'Lượt 2/2 · Giữ thẳng hông' });
+    } else {
+      steps.push({ kind: 'work', secs, name: label, meta: 'Thở đều, siết chặt cơ lõi' });
+    }
+    startGuidedSequence(steps, `Xong ${label}! 💪`);
+  }
+  function startCooldownTimer() {
+    const steps = [{ kind: 'prep', secs: 5, name: STRETCH_STEPS[0], meta: `Tư thế 1/${STRETCH_STEPS.length}` }];
+    STRETCH_STEPS.forEach((st, idx) => {
+      steps.push({ kind: 'work', secs: 35, name: st, meta: `Tư thế ${idx + 1}/${STRETCH_STEPS.length} · Thở sâu` });
+      if (idx < STRETCH_STEPS.length - 1) {
+        steps.push({ kind: 'rest', secs: 5, name: STRETCH_STEPS[idx + 1], meta: `Đổi tư thế (${idx + 2}/${STRETCH_STEPS.length})` });
+      }
+    });
+    startGuidedSequence(steps, 'Xong giãn cơ! 🧘');
+  }
+  function skipIntervalStep() {
+    if (!iv.on) return;
+    iv.paused = false;
+    $('#iv-pause').textContent = 'Tạm dừng';
+    iv.phaseEnd = Date.now();
     tickInterval();
   }
   function stopInterval() {
@@ -344,7 +597,7 @@
       if (iv.idx >= iv.plan.length) {
         beep(1046, 0.4, 3); buzz([400, 150, 400, 150, 400]);
         stopInterval();
-        toast('Xong circuit! 💪');
+        toast(iv.doneMsg);
         return;
       }
       const ph = iv.plan[iv.idx];
@@ -358,7 +611,7 @@
     $('#iv-phase').textContent = ph.kind === 'work' ? 'TẬP' : (ph.kind === 'prep' ? 'CHUẨN BỊ' : 'NGHỈ');
     $('#iv-ex').textContent = ph.kind === 'work' ? ph.name : `Tiếp: ${ph.name}`;
     $('#iv-time').textContent = Math.ceil(left);
-    $('#iv-meta').textContent = `Vòng ${ph.r}/${iv.meta.rounds} · Bài ${ph.e}/${iv.meta.nEx}`;
+    $('#iv-meta').textContent = ph.meta || '';
     $('#iv-next').textContent = '';
     if (Math.ceil(left) <= 3 && ph._last !== Math.ceil(left)) { ph._last = Math.ceil(left); beep(523, 0.08); }
   }
@@ -366,6 +619,12 @@
   // ===================== Điều hướng =====================
   let tab = 'today';
   let curDate = todayISO();
+  let libGroup = 'Tất cả';
+  let libEquip = 'Tất cả';
+  let libQuery = '';
+  let baAngle = 'front';
+  let baBefore = '';
+  let baAfter = '';
   function go(t, date) {
     tab = t;
     if (date) curDate = date;
@@ -376,9 +635,11 @@
     window.scrollTo(0, 0);
   }
   function render() {
-    if (tab === 'today') view.innerHTML = renderToday(curDate);
+    revokeObjectUrls();
+    if (tab === 'today') { view.innerHTML = renderToday(curDate); hydratePhotoSlots(curDate); }
     else if (tab === 'calendar') view.innerHTML = renderCalendar();
-    else if (tab === 'progress') { view.innerHTML = renderProgress(); bindCharts(); }
+    else if (tab === 'library') view.innerHTML = renderLibrary();
+    else if (tab === 'progress') { view.innerHTML = renderProgress(); bindCharts(); hydrateBeforeAfter(); }
     else view.innerHTML = renderMore();
   }
   // Vẽ lại mà giữ nguyên vị trí cuộn
@@ -449,6 +710,7 @@
     }
 
     h += renderHabits(date);
+    if (!s.rest) h += renderSessionNote(date);
 
     if (!s.rest) {
       const log = getLog(date, false);
@@ -465,10 +727,22 @@
     return h;
   }
 
-  function cueToggle(id, text) {
+  function cueToggle(id, text, name) {
     if (!text) return '';
+    const m = name ? getMedia(name) : null;
+    let body = '';
+    if (m) {
+      const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
+      body += `<div class="guide-img-wrap" data-action="open-ex" data-name="${esc(name)}">
+        <img src="${esc(m.img)}" alt="${esc(name)}" loading="lazy">
+        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc (chạm để phóng to)</span></div>
+      </div>`;
+      if (muscles) body += `<div class="muscles">${muscles}</div>`;
+    }
+    body += `<div>${esc(text)}</div>`;
+    if (m && m.mistakes) body += `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>`;
     return `<button class="link small" data-action="cue" data-target="${id}">Hướng dẫn ▾</button>
-      <div class="cue" id="${id}" hidden>${esc(text)}</div>`;
+      <div class="cue" id="${id}" hidden>${body}</div>`;
   }
 
   function renderExercise(date, i, b, next, mode, phase, log, firstWeighted) {
@@ -488,6 +762,8 @@
     let sugHtml = '';
     if (sug) sugHtml = `<div class="sugg ${sug.kind}">${esc(sug.text)}</div>`;
     else if (hint) sugHtml = `<div class="sugg">Gợi ý khởi điểm: ${esc(hint)}</div>`;
+    const tempoBtn = sug && sug.kind === 'harder'
+      ? `<button type="button" class="btn sm ghost tempo-btn" data-action="tempo">▶ Dẫn nhịp 3-2-1</button>` : '';
 
     const defaultW = sug && sug.weight ? fmt(sug.weight) : '';
     const repPh = isBW ? 'tối đa' : (v.reps_min === v.reps_max ? String(v.reps_min) : `${v.reps_min}–${v.reps_max}`);
@@ -497,7 +773,9 @@
       if (x.w) prevW = x.w;
       const other = x.ok && x.m && x.m !== mode ? `<div class="othermode">(${MODES[x.m]})</div>` : '';
       const wField = isBW ? '' : `<div class="field"><input inputmode="decimal" enterkeyhint="next" aria-label="Tạ hiệp ${k + 1}" data-field="w" data-block="${i}" data-set="${k}" value="${esc(x.w)}" placeholder="${esc(wPh)}"><span class="unit">kg</span></div>`;
-      const plates = !isBW && mode === 'one_dumbbell' && k === 0 ? `<div class="plates" id="pl-${i}-${k}">${esc(platesText(parseNum(x.w || wPh)))}</div>` : '';
+      const curW = parseNum(x.w || wPh);
+      const plates = !isBW && mode === 'one_dumbbell' && k === 0
+        ? `<div class="plates" id="pl-${i}-${k}">${renderPlateSVG(curW) || esc(platesText(curW))}</div>` : '';
       return `<div class="set ${isBW ? 'bw' : ''} ${x.ok ? 'ok' : ''}">
           <div class="lbl">Hiệp ${k + 1}${other}</div>
           ${wField}
@@ -507,34 +785,62 @@
         </div>`;
     }).join('');
 
-    const warm = firstWeighted && !isBW && !doneCount
-      ? `<div class="muted small" style="margin-top:6px">Bài tạ đầu tiên: làm thêm 1 hiệp 10 lần ~50% tạ và 1 hiệp 5 lần ~75% tạ trước.</div>` : '';
+    let warm = '';
+    if (firstWeighted && !isBW) {
+      const workW = parseNum(sets[0].w) || (sug && sug.weight) || parseHintKg(hint);
+      const w50 = nearestStepKg(workW ? workW * 0.5 : null, mode);
+      const w75 = nearestStepKg(workW ? workW * 0.75 : null, mode);
+      const wu = (log && log.warmup) || [false, false];
+      warm = `<div class="warmup-sets" id="wu-${i}">
+        <div class="wu-title">Làm nóng bài tạ đầu</div>
+        <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="0" ${wu[0] ? 'checked' : ''}> 10 lần × <span id="wu-w50-${i}">${w50 ? fmt(w50) + ' kg' : '~50% tạ'}</span> <span class="muted small">(~50%)</span></label>
+        <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="1" ${wu[1] ? 'checked' : ''}> 5 lần × <span id="wu-w75-${i}">${w75 ? fmt(w75) + ' kg' : '~75% tạ'}</span> <span class="muted small">(~75%)</span></label>
+      </div>`;
+    }
+    const m = getMedia(v.name);
+    const thumb = m ? `<button type="button" class="ex-thumb" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem ảnh 3D ${esc(v.name)}"><img src="${esc(m.img)}" alt="${esc(v.name)}" loading="lazy"></button>` : '';
     return `<div class="card ${doneCount === v.sets ? 'done' : ''}" id="blk-${i}">
         ${v.is_superset ? '<div class="superset-tag">Superset</div>' : ''}
         <div class="blk-head"><div class="t">
           <div class="blk-title">${esc(v.name)}</div>
           <div class="blk-sub">${target}${rest ? ' · ' + rest : ''}</div>
-        </div><span class="badge ${doneCount === v.sets ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
-        ${cueToggle(`cue-${i}`, b.cue)}
-        ${sugHtml}${warm}
+        </div>${thumb}<span class="badge ${doneCount === v.sets ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
+        ${cueToggle(`cue-${i}`, m ? m.cue : b.cue, v.name)}
+        ${sugHtml}${tempoBtn}${warm}
         <div class="sets">${rows}</div>
       </div>`;
   }
 
   function renderCircuit(date, i, b, mode, log) {
     const done = (log && log.rounds[i]) || 0;
-    const list = b[mode].map(x => `<li>${esc(x.name)} — ${x.reps} ${esc(x.unit)}${x.per_side ? '/bên' : ''}</li>`).join('');
+    const list = b[mode].map(x => {
+      const m = getMedia(x.name);
+      const img = m ? `<img src="${esc(m.img)}" alt="${esc(x.name)}" loading="lazy">` : '';
+      return `<li class="circuit-item" data-action="open-ex" data-name="${esc(x.name)}">${img}<span class="ci-name">${esc(x.name)}</span><span class="ci-reps">${x.reps} ${esc(x.unit)}${x.per_side ? '/bên' : ''}</span></li>`;
+    }).join('');
     const rounds = Array.from({ length: b.rounds }, (_, k) =>
       `<button class="round ${k < done ? 'ok' : ''}" data-action="round" data-block="${i}" data-n="${k + 1}">${k < done ? '✓' : `V${k + 1}`}</button>`).join('');
     return `<div class="card ${done >= b.rounds ? 'done' : ''}">
         <div class="blk-head"><div class="t">
           <div class="blk-title">Circuit ${b.rounds} vòng</div>
-          <div class="blk-sub">Làm liền các bài, nghỉ ${esc(b.rest_between_rounds)} giữa các vòng</div>
+          <div class="blk-sub">Làm liền các bài, nghỉ ${esc(b.rest_between_rounds)} giữa các vòng · chạm bài để xem 3D</div>
         </div><span class="badge ${done >= b.rounds ? 'good' : ''}">${done}/${b.rounds}</span></div>
-        <ol class="circuit-list">${list}</ol>
+        <ul class="circuit-list rich">${list}</ul>
         ${cueToggle(`cue-${i}`, b.cue)}
         <div class="rounds">${rounds}</div>
       </div>`;
+  }
+
+  function parseAbsItems(text) {
+    if (!text) return [];
+    const part = text.includes(':') ? text.split(':', 2)[1] : text;
+    return part.split('·').map(seg => {
+      const s = seg.trim();
+      const name = MEDIA_KEYS_DESC.find(k => s.startsWith(k)) || null;
+      const m = s.match(/(\d+)(?:[–-](\d+))?\s*s(\/bên)?/i);
+      const secs = m ? Number(m[2] || m[1]) : 0;
+      return { raw: s, name, secs, perSide: !!(m && m[3]) };
+    });
   }
 
   function renderSimpleBlock(date, i, b, log) {
@@ -542,8 +848,26 @@
     const icons = { warmup: '🔥', cooldown: '🧘', abs: '🎯', cardio: '❤️' };
     const ok = !!(log && log.chk[i]);
     const sub = b.type === 'abs' || b.type === 'cardio' ? b.text : '';
-    const body = b.type === 'abs' || b.type === 'cardio' ? b.cue : b.cue;
+    const body = b.cue;
     const isInterval = b.type === 'cardio' && /\d+\s*\/\s*\d+\s*×/.test(b.text);
+    let extra = '';
+    if (b.type === 'abs') {
+      const items = parseAbsItems(b.text);
+      const chips = items.filter(x => x.name).map(x => {
+        const m = getMedia(x.name);
+        return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(x.name)}"><img src="${esc(m.img)}" alt="${esc(x.name)}" loading="lazy"><span>${esc(x.name)}</span></button>`;
+      }).join('');
+      const pills = items.filter(x => x.secs > 0).map(x => {
+        const lbl = x.name || x.raw;
+        return `<button type="button" class="timer-pill primary" data-action="abs-timer" data-label="${esc(lbl)}" data-secs="${x.secs}" data-side="${x.perSide ? 1 : 0}">⏱ ${esc(lbl)} ${x.secs}s${x.perSide ? ' × 2 bên' : ''}</button>`;
+      }).join('');
+      if (chips) extra += `<div class="abs-chips">${chips}</div>`;
+      if (pills) extra += `<div class="timer-pills">${pills}</div>`;
+    } else if (b.type === 'cooldown') {
+      extra += `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="cooldown-timer">▶ Bấm giờ giãn cơ (7 tư thế × 35s)</button></div>`;
+    } else if (isInterval) {
+      extra += `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>`;
+    }
     return `<div class="card ${ok ? 'done' : ''}">
         <div class="blk-head">
           <div class="t"><div class="blk-title">${icons[b.type] || ''} ${esc(titles[b.type] || b.type)}</div>
@@ -551,8 +875,16 @@
           <input type="checkbox" class="check" aria-label="Xong ${esc(titles[b.type])}" data-action="chk" data-block="${i}" ${ok ? 'checked' : ''}>
         </div>
         ${cueToggle(`cue-${i}`, body)}
-        ${isInterval ? `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>` : ''}
+        ${extra}
       </div>`;
+  }
+
+  function renderSessionNote(date) {
+    const n = S.notes[date] || {};
+    return `<h2>Ghi chú buổi tập</h2><div class="card">
+      <div class="rpe-row">${RPE_OPTS.map(o => `<button type="button" class="rpe-btn" data-action="rpe" data-date="${date}" data-feel="${o.key}" aria-pressed="${n.feel === o.key}">${o.label}</button>`).join('')}</div>
+      <textarea class="note-area" data-note-date="${date}" placeholder="Ghi nhanh cảm giác hôm nay (vd: vai hơi mỏi, hít đất gác chân lên ghế...)">${esc(n.text || '')}</textarea>
+    </div>`;
   }
 
   function renderMeasureCard(date) {
@@ -570,9 +902,36 @@
     const after = date === '2027-02-05';
     return `<div class="card ${ok ? 'done' : ''}"><div class="blk-head">
       <div class="t"><div class="blk-title">📷 Chụp ảnh ${after ? '"after"' : 'tiến độ'}</div>
-      <div class="blk-sub">3 góc: trước, nghiêng, sau. Cùng chỗ, cùng ánh sáng, buổi sáng.</div></div>
+      <div class="blk-sub">3 góc: trước, nghiêng, sau. Lưu riêng trên máy bạn (IndexedDB), không gửi lên mạng.</div></div>
       <input type="checkbox" class="check" aria-label="Đã chụp ảnh" data-action="photo" data-date="${date}" ${ok ? 'checked' : ''}>
+    </div>
+    <div class="photo-slots" id="pslots-${date}">
+      ${PHOTO_ANGLES.map(a => `<div class="photo-slot" data-slot="${date}_${a.key}">
+        <label style="cursor:pointer;display:block;width:100%"><span class="ps-lbl">+ ${a.label}</span>
+          <input type="file" accept="image/*" capture="environment" data-photo-date="${date}" data-photo-angle="${a.key}" hidden>
+        </label>
+      </div>`).join('')}
     </div></div>`;
+  }
+  async function hydratePhotoSlots(date) {
+    const wrap = document.getElementById(`pslots-${date}`);
+    if (!wrap) return;
+    try {
+      const all = await listPhotoEntries();
+      const map = Object.fromEntries(all.filter(x => x.date === date).map(x => [x.angle, x]));
+      PHOTO_ANGLES.forEach(a => {
+        const slot = wrap.querySelector(`[data-slot="${date}_${a.key}"]`);
+        if (!slot) return;
+        const item = map[a.key];
+        if (item && item.blob) {
+          const url = trackUrl(item.blob);
+          slot.innerHTML = `<label style="cursor:pointer;display:block;width:100%"><img src="${url}" alt="Ảnh góc ${a.label}"><span class="ps-lbl">${a.label}</span>
+              <input type="file" accept="image/*" capture="environment" data-photo-date="${date}" data-photo-angle="${a.key}" hidden>
+            </label>
+            <button type="button" class="ps-del" data-action="photo-del" data-date="${date}" data-angle="${a.key}" aria-label="Xóa ảnh ${a.label}">✕</button>`;
+        }
+      });
+    } catch (e) { /* trình duyệt không hỗ trợ IndexedDB */ }
   }
   function renderHabits(date) {
     const cal = DAY_BY_DATE[date];
@@ -637,7 +996,8 @@
         if (!cal) { h += `<div class="cell empty"></div>`; return; }
         const s = sessionFor(d);
         const st = dayStatus(d);
-        const icons = `${cal.measure ? '⚖️' : ''}${cal.photo ? '📷' : ''}${st === 'done' ? '✓' : ''}`;
+        const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
+        const icons = `${cal.measure ? '⚖️' : ''}${cal.photo ? '📷' : ''}${hasNote ? '📝' : ''}${st === 'done' ? '✓' : ''}`;
         h += `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="cal-day" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
             <span class="dnum">${parseISO(d).getDate()}</span>
             <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
@@ -653,8 +1013,13 @@
     const st = dayStatus(date);
     const label = { done: 'Đã tập ✅', missed: 'Bỏ lỡ', partial: 'Tập dở', progress: 'Đang tập', rest: 'Nghỉ', today: 'Hôm nay', future: 'Sắp tới' }[st] || '';
     const title = s.rest ? (s.moved ? 'Nghỉ (buổi đã dời đi)' : 'Nghỉ') : s.day.title;
+    const note = S.notes[date];
+    const rpeLabel = note && note.feel ? (RPE_OPTS.find(o => o.key === note.feel) || {}).label : '';
+    const noteHtml = note && (note.text || rpeLabel)
+      ? `<div class="note">📝 ${rpeLabel ? `<b>${esc(rpeLabel)}</b>` : ''}${rpeLabel && note.text ? ' · ' : ''}${esc(note.text || '')}</div>` : '';
     let html = `<h3>${wdLong(date)} ${dm(date)}</h3><div class="muted">${esc(title)}</div>
       <div class="head-meta"><span class="badge">${label}</span>${s.moved && !s.rest ? `<span class="badge gold">Dời từ ${wdShort(s.src)} ${dm(s.src)}</span>` : ''}</div>
+      ${noteHtml}
       <div class="actions"><button class="btn primary" data-action="goto-date" data-date="${date}">Mở buổi này</button>`;
     if (!s.rest) {
       const log = S.logs[date];
@@ -666,6 +1031,43 @@
     if (weekHasMoves(date)) html += `<button class="btn" data-action="reset-week" data-date="${date}">Khôi phục lịch gốc của tuần</button>`;
     html += `<button class="btn ghost" data-action="close-sheet">Đóng</button></div>`;
     openSheet(html);
+  }
+
+  // ===================== Màn Động tác (Thư viện 3D) =====================
+  function filterLibraryList() {
+    const q = stripAccents(libQuery.trim());
+    return Object.entries(MEDIA).filter(([name, m]) => {
+      if (libGroup !== 'Tất cả' && m.group !== libGroup) return false;
+      if (libEquip !== 'Tất cả' && m.equipment !== libEquip) return false;
+      if (q) {
+        const hay = stripAccents(`${name} ${(m.muscles || []).join(' ')} ${m.group} ${m.equipment}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+  function renderLibraryCards() {
+    const list = filterLibraryList();
+    if (!list.length) return `<div class="card muted small">Không tìm thấy động tác phù hợp.</div>`;
+    return `<div class="lib-grid">${list.map(([name, m]) => `<button type="button" class="lib-card" data-action="open-ex" data-name="${esc(name)}">
+      <img src="${esc(m.img)}" alt="${esc(name)}" loading="lazy">
+      <div class="lc-body">
+        <div class="lc-name">${esc(name)}</div>
+        <div class="lc-meta">${esc(m.group)} · ${esc(m.equipment)}</div>
+      </div>
+    </button>`).join('')}</div>`;
+  }
+  function renderLibrary() {
+    const groups = ['Tất cả', 'Đẩy', 'Chân', 'Kéo', 'Tay', 'Circuit', 'Bụng'];
+    const equips = ['Tất cả', '1 quả tạ', 'Đủ dụng cụ', 'Tay không'];
+    const count = filterLibraryList().length;
+    return `<h1>Thư viện động tác 3D</h1>
+      <div class="muted small">Chạm từng bài để xem hình 3D cỡ lớn, nhóm cơ và lỗi hay gặp (${Object.keys(MEDIA).length} bài).</div>
+      <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="Tìm bài tập hoặc nhóm cơ (vd: ngực, xô, plank)...">
+      <div class="chips">${groups.map(g => `<button type="button" class="chip" data-action="lib-group" data-val="${esc(g)}" aria-pressed="${libGroup === g}">${esc(g)}</button>`).join('')}</div>
+      <div class="chips">${equips.map(e => `<button type="button" class="chip" data-action="lib-equip" data-val="${esc(e)}" aria-pressed="${libEquip === e}">${esc(e)}</button>`).join('')}</div>
+      <div class="muted small" id="lib-count" style="margin-top:6px">Đang hiện ${count} bài</div>
+      <div id="lib-results">${renderLibraryCards()}</div>`;
   }
 
   // ===================== Màn Tiến độ =====================
@@ -754,11 +1156,11 @@
         <td><input inputmode="decimal" data-measure="waist" data-date="${d}" value="${esc(m.waist ?? '')}" aria-label="Vòng bụng ngày ${dm(d)}"></td></tr>`; }).join('')}
       </tbody></table></div>`;
 
-    // Lịch chụp ảnh
+    // Lịch chụp ảnh + So sánh Before/After
     const photoDates = DAYS.filter(d => d.photo).map(d => d.date);
-    h += `<h2>Chụp ảnh</h2><div class="card"><div class="habits">
+    h += `<h2>Chụp ảnh & So sánh Before/After</h2><div class="card"><div class="habits">
       ${photoDates.map(d => `<label class="habit"><input type="checkbox" class="check" data-action="photo" data-date="${d}" ${S.photos[d] ? 'checked' : ''}> ${wdShort(d)} ${dm(d)}${d === '2027-02-05' ? ' · ảnh "after"' : ''}${d < t && !S.photos[d] ? ' <span class="muted small">(chưa chụp)</span>' : ''}</label>`).join('')}
-      </div></div>`;
+      </div><div id="ba-container" style="margin-top:12px"><div class="muted small">Đang kiểm tra ảnh lưu trên máy...</div></div></div>`;
 
     // Heatmap điểm ngày
     h += `<h2>Điểm ngày</h2><div class="card"><div class="muted small" style="margin-bottom:8px">Mỗi ô là 1 ngày (T2→CN). Đậm hơn = điểm cao hơn (0–4).</div>
@@ -793,6 +1195,44 @@
     return h;
   }
 
+  async function hydrateBeforeAfter() {
+    const box = document.getElementById('ba-container');
+    if (!box) return;
+    try {
+      const entries = (await listPhotoEntries()).filter(e => e.angle === baAngle).sort((a, b) => a.date.localeCompare(b.date));
+      const allDates = [...new Set(entries.map(e => e.date))];
+      const angleTabs = `<div class="seg" style="margin-bottom:8px">${PHOTO_ANGLES.map(a => `<button type="button" data-action="ba-angle" data-angle="${a.key}" aria-pressed="${baAngle === a.key}">${a.label}</button>`).join('')}</div>`;
+      if (allDates.length < 2) {
+        box.innerHTML = `${angleTabs}<div class="muted small">Ảnh lưu riêng trên máy bạn (IndexedDB), không gửi lên mạng. Cần ít nhất 2 ngày có ảnh cùng góc để kéo thanh so sánh Before / After (có thể tải ảnh ở các ngày chụp trên màn Hôm nay).</div>`;
+        return;
+      }
+      if (!allDates.includes(baBefore)) baBefore = allDates[0];
+      if (!allDates.includes(baAfter) || baAfter === baBefore) baAfter = allDates[allDates.length - 1];
+      const eB = entries.find(e => e.date === baBefore);
+      const eA = entries.find(e => e.date === baAfter);
+      const uB = trackUrl(eB.blob);
+      const uA = trackUrl(eA.blob);
+      box.innerHTML = `${angleTabs}
+        <div class="ba-controls">
+          <label class="small muted">Trước<select data-action="ba-before">${allDates.map(d => `<option value="${d}" ${d === baBefore ? 'selected' : ''}>${dm(d)}</option>`).join('')}</select></label>
+          <label class="small muted">Sau<select data-action="ba-after">${allDates.map(d => `<option value="${d}" ${d === baAfter ? 'selected' : ''}>${dm(d)}</option>`).join('')}</select></label>
+        </div>
+        <div class="ba-wrap">
+          <div class="ba-stage" id="ba-stage" style="--pos:50%">
+            <img src="${uA}" alt="Ảnh sau ${dm(baAfter)}">
+            <img src="${uB}" alt="Ảnh trước ${dm(baBefore)}" class="ba-top">
+            <div class="ba-divider"></div>
+            <span class="ba-tag l">${dm(baBefore)}</span>
+            <span class="ba-tag r">${dm(baAfter)}</span>
+          </div>
+          <input type="range" class="ba-range" min="0" max="100" value="50" data-action="ba-slide" aria-label="Thanh trượt so sánh trước và sau">
+        </div>
+        <div class="muted small" style="margin-top:6px">Ảnh lưu riêng trên máy bạn (IndexedDB), không gửi lên mạng.</div>`;
+    } catch (e) {
+      box.innerHTML = '<div class="muted small">Trình duyệt hiện không hỗ trợ lưu ảnh cục bộ (IndexedDB).</div>';
+    }
+  }
+
   // ===================== Màn Thêm =====================
   function renderMore() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -811,6 +1251,12 @@
         </div>
       </div>
 
+      <h2>Ảnh hướng dẫn 3D offline</h2>
+      <div class="card">
+        <div class="muted small" id="precache-status">Tải trước toàn bộ ${Object.keys(MEDIA).length} hình ảnh 3D vào bộ nhớ đệm để xem mượt kể cả khi tắt mạng.</div>
+        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ${Object.keys(MEDIA).length} ảnh 3D về máy</button>
+      </div>
+
       ${standalone ? '' : `<h2>Cài lên màn hình chính</h2><div class="card"><ol class="steps">
         ${isIOS
           ? '<li>Mở trang này bằng <b>Safari</b>.</li><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).</li><li>Chọn <b>Thêm vào MH chính</b>.</li>'
@@ -820,7 +1266,7 @@
       <h2>Bảng ghép tạ (1 quả)</h2>
       <div class="card"><div class="muted small" style="margin-bottom:6px">${esc(WEIGHTS.note)}</div>
         <table class="list"><thead><tr><th>Tổng bánh</th><th>Mỗi đầu lắp</th></tr></thead><tbody>
-        ${WEIGHTS.steps.map(s => `<tr><td class="num"><b>${fmt(s.kg)} kg</b></td><td>${esc(s.each_end)}</td></tr>`).join('')}
+        ${WEIGHTS.steps.map(s => `<tr><td class="num"><b>${fmt(s.kg)} kg</b></td><td>${renderPlateSVG(s.kg, true) || esc(s.each_end)}</td></tr>`).join('')}
         </tbody></table></div>
 
       <h2>Quy tắc tăng tạ</h2>
@@ -845,6 +1291,7 @@
       return;
     }
     if (ev.target.id === 'overlay') { closeSheet(); return; }
+    if (ev.target.id === 'lightbox') { closeLightbox(); return; }
     const el = ev.target.closest('[data-action]');
     if (!el) return;
     const a = el.dataset.action;
@@ -857,6 +1304,8 @@
       case 'goto-date': closeSheet(); go('today', date); break;
       case 'mode': S.modeByDate[curDate] = el.dataset.mode; save(); rerender(); break;
       case 'default-mode': S.defaultMode = el.dataset.mode; save(); rerender(); break;
+      case 'open-ex': openExerciseModal(el.dataset.name); break;
+      case 'close-lightbox': closeLightbox(); break;
       case 'cue': {
         const c = document.getElementById(el.dataset.target);
         c.hidden = !c.hidden;
@@ -864,6 +1313,34 @@
         break;
       }
       case 'set-tick': onSetTick(el); break;
+      case 'warmup': {
+        const log = getLog(curDate, true);
+        const wu = log.warmup || (log.warmup = [false, false]);
+        wu[+el.dataset.wk] = el.checked;
+        save();
+        break;
+      }
+      case 'tempo': unlockAudio(); startTempo(); break;
+      case 'abs-timer': unlockAudio(); startAbsHoldTimer(el.dataset.label, +el.dataset.secs, el.dataset.side === '1'); break;
+      case 'cooldown-timer': unlockAudio(); startCooldownTimer(); break;
+      case 'rpe': {
+        const n = S.notes[date] || (S.notes[date] = { feel: '', text: '' });
+        n.feel = n.feel === el.dataset.feel ? '' : el.dataset.feel;
+        if (!n.feel && !n.text) delete S.notes[date];
+        save(); rerender();
+        break;
+      }
+      case 'lib-group': libGroup = el.dataset.val; rerender(); break;
+      case 'lib-equip': libEquip = el.dataset.val; rerender(); break;
+      case 'ba-angle': baAngle = el.dataset.angle; hydrateBeforeAfter(); break;
+      case 'photo-del':
+        deletePhotoBlob(date, el.dataset.angle).then(async () => {
+          const left = (await listPhotoEntries()).filter(x => x.date === date);
+          if (!left.length) { delete S.photos[date]; save(); }
+          rerender(); toast('Đã xóa ảnh');
+        }).catch(() => {});
+        break;
+      case 'precache-media': precacheAllMedia(); break;
       case 'chk': {
         const log = getLog(curDate, true);
         log.chk[bi] = el.checked;
@@ -895,6 +1372,7 @@
         if (iv.paused) { iv.paused = false; iv.phaseEnd = Date.now() + iv.pausedLeft; el.textContent = 'Tạm dừng'; }
         else { iv.paused = true; iv.pausedLeft = iv.phaseEnd - Date.now(); el.textContent = 'Tiếp tục'; }
         break;
+      case 'iv-skip': skipIntervalStep(); break;
       case 'iv-stop': stopInterval(); break;
       case 'timer-add': timer.end += 15000; timer.total += 15; timer.beeped = false; $('#timer').classList.remove('over'); tickTimer(); break;
       case 'timer-stop': stopRest(); break;
@@ -992,15 +1470,24 @@
       while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
       entry.sets[k][el.dataset.field] = el.value.trim();
       if (el.dataset.field === 'w') {
-        // cập nhật gợi ý mờ & cách lắp bánh cho các hiệp sau
+        const wVal = parseNum(el.value);
+        // cập nhật gợi ý mờ & cách lắp bánh (SVG) cho các hiệp sau
         const pl = document.getElementById(`pl-${i}-${k}`);
-        if (pl) pl.textContent = platesText(parseNum(el.value));
+        if (pl) pl.innerHTML = renderPlateSVG(wVal) || esc(platesText(wVal));
+        const wu50 = document.getElementById(`wu-w50-${i}`);
+        const wu75 = document.getElementById(`wu-w75-${i}`);
+        if (k === 0 && wu50 && wu75 && wVal) {
+          const m50 = nearestStepKg(wVal * 0.5, modeFor(curDate));
+          const m75 = nearestStepKg(wVal * 0.75, modeFor(curDate));
+          wu50.textContent = m50 ? fmt(m50) + ' kg' : '~50% tạ';
+          wu75.textContent = m75 ? fmt(m75) + ' kg' : '~75% tạ';
+        }
         for (let j = k + 1; j < v.sets; j++) {
           const nIn = document.querySelector(`input[data-field="w"][data-block="${i}"][data-set="${j}"]`);
           if (nIn && !nIn.value) {
             nIn.placeholder = el.value.trim();
             const p2 = document.getElementById(`pl-${i}-${j}`);
-            if (p2) p2.textContent = platesText(parseNum(el.value));
+            if (p2) p2.innerHTML = renderPlateSVG(wVal) || esc(platesText(wVal));
           } else break;
         }
       }
@@ -1011,13 +1498,65 @@
       m[el.dataset.measure] = el.value.trim();
       if (!m.weight && !m.waist) delete S.measures[d];
       save();
+    } else if (el.dataset.noteDate) {
+      const d = el.dataset.noteDate;
+      const n = S.notes[d] || (S.notes[d] = { feel: '', text: '' });
+      n.text = el.value;
+      if (!n.feel && !n.text.trim()) delete S.notes[d];
+      save();
+    } else if (el.dataset.libSearch) {
+      libQuery = el.value;
+      const res = document.getElementById('lib-results');
+      const cnt = document.getElementById('lib-count');
+      if (res) res.innerHTML = renderLibraryCards();
+      if (cnt) cnt.textContent = `Đang hiện ${filterLibraryList().length} bài`;
+    } else if (el.dataset.action === 'ba-slide') {
+      const st = document.getElementById('ba-stage');
+      if (st) st.style.setProperty('--pos', el.value + '%');
     }
   });
   document.addEventListener('change', ev => {
     const el = ev.target;
     if (el.dataset.measure && tab === 'progress') rerender();
     if (el.dataset.action === 'import' && el.files && el.files[0]) importBackup(el.files[0]);
+    if (el.dataset.action === 'ba-before') { baBefore = el.value; hydrateBeforeAfter(); }
+    if (el.dataset.action === 'ba-after') { baAfter = el.value; hydrateBeforeAfter(); }
+    if (el.dataset.photoDate && el.files && el.files[0]) {
+      const d = el.dataset.photoDate, angle = el.dataset.photoAngle, file = el.files[0];
+      compressImageFile(file).then(blob => putPhotoBlob(d, angle, blob)).then(() => {
+        S.photos[d] = true; save(); rerender(); toast('Đã lưu ảnh trên máy');
+      }).catch(() => toast('Không đọc được ảnh này'));
+    }
   });
+
+  async function precacheAllMedia() {
+    const btn = document.getElementById('precache-btn');
+    const status = document.getElementById('precache-status');
+    const urls = [...new Set(Object.values(MEDIA).map(m => m.img))];
+    if (!('caches' in window)) { toast('Trình duyệt không hỗ trợ lưu cache offline'); return; }
+    if (btn) btn.disabled = true;
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      let done = 0;
+      for (let i = 0; i < urls.length; i += 5) {
+        const chunk = urls.slice(i, i + 5);
+        await Promise.all(chunk.map(async u => {
+          try {
+            const res = await fetch(u);
+            if (res.ok) await cache.put(u, res.clone());
+          } catch (e) { /* bỏ qua ảnh lỗi lẻ */ }
+          done++;
+          if (status) status.textContent = `Đang lưu ${done}/${urls.length} ảnh 3D...`;
+        }));
+      }
+      if (status) status.textContent = `Đã lưu sẵn ${done}/${urls.length} ảnh 3D để xem offline.`;
+      toast('Đã tải xong bộ ảnh 3D offline!');
+    } catch (e) {
+      toast('Không tải được ảnh offline');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
 
   // ===================== Sao lưu =====================
   async function exportBackup() {

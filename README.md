@@ -3,24 +3,35 @@
 App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/2027). Dùng trên điện thoại iPhone và Android, chạy được khi không có mạng.
 
 ## App có gì
-- **Hôm nay**: buổi tập của ngày, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Bấm "Hướng dẫn" để xem kỹ thuật. Ngày cardio có đồng hồ 40/20.
+- **Hôm nay**: buổi tập của ngày, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
+- **Hướng dẫn 3D trực quan (50 động tác)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng`. Mỗi hình hiển thị 2 tư thế (Bắt đầu → Kết thúc) kèm tô sáng nhóm cơ mục tiêu; bấm vào để phóng to Lightbox xem nhóm cơ và lỗi sai cần tránh.
+- **Thư viện Động tác (tab mới)**: tra cứu nhanh toàn bộ 50 động tác 3D, hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
+- **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
+- **Đồng hồ Bụng, Giãn cơ & Dẫn nhịp 3-2-1**: bấm giờ nhanh cho *Plank*, *Plank nghiêng 2 bên* (tự báo đổi bên), *Hollow hold*; đồng hồ giãn cơ **7 tư thế × 35s** (có nút bỏ qua bước); dẫn nhịp chậm **3-2-1** bằng tiếng bíp khi chạm ngưỡng tăng độ khó.
 - **Tăng tạ tự động**: đủ số hiệp và mọi hiệp chạm số lần trên cùng thì buổi sau app gợi ý "Lên X kg" kèm cách lắp bánh. Tạ 14,5 kg thì gợi ý tăng độ khó. Tuần Tết giữ nguyên tạ.
-- **Lịch 8 tuần**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ. Bấm một ngày để mở buổi đó hoặc **dời buổi**: các buổi sau trong tuần lùi theo 1 ngày và lấy ngày nghỉ để bù. Có nút khôi phục lịch gốc.
+- **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
-- **Tiến độ**: đếm ngược đến Tết, biểu đồ cân nặng và vòng bụng, nhắc lịch chụp ảnh, bảng tạ của từng bài.
-- **Thêm**: xuất và nhập file sao lưu, bảng ghép tạ, cách cài lên màn hình chính.
+- **Tiến độ & Ảnh Before/After**: đếm ngược đến Tết, biểu đồ cân nặng và vòng bụng, nhắc lịch chụp ảnh, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
+- **Thêm**: xuất/nhập file sao lưu JSON, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v2`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
-Dữ liệu bạn nhập chỉ nằm trong trình duyệt của điện thoại. Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
+Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
+
+## Phát hành (Release)
+- Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
+- **Bản mới nhất — `v2.0.0`**: bổ sung bộ 50 ảnh hướng dẫn 3D, tab Thư viện Động tác, hình vẽ lắp bánh tạ SVG, tự tính tạ làm nóng 50%/75%, đồng hồ Bụng/Giãn cơ/Tempo 3-2-1, ghi chú buổi tập & RPE, lưu ảnh tiến độ IndexedDB + thanh trượt Before/After và tải sẵn 50 ảnh offline.
 
 ## Cấu trúc
 | Đường dẫn | Là gì |
 |---|---|
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
-| `app/data.js` | Giáo án đã gộp từ `data/*.json`. **Không sửa tay.** |
-| `data/` | Nguồn dữ liệu gốc: giáo án, bài tập, bảng ghép tạ. |
+| `app/img/exercises/` | Bộ 50 ảnh hướng dẫn động tác 3D định dạng `.webp` (`800×450`, tối ưu offline). |
+| `app/data.js` | Giáo án & metadata ảnh đã gộp từ `data/*.json`. **Không sửa tay.** |
+| `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`. Chạy lại mỗi khi sửa `data/`. |
+| `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
 | `tools/make_icons.py` | Vẽ icon app. |
-| `.github/workflows/pages.yml` | Tự đăng `app/` lên GitHub Pages mỗi lần đẩy code. |
+| `.github/workflows/pages.yml` | Tự đăng `app/` lên GitHub Pages mỗi lần đẩy code lên `main`. |
+| `.github/workflows/release.yml` | Tự tạo/cập nhật GitHub Release mỗi khi đẩy tag `v*`. |
 
 ## Chạy thử trên máy tính
 Cần Python (máy bạn đã có). Mở PowerShell trong folder này rồi gõ:

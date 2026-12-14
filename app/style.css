@@ -304,3 +304,180 @@ table.list td.num { font-variant-numeric: tabular-nums; }
 table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 4px 8px; font-size: 15px; }
 
 .steps li { margin: 4px 0; }
+
+/* ---------- 3D Thumbnails, Guide & Lightbox ---------- */
+.ex-thumb {
+  width: 88px; aspect-ratio: 16 / 9; flex: none;
+  border-radius: 10px; overflow: hidden; border: 1px solid var(--line);
+  background: #f6f3ef; padding: 0; cursor: pointer; position: relative;
+}
+.ex-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ex-thumb::after {
+  content: "3D"; position: absolute; right: 4px; bottom: 4px;
+  font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px;
+  background: rgba(31, 26, 23, 0.72); color: #fff; letter-spacing: .03em;
+}
+.guide-img-wrap {
+  margin-bottom: 8px; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--line); background: #f6f3ef; cursor: pointer;
+}
+.guide-img-wrap img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.pose-caps {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 5px 10px; font-size: 12px; font-weight: 600;
+  color: var(--text-2); background: var(--surface); border-top: 1px solid var(--line);
+}
+.muscles { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.mtag {
+  font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.mistake {
+  margin-top: 8px; font-size: 13px; padding: 7px 10px; border-radius: 9px;
+  background: var(--warn-soft); color: var(--warn);
+}
+
+.lightbox {
+  position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, .65);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.lightbox[hidden] { display: none; }
+.lightbox-card {
+  width: 100%; max-width: 560px; max-height: 90vh; overflow: auto;
+  background: var(--surface); border-radius: 18px; padding: 16px;
+  border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+}
+.lightbox-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.lightbox-head h3 { margin: 0; font-size: 19px; flex: 1; }
+.lightbox-close {
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+  width: 36px; height: 36px; font-size: 18px; font-weight: 700; cursor: pointer; flex: none;
+}
+
+/* Circuit & Abs mini thumbs */
+.circuit-list.rich { list-style: none; padding-left: 0; display: grid; gap: 6px; }
+.circuit-item {
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+  border-radius: 10px; background: var(--surface-2); cursor: pointer;
+}
+.circuit-item img {
+  width: 56px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px;
+  background: #f6f3ef; flex: none; border: 1px solid var(--line);
+}
+.circuit-item .ci-name { font-weight: 600; font-size: 14px; flex: 1; }
+.circuit-item .ci-reps { font-size: 13px; color: var(--text-2); }
+.abs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.abs-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.abs-chip img {
+  width: 42px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #f6f3ef;
+}
+
+/* ---------- Plate Visualizer SVG ---------- */
+.plate-viz {
+  display: flex; align-items: center; gap: 8px;
+  grid-column: 2 / -1; margin-top: -1px;
+}
+.plate-viz svg { width: 142px; height: 30px; flex: none; display: block; }
+.plate-viz .pv-txt { font-size: 12px; color: var(--text-2); line-height: 1.25; }
+.plate-viz.compact svg { width: 124px; height: 26px; }
+
+/* ---------- Warmup 50% / 75% ---------- */
+.warmup-sets {
+  margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+  background: var(--surface-2); display: grid; gap: 6px;
+}
+.warmup-sets .wu-title { font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em; }
+.warmup-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.warmup-row .check { width: 24px; height: 24px; border-radius: 7px; }
+.warmup-row .check:checked::after { font-size: 14px; }
+
+/* ---------- Quick timers & Tempo ---------- */
+.timer-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.timer-pill {
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px;
+  padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 34px;
+}
+.timer-pill.primary { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.tempo-btn { margin-top: 6px; }
+
+/* ---------- Library 3D ---------- */
+.search-input {
+  width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); padding: 10px 14px; font-size: 16px; margin-top: 8px;
+}
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+  padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.lib-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+@media (max-width: 360px) { .lib-grid { grid-template-columns: 1fr; } }
+.lib-card {
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  overflow: hidden; text-align: left; padding: 0; cursor: pointer; display: flex; flex-direction: column;
+}
+.lib-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #f6f3ef; display: block; }
+.lib-card .lc-body { padding: 8px 10px 10px; display: grid; gap: 4px; }
+.lib-card .lc-name { font-weight: 700; font-size: 14px; line-height: 1.25; }
+.lib-card .lc-meta { font-size: 11px; color: var(--text-2); }
+
+/* ---------- Photo Slots & Before/After Slider ---------- */
+.photo-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.photo-slot {
+  border: 1.5px dashed var(--line); border-radius: 12px; padding: 6px;
+  text-align: center; background: var(--surface-2); position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.photo-slot img {
+  width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; display: block;
+}
+.photo-slot .ps-lbl { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.photo-slot .ps-del {
+  position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
+  border-radius: 999px; border: 0; background: rgba(0, 0, 0, .6); color: #fff;
+  font-size: 13px; cursor: pointer; display: grid; place-items: center;
+}
+.ba-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.ba-controls select {
+  width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--text); padding: 6px 8px; font: inherit; font-size: 14px;
+}
+.ba-wrap { margin-top: 8px; }
+.ba-stage {
+  position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 420px;
+  margin: 0 auto; overflow: hidden; border-radius: 12px; background: var(--surface-2);
+  border: 1px solid var(--line); --pos: 50%;
+}
+.ba-stage img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.ba-stage .ba-top { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.ba-stage .ba-divider {
+  position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px;
+  background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.5); pointer-events: none;
+}
+.ba-stage .ba-tag {
+  position: absolute; top: 8px; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; background: rgba(0,0,0,.6); color: #fff; pointer-events: none;
+}
+.ba-stage .ba-tag.l { left: 8px; }
+.ba-stage .ba-tag.r { right: 8px; }
+.ba-range { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+
+/* ---------- Notes & RPE ---------- */
+.rpe-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.rpe-btn {
+  flex: 1; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+  padding: 8px 4px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 38px;
+}
+.rpe-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.note-area {
+  width: 100%; min-height: 68px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--text); padding: 8px 10px; font: inherit; font-size: 15px; resize: vertical;
+}
