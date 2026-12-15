@@ -11,12 +11,18 @@
   const DAYS = PLAN.days;
   const WEIGHTS = DATA.weights;
   const MEDIA = DATA.media || {};
+  const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', launchTetConfetti: () => {} };
+  const PROGRAMS = window.APP_PROGRAMS || [];
+  const ER = window.EquipmentResolver || {
+    mapModeToEquipment: () => [],
+    resolveExerciseVariant: (b, ctx) => b[(ctx && ctx.mode) || 'one_dumbbell'],
+  };
   const DAY_BY_DATE = Object.fromEntries(DAYS.map(d => [d.date, d]));
   const PLAN_START = PLAN.meta.start;
   const PLAN_END = PLAN.meta.end;
   const TET = '2027-02-06';
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v3';
+  const CACHE_NAME = 'tap-den-tet-v4';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -99,11 +105,13 @@
     skipped: {},      // date -> { reason, at }
     nutrition: {},    // date -> { protein, water, log: [{dp, dw, lbl}] }
     goals: { protein: 100, water: 2000 },
+    profile: { programId: 'tet-2027', gender: 'male', equipment: null },
   });
   const normalizeState = st => {
     const base = defaultState();
     const out = Object.assign(base, st);
     out.goals = Object.assign({ protein: 100, water: 2000 }, (st && st.goals) || {});
+    out.profile = Object.assign({ programId: 'tet-2027', gender: 'male', equipment: null }, (st && st.profile) || {});
     out.skipped = Object.assign({}, (st && st.skipped) || {});
     out.nutrition = Object.assign({}, (st && st.nutrition) || {});
     out.notes = Object.assign({}, (st && st.notes) || {});
@@ -450,9 +458,22 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
-  function openSheet(html) { $('#sheet').innerHTML = html; $('#overlay').hidden = false; }
-  function closeSheet() { $('#overlay').hidden = true; $('#sheet').innerHTML = ''; }
-  function closeLightbox() { $('#lightbox').hidden = true; $('#lightbox .lightbox-card').innerHTML = ''; }
+  function openSheet(html) {
+    $('#sheet').innerHTML = html;
+    const ov = $('#overlay');
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+  }
+  function closeSheet() {
+    const ov = $('#overlay');
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+  }
+  function closeLightbox() {
+    const lb = $('#lightbox');
+    lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true');
+  }
 
   const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
   const MEDIA_KEYS_DESC = Object.keys(MEDIA).sort((a, b) => b.length - a.length);
@@ -490,14 +511,16 @@
         <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
       </div>
       <div class="guide-img-wrap" style="cursor:default">
-        <img src="${esc(m.img)}" alt="${esc(name)}">
+        <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async">
         <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc</span></div>
       </div>
       ${muscles ? `<div class="muscles">${muscles}</div>` : ''}
       <div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>
       ${m.mistakes ? `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>` : ''}
       ${statHtml}`;
-    $('#lightbox').hidden = false;
+    const lb = $('#lightbox');
+    lb.classList.add('open');
+    lb.setAttribute('aria-hidden', 'false');
   }
 
   // ===================== IndexedDB ảnh tiến độ =====================
@@ -693,7 +716,7 @@
     $('#iv-pause').textContent = 'Tạm dừng';
     keepAwake(true);
     clearInterval(iv.timer);
-    iv.timer = setInterval(tickInterval, 200);
+    iv.timer = setInterval(tickInterval, 100);
     tickInterval();
   }
   function startInterval(block) {
@@ -772,6 +795,12 @@
     $('#iv-time').textContent = Math.ceil(left);
     $('#iv-meta').textContent = ph.meta || '';
     $('#iv-next').textContent = '';
+    const ring = $('#iv-ring-fg');
+    if (ring) {
+      const circ = 615.8;
+      const frac = Math.max(0, Math.min(1, left / ph.secs));
+      ring.style.strokeDashoffset = (circ * (1 - frac)).toFixed(1);
+    }
     if (Math.ceil(left) <= 3 && ph._last !== Math.ceil(left)) { ph._last = Math.ceil(left); beep(523, 0.08); }
   }
 
@@ -784,25 +813,131 @@
   let baAngle = 'front';
   let baBefore = '';
   let baAfter = '';
+  const expandedDoneBlocks = new Set();
+
   function go(t, date) {
     tab = t;
     if (date) curDate = date;
     document.querySelectorAll('.tabbar button').forEach(b => {
       if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    render();
+    render(true);
     window.scrollTo(0, 0);
   }
-  function render() {
+  function render(animate = false) {
     revokeObjectUrls();
     if (tab === 'today') { view.innerHTML = renderToday(curDate); hydratePhotoSlots(curDate); }
     else if (tab === 'calendar') view.innerHTML = renderCalendar();
     else if (tab === 'library') view.innerHTML = renderLibrary();
     else if (tab === 'progress') { view.innerHTML = renderProgress(); bindCharts(); hydrateBeforeAfter(); }
     else view.innerHTML = renderMore();
+    if (animate) {
+      view.classList.remove('view-enter');
+      void view.offsetWidth;
+      view.classList.add('view-enter');
+    }
   }
   // Vẽ lại mà giữ nguyên vị trí cuộn
-  function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+  function rerender() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
+
+  function calcStreak(t = todayISO()) {
+    let streak = 0;
+    for (let d = t; d >= PLAN_START; d = addDays(d, -1)) {
+      const st = dayStatus(d);
+      if (st === 'done' || st === 'rest') streak++;
+      else if (d === t) continue;
+      else break;
+    }
+    return streak;
+  }
+
+  function sessionProgress(date, day, mode, log) {
+    let done = 0, total = 0, anyDoneEx = false, anyExpanded = false;
+    day.blocks.forEach((b, i) => {
+      if (b.type === 'exercise') {
+        const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+        const entry = log && log.ex[i];
+        const okCount = entry ? entry.sets.filter(x => x.ok).length : 0;
+        total += v.sets;
+        done += Math.min(v.sets, okCount);
+        if (okCount >= v.sets) {
+          anyDoneEx = true;
+          if (expandedDoneBlocks.has(`${date}_${i}`)) anyExpanded = true;
+        }
+      } else if (b.type === 'circuit') {
+        const d = (log && log.rounds[i]) || 0;
+        total += b.rounds;
+        done += Math.min(b.rounds, d);
+      } else if (b.type !== 'rest') {
+        total += 1;
+        if (log && log.chk[i]) done += 1;
+      }
+    });
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0, anyDoneEx, anyExpanded };
+  }
+
+  function renderSessionBar(date, day, mode, log) {
+    const p = sessionProgress(date, day, mode, log);
+    const toggleBtn = p.anyDoneEx
+      ? `<button type="button" class="link small" data-action="toggle-all-done" data-date="${date}">${p.anyExpanded ? 'Thu gọn bài xong' : 'Mở hết bài xong'}</button>`
+      : '';
+    return `<div class="sticky-bar" id="session-bar">
+      <div class="sb-top">
+        <span>${esc(day.session)} · ${p.done}/${p.total} mục (${p.pct}%)</span>
+        <span class="spacer"></span>${toggleBtn}
+      </div>
+      <div class="sb-track"><i style="width:${p.pct}%"></i></div>
+    </div>`;
+  }
+
+  function updateSessionBar(date) {
+    const el = document.getElementById('session-bar');
+    const s = sessionFor(date);
+    if (!el || !s || s.rest || !s.day) return;
+    el.outerHTML = renderSessionBar(date, s.day, modeFor(date), getLog(date, false));
+  }
+
+  const BLOCK_RENDERERS = {
+    exercise: (date, i, b, blocks, mode, phase, log, firstWeighted) => renderExercise(date, i, b, blocks[i + 1], mode, phase, log, firstWeighted),
+    circuit: (date, i, b, blocks, mode, phase, log) => renderCircuit(date, i, b, mode, log),
+    warmup: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
+    cooldown: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
+    abs: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
+    cardio: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
+  };
+
+  function isFirstWeightedAt(blocks, idx, mode) {
+    for (let k = 0; k < idx; k++) {
+      if (blocks[k].type === 'exercise') {
+        const v = ER.resolveExerciseVariant(blocks[k], { mode, availableEquipment: ER.mapModeToEquipment(mode) });
+        if (v && v.reps_mode === 'reps') return false;
+      }
+    }
+    return true;
+  }
+
+  function updateBlock(date, i) {
+    const el = document.getElementById(`blk-${i}`);
+    const s = sessionFor(date);
+    const cal = DAY_BY_DATE[date];
+    if (!el || !s || !s.day || !cal) return;
+    const b = s.day.blocks[i];
+    const renderer = b && BLOCK_RENDERERS[b.type];
+    if (!renderer) return;
+    const mode = modeFor(date);
+    const firstWeighted = b.type === 'exercise' ? isFirstWeightedAt(s.day.blocks, i, mode) : false;
+    el.outerHTML = renderer(date, i, b, s.day.blocks, mode, cal.phase, getLog(date, false), firstWeighted);
+  }
+
+  function updateNutriSection(date) {
+    const el = document.getElementById('nutri-section');
+    if (el) el.innerHTML = renderNutrition(date);
+  }
+
+  function updateHabitsSection(date) {
+    const el = document.getElementById('habits-section');
+    if (el) el.innerHTML = renderHabits(date);
+  }
 
   // ===================== Màn Hôm nay =====================
   function renderToday(date) {
@@ -833,13 +968,15 @@
     const log = getLog(date, false);
     const isSkippedDay = !!(skippedInfo && !logHasProgress(log));
     const isRestDay = s.rest || isSkippedDay;
-    h += `<div class="head-meta">
+    h += `<div class="today-hero">
+      <div class="head-meta" style="margin:0">
         <span class="badge">Tuần ${cal.week}</span>
         <span class="badge accent">${esc(phase)}</span>
         ${daysLeft > 0 ? `<span class="badge gold">Còn ${daysLeft} ngày đến Tết</span>` : `<span class="badge gold">Mùng 1 Tết 🧧</span>`}
-      </div>`;
-    h += `<h1>${isSkippedDay ? 'Nghỉ chủ động' : (s.rest ? (s.moved ? 'Nghỉ (buổi đã dời)' : esc(day.title)) : esc(day.title))}</h1>`;
-    if (s.moved && !isRestDay) h += `<div class="muted small">Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}</div>`;
+      </div>
+      <h1>${isSkippedDay ? 'Nghỉ chủ động' : (s.rest ? (s.moved ? 'Nghỉ (buổi đã dời)' : esc(day.title)) : esc(day.title))}</h1>
+      ${s.moved && !isRestDay ? `<div class="muted small">Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}</div>` : ''}
+    </div>`;
     if (isToday) h += renderMissedBanner(date);
 
     // Ghi chú
@@ -854,7 +991,9 @@
     if (cal.photo) h += renderPhotoCard(date);
 
     if (!isRestDay) {
-      h += `<div class="row" style="margin-top:12px">
+      h += renderSessionBar(date, day, mode, log);
+      h += `<div class="zone-head">Buổi tập hôm nay</div>`;
+      h += `<div class="row" style="margin:6px 0 8px">
           <div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
             ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
           </div>
@@ -863,11 +1002,14 @@
       const blocks = day.blocks;
       let firstWeighted = true;
       blocks.forEach((b, i) => {
-        if (b.type === 'exercise') {
-          h += renderExercise(date, i, b, blocks[i + 1], mode, phase, log, firstWeighted);
-          if (b[mode].reps_mode === 'reps') firstWeighted = false;
-        } else if (b.type === 'circuit') h += renderCircuit(date, i, b, mode, log);
-        else if (b.type !== 'rest') h += renderSimpleBlock(date, i, b, log);
+        const renderer = BLOCK_RENDERERS[b.type];
+        if (renderer) {
+          h += renderer(date, i, b, blocks, mode, phase, log, firstWeighted);
+          if (b.type === 'exercise') {
+            const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode) });
+            if (v && v.reps_mode === 'reps') firstWeighted = false;
+          }
+        }
       });
     } else if (isSkippedDay) {
       const reasonTxt = skippedInfo.reason === 'tired' ? 'Mệt, nghỉ để cơ thể hồi phục.' : 'Bận việc, nghỉ chủ động hôm nay.';
@@ -880,16 +1022,20 @@
         <div class="blk-sub">Ngủ đủ và ăn đủ đạm cũng là tập.</div></div>`;
     }
 
-    h += renderNutrition(date);
-    h += renderHabits(date);
-    if (!isRestDay) h += renderSessionNote(date);
+    h += `<div class="zone-head">Theo dõi trong ngày</div>`;
+    h += `<div id="nutri-section">${renderNutrition(date)}</div>`;
+    h += `<div id="habits-section">${renderHabits(date)}</div>`;
+    if (!isRestDay) h += `<div id="note-section">${renderSessionNote(date)}</div>`;
 
     if (!isRestDay) {
       if (log && log.done) {
-        h += `<div class="card done" style="text-align:center"><div class="blk-title" style="color:var(--good)">✅ Đã xong buổi này</div>
-          <button class="link" data-action="undone">Bỏ đánh dấu hoàn thành</button></div>`;
+        h += `<div class="card done" style="text-align:center"><div class="blk-title" style="color:var(--good);justify-content:center">${UI.icon('trophy')} Đã xong buổi này</div>
+          <div style="margin-top:6px;display:flex;justify-content:center;gap:14px">
+            <button class="link" data-action="summary-sheet" data-date="${date}">Xem tổng kết</button>
+            <button class="link" data-action="undone">Bỏ đánh dấu</button>
+          </div></div>`;
       } else {
-        h += `<button class="btn good block" style="margin-top:8px" data-action="finish">Hoàn thành buổi tập</button>`;
+        h += `<button class="btn good block" style="margin-top:10px" data-action="finish">Hoàn thành buổi tập</button>`;
       }
       if (date >= todayISO() || !logHasProgress(log)) {
         h += `<button class="btn ghost block" style="margin-top:8px" data-action="skip-today-sheet" data-date="${date}">Hôm nay không tập? Xem ngày mai tập gì…</button>`;
@@ -921,23 +1067,42 @@
     if (m) {
       const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
       body += `<div class="guide-img-wrap" data-action="open-ex" data-name="${esc(name)}">
-        <img src="${esc(m.img)}" alt="${esc(name)}" loading="lazy">
+        <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async" loading="lazy">
         <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc (chạm để phóng to)</span></div>
       </div>`;
       if (muscles) body += `<div class="muscles">${muscles}</div>`;
     }
     body += `<div>${esc(text)}</div>`;
     if (m && m.mistakes) body += `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>`;
-    return `<button class="link small" data-action="cue" data-target="${id}">Hướng dẫn ▾</button>
-      <div class="cue" id="${id}" hidden>${body}</div>`;
+    return `<button type="button" class="link small" data-action="cue" data-target="${id}" aria-expanded="false">Hướng dẫn ▾</button>
+      <div class="cue-wrap" id="${id}"><div class="cue-inner"><div class="cue">${body}</div></div></div>`;
   }
 
   function renderExercise(date, i, b, next, mode, phase, log, firstWeighted) {
-    const v = b[mode];
+    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
     const isBW = v.reps_mode !== 'reps';
     const entry = log && log.ex[i];
     const sets = Array.from({ length: v.sets }, (_, k) => (entry && entry.sets[k]) || { w: '', r: '', ok: false, m: null });
     const doneCount = sets.filter(x => x.ok).length;
+    const isDone = doneCount === v.sets;
+    const m = getMedia(v.name);
+
+    if (isDone && !expandedDoneBlocks.has(`${date}_${i}`)) {
+      const wList = sets.map(x => parseNum(x.w)).filter(n => n !== null);
+      const maxW = wList.length ? Math.max(...wList) : null;
+      const summary = `${doneCount}/${v.sets} hiệp${maxW ? ` · ${fmt(maxW)} kg` : ''}`;
+      const colThumb = m ? `<img class="col-thumb" src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy" data-action="open-ex" data-name="${esc(v.name)}" style="cursor:pointer">` : '';
+      return `<div class="card done collapsed" id="blk-${i}">
+        <div class="col-check">${UI.icon('check')}</div>
+        <div class="col-info" data-action="toggle-collapse" data-block="${i}" style="cursor:pointer">
+          <div class="col-name">${esc(v.name)}</div>
+          <div class="col-meta">${summary}</div>
+        </div>
+        ${colThumb}
+        <button type="button" class="btn sm ghost" data-action="toggle-collapse" data-block="${i}">Mở lại</button>
+      </div>`;
+    }
+
     const perSide = v.per_side ? '/bên' : '';
     let target;
     if (isBW) target = `${v.sets} hiệp · tối đa, chừa ${esc(b.leave_in_reserve || '1–2')} lần`;
@@ -984,14 +1149,14 @@
         <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="1" ${wu[1] ? 'checked' : ''}> 5 lần × <span id="wu-w75-${i}">${w75 ? fmt(w75) + ' kg' : '~75% tạ'}</span> <span class="muted small">(~75%)</span></label>
       </div>`;
     }
-    const m = getMedia(v.name);
-    const thumb = m ? `<button type="button" class="ex-thumb" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem ảnh 3D ${esc(v.name)}"><img src="${esc(m.img)}" alt="${esc(v.name)}" loading="lazy"></button>` : '';
-    return `<div class="card ${doneCount === v.sets ? 'done' : ''}" id="blk-${i}">
+    const thumb = m ? `<button type="button" class="ex-thumb" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem ảnh 3D ${esc(v.name)}"><img src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy"></button>` : '';
+    const collapseBtn = isDone ? `<button type="button" class="link small" data-action="toggle-collapse" data-block="${i}">Thu gọn</button>` : '';
+    return `<div class="card ${isDone ? 'done' : ''}" id="blk-${i}">
         ${v.is_superset ? '<div class="superset-tag">Superset</div>' : ''}
         <div class="blk-head"><div class="t">
           <div class="blk-title">${esc(v.name)}</div>
-          <div class="blk-sub">${target}${rest ? ' · ' + rest : ''}</div>
-        </div>${thumb}<span class="badge ${doneCount === v.sets ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
+          <div class="blk-sub">${target}${rest ? ' · ' + rest : ''} ${collapseBtn}</div>
+        </div>${thumb}<span class="badge ${isDone ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
         ${cueToggle(`cue-${i}`, m ? m.cue : b.cue, v.name)}
         ${sugHtml}${tempoBtn}${warm}
         <div class="sets">${rows}</div>
@@ -1002,12 +1167,12 @@
     const done = (log && log.rounds[i]) || 0;
     const list = b[mode].map(x => {
       const m = getMedia(x.name);
-      const img = m ? `<img src="${esc(m.img)}" alt="${esc(x.name)}" loading="lazy">` : '';
+      const img = m ? `<img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy">` : '';
       return `<li class="circuit-item" data-action="open-ex" data-name="${esc(x.name)}">${img}<span class="ci-name">${esc(x.name)}</span><span class="ci-reps">${x.reps} ${esc(x.unit)}${x.per_side ? '/bên' : ''}</span></li>`;
     }).join('');
     const rounds = Array.from({ length: b.rounds }, (_, k) =>
       `<button class="round ${k < done ? 'ok' : ''}" data-action="round" data-block="${i}" data-n="${k + 1}">${k < done ? '✓' : `V${k + 1}`}</button>`).join('');
-    return `<div class="card ${done >= b.rounds ? 'done' : ''}">
+    return `<div class="card ${done >= b.rounds ? 'done' : ''}" id="blk-${i}">
         <div class="blk-head"><div class="t">
           <div class="blk-title">Circuit ${b.rounds} vòng</div>
           <div class="blk-sub">Làm liền các bài, nghỉ ${esc(b.rest_between_rounds)} giữa các vòng · chạm bài để xem 3D</div>
@@ -1032,7 +1197,7 @@
 
   function renderSimpleBlock(date, i, b, log) {
     const titles = { warmup: `Khởi động ${b.minutes || ''} phút`, cooldown: `Giãn cơ ${b.minutes || ''} phút`, abs: 'Bụng', cardio: 'Cardio' };
-    const icons = { warmup: '🔥', cooldown: '🧘', abs: '🎯', cardio: '❤️' };
+    const icons = { warmup: UI.icon('flame'), cooldown: UI.icon('lotus'), abs: UI.icon('target'), cardio: UI.icon('heart') };
     const ok = !!(log && log.chk[i]);
     const sub = b.type === 'abs' || b.type === 'cardio' ? b.text : '';
     const body = b.cue;
@@ -1042,7 +1207,7 @@
       const items = parseAbsItems(b.text);
       const chips = items.filter(x => x.name).map(x => {
         const m = getMedia(x.name);
-        return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(x.name)}"><img src="${esc(m.img)}" alt="${esc(x.name)}" loading="lazy"><span>${esc(x.name)}</span></button>`;
+        return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(x.name)}"><img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy"><span>${esc(x.name)}</span></button>`;
       }).join('');
       const pills = items.filter(x => x.secs > 0).map(x => {
         const lbl = x.name || x.raw;
@@ -1055,7 +1220,7 @@
     } else if (isInterval) {
       extra += `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>`;
     }
-    return `<div class="card ${ok ? 'done' : ''}">
+    return `<div class="card ${ok ? 'done' : ''}" id="blk-${i}">
         <div class="blk-head">
           <div class="t"><div class="blk-title">${icons[b.type] || ''} ${esc(titles[b.type] || b.type)}</div>
           ${sub ? `<div class="blk-sub">${esc(sub)}</div>` : ''}</div>
@@ -1293,7 +1458,7 @@
     const list = filterLibraryList();
     if (!list.length) return `<div class="card muted small">Không tìm thấy động tác phù hợp.</div>`;
     return `<div class="lib-grid">${list.map(([name, m]) => `<button type="button" class="lib-card" data-action="open-ex" data-name="${esc(name)}">
-      <img src="${esc(m.img)}" alt="${esc(name)}" loading="lazy">
+      <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async" loading="lazy">
       <div class="lc-body">
         <div class="lc-name">${esc(name)}</div>
         <div class="lc-meta">${esc(m.group)} · ${esc(m.equipment)}</div>
@@ -1367,20 +1532,19 @@
   function renderProgress() {
     const t = todayISO();
     const daysLeft = Math.max(0, diffDays(t, TET));
+    const totalSpan = Math.max(1, diffDays(PLAN_START, TET));
+    const elapsed = Math.max(0, Math.min(totalSpan, totalSpan - daysLeft));
+    const pctTet = Math.round((elapsed / totalSpan) * 100);
     const pastSessions = DAYS.filter(d => d.date <= t).map(d => d.date).filter(d => { const s = sessionFor(d); return s && !s.rest; });
     const doneSessions = pastSessions.filter(d => S.logs[d] && S.logs[d].done).length;
-    // chuỗi ngày không bỏ lỡ (tính lùi từ hôm qua/hôm nay)
-    let streak = 0;
-    for (let d = t; d >= PLAN_START; d = addDays(d, -1)) {
-      const st = dayStatus(d);
-      if (st === 'done' || st === 'rest') streak++;
-      else if (d === t) continue;
-      else break;
-    }
+    const streak = calcStreak(t);
     const weekScores = weekDates(t).filter(d => inPlan(d) && d <= t).map(dayScore);
     const avg = weekScores.length ? (weekScores.reduce((a, b) => a + b, 0) / weekScores.length) : 0;
 
-    let h = `<div class="card hero"><div class="num">${daysLeft}</div><div class="muted">ngày nữa đến Mùng 1 Tết (${dm(TET)})</div></div>
+    let h = `<div class="card hero">
+        ${UI.renderProgressRing(pctTet, { size: 112, stroke: 10, label: daysLeft, sub: 'ngày nữa' })}
+        <div class="muted">đến Mùng 1 Tết (${dm(TET)}) · chặng ${elapsed}/${totalSpan} ngày</div>
+      </div>
       <div class="tiles">
         <div class="tile"><div class="v">${doneSessions}/${pastSessions.length}</div><div class="k">Buổi đã tập (tính đến hôm nay)</div></div>
         <div class="tile"><div class="v">${streak}</div><div class="k">Ngày liên tiếp không bỏ buổi</div></div>
@@ -1481,6 +1645,19 @@
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     return `<h1>Thêm</h1>
+      <h2>Chương trình tập & Lộ trình mở rộng</h2>
+      <div class="card">
+        <div class="muted small" style="margin-bottom:8px">Kiến trúc app đã chuẩn bị sẵn bộ lọc giới tính (Nam/Nữ) và tự đổi bài theo dụng cụ đang có.</div>
+        <div class="roadmap-list">${PROGRAMS.map(p => `<div class="roadmap-card ${p.status === 'active' ? 'active' : ''}">
+          <div class="roadmap-head">
+            <span>${esc(p.title)}</span>
+            <span class="badge ${p.status === 'active' ? 'good' : ''}">${p.status === 'active' ? 'Đang tập' : 'Sắp mở'}</span>
+          </div>
+          <div class="muted small" style="margin-top:2px">${esc(p.subtitle)}</div>
+          <div class="roadmap-eq">${p.equipmentPool.map(eq => `<span>${esc(eq.label)}</span>`).join('')}</div>
+        </div>`).join('')}</div>
+      </div>
+
       <h2>Dụng cụ mặc định</h2>
       <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-action="default-mode" data-mode="${k}" aria-pressed="${S.defaultMode === k}">${v}</button>`).join('')}</div>
       <div class="muted small" style="margin-top:6px">Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>
@@ -1533,7 +1710,72 @@
       <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · giáo án ${dm(PLAN_START)}–${dm(PLAN_END)}</div>`;
   }
 
+  function sessionVolume(date) {
+    const s = sessionFor(date);
+    const log = S.logs[date];
+    if (!s || !s.day || !log) return { setsDone: 0, volumeKg: 0 };
+    let setsDone = 0, volumeKg = 0;
+    s.day.blocks.forEach((b, i) => {
+      if (b.type === 'exercise') {
+        const e = log.ex && log.ex[i];
+        if (!e) return;
+        e.sets.filter(x => x.ok).forEach(x => {
+          setsDone++;
+          const m = x.m || modeFor(date);
+          const v = b[m] || b.one_dumbbell;
+          const w = parseNum(x.w) || 0;
+          const r = parseNum(x.r) || 0;
+          if (w > 0 && r > 0) volumeKg += w * r * (v && v.per_side ? 2 : 1);
+        });
+      }
+    });
+    return { setsDone, volumeKg: Math.round(volumeKg * 10) / 10 };
+  }
+
+  function openSummarySheet(date) {
+    const s = sessionFor(date);
+    const st = sessionVolume(date);
+    const streak = calcStreak(todayISO());
+    const daysLeft = Math.max(0, diffDays(todayISO(), TET));
+    const score = dayScore(date);
+    openSheet(`<h3>🎉 Hoàn thành buổi ${esc(sessionName(s))}!</h3>
+      <div class="muted small">Tuyệt vời! Bạn đang tiến gần hơn tới mục tiêu Tết ${dm(TET)}.</div>
+      <div class="summary-grid">
+        <div class="summary-tile"><b>${st.setsDone}</b><span>Hiệp đã xong</span></div>
+        <div class="summary-tile"><b>${st.volumeKg ? fmt(st.volumeKg) + ' kg' : 'Tay không'}</b><span>Tổng tạ đã nâng</span></div>
+        <div class="summary-tile"><b>${streak} ngày</b><span>Chuỗi không bỏ buổi</span></div>
+        <div class="summary-tile"><b>${score}/4</b><span>Điểm ngày (${daysLeft} ngày tới Tết)</span></div>
+      </div>
+      <div class="actions"><button type="button" class="btn primary" data-action="close-sheet">Tuyệt vời!</button></div>`);
+  }
+
   // ===================== Xử lý sự kiện =====================
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') {
+      if ($('#lightbox').classList.contains('open')) closeLightbox();
+      else if ($('#overlay').classList.contains('open')) closeSheet();
+    }
+  });
+
+  // Vuốt ngang đổi ngày trên màn Hôm nay
+  let touchStart = null;
+  view.addEventListener('touchstart', ev => {
+    if (tab !== 'today' || ev.touches.length !== 1) return;
+    if (ev.target.closest('input, textarea, select, button, .chips, .ba-wrap, .chart')) return;
+    touchStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+  }, { passive: true });
+  view.addEventListener('touchend', ev => {
+    if (!touchStart || tab !== 'today' || ev.changedTouches.length !== 1) { touchStart = null; return; }
+    const dx = ev.changedTouches[0].clientX - touchStart.x;
+    const dy = ev.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      curDate = addDays(curDate, dx < 0 ? 1 : -1);
+      render(true);
+      window.scrollTo(0, 0);
+    }
+  }, { passive: true });
+
   document.addEventListener('click', ev => {
     const tabBtn = ev.target.closest('[data-tab]');
     if (tabBtn) {
@@ -1550,8 +1792,8 @@
     const date = el.dataset.date || curDate;
     const bi = el.dataset.block;
     switch (a) {
-      case 'day-prev': curDate = addDays(curDate, -1); render(); window.scrollTo(0, 0); break;
-      case 'day-next': curDate = addDays(curDate, 1); render(); window.scrollTo(0, 0); break;
+      case 'day-prev': curDate = addDays(curDate, -1); render(true); window.scrollTo(0, 0); break;
+      case 'day-next': curDate = addDays(curDate, 1); render(true); window.scrollTo(0, 0); break;
       case 'day-today': go('today', todayISO()); break;
       case 'goto-date': closeSheet(); go('today', date); break;
       case 'mode': S.modeByDate[curDate] = el.dataset.mode; save(); rerender(); break;
@@ -1560,12 +1802,38 @@
       case 'close-lightbox': closeLightbox(); break;
       case 'cue': {
         const c = document.getElementById(el.dataset.target);
-        c.hidden = !c.hidden;
-        el.textContent = c.hidden ? 'Hướng dẫn ▾' : 'Ẩn hướng dẫn ▴';
+        if (!c) break;
+        const open = !c.classList.contains('open');
+        c.classList.toggle('open', open);
+        el.setAttribute('aria-expanded', open ? 'true' : 'false');
+        el.textContent = open ? 'Ẩn hướng dẫn ▴' : 'Hướng dẫn ▾';
+        break;
+      }
+      case 'toggle-collapse': {
+        const key = `${curDate}_${bi}`;
+        if (expandedDoneBlocks.has(key)) expandedDoneBlocks.delete(key);
+        else expandedDoneBlocks.add(key);
+        updateBlock(curDate, +bi);
+        updateSessionBar(curDate);
+        break;
+      }
+      case 'toggle-all-done': {
+        const s = sessionFor(date);
+        if (!s || !s.day) break;
+        const p = sessionProgress(date, s.day, modeFor(date), getLog(date, false));
+        s.day.blocks.forEach((b, idx) => {
+          if (b.type === 'exercise') {
+            const key = `${date}_${idx}`;
+            if (p.anyExpanded) expandedDoneBlocks.delete(key);
+            else expandedDoneBlocks.add(key);
+          }
+        });
+        rerender();
         break;
       }
       case 'set-tick': onSetTick(el); break;
       case 'warmup': {
+        buzz(15);
         const log = getLog(curDate, true);
         const wu = log.warmup || (log.warmup = [false, false]);
         wu[+el.dataset.wk] = el.checked;
@@ -1579,7 +1847,10 @@
         const n = S.notes[date] || (S.notes[date] = { feel: '', text: '' });
         n.feel = n.feel === el.dataset.feel ? '' : el.dataset.feel;
         if (!n.feel && !n.text) delete S.notes[date];
-        save(); rerender();
+        save();
+        document.querySelectorAll('#note-section .rpe-btn').forEach(btn => {
+          btn.setAttribute('aria-pressed', btn.dataset.feel === (n.feel || '') ? 'true' : 'false');
+        });
         break;
       }
       case 'lib-group': libGroup = el.dataset.val; rerender(); break;
@@ -1594,18 +1865,24 @@
         break;
       case 'precache-media': precacheAllMedia(); break;
       case 'chk': {
+        buzz(15);
         const log = getLog(curDate, true);
         log.chk[bi] = el.checked;
-        save(); rerender();
+        save();
+        updateBlock(curDate, +bi);
+        updateSessionBar(curDate);
+        updateHabitsSection(curDate);
         break;
       }
       case 'round': {
-        unlockAudio();
+        unlockAudio(); buzz(15);
         const log = getLog(curDate, true);
         const n = +el.dataset.n;
         const cur = log.rounds[bi] || 0;
         log.rounds[bi] = cur >= n ? n - 1 : n;
-        save(); rerender();
+        save();
+        updateBlock(curDate, +bi);
+        updateSessionBar(curDate);
         const day = sessionFor(curDate).day;
         const b = day.blocks[bi];
         if (log.rounds[bi] > cur && log.rounds[bi] < b.rounds) {
@@ -1629,10 +1906,12 @@
       case 'timer-add': timer.end += 15000; timer.total += 15; timer.beeped = false; $('#timer').classList.remove('over'); tickTimer(); break;
       case 'timer-stop': stopRest(); break;
       case 'habit': {
+        buzz(15);
         const k = +el.dataset.k;
         const hv = S.habits[date] || (S.habits[date] = [false, false, false]);
         hv[k] = el.checked;
-        save(); rerender();
+        save();
+        updateHabitsSection(date);
         break;
       }
       case 'photo': S.photos[date] = el.checked; save(); rerender(); break;
@@ -1640,10 +1919,14 @@
         const log = getLog(date, true);
         log.done = true;
         save(); closeSheet(); stopRest(); keepAwake(false);
-        if (tab === 'today') toast('Xong buổi! Nhớ ăn đủ đạm và ngủ sớm 💪');
         rerender();
+        if (tab === 'today') {
+          UI.launchTetConfetti();
+          openSummarySheet(date);
+        }
         break;
       }
+      case 'summary-sheet': openSummarySheet(date); break;
       case 'undone': { const log = getLog(date, false); if (log) { log.done = false; save(); } closeSheet(); rerender(); break; }
       case 'nutri-add': {
         const dp = +el.dataset.p || 0, dw = +el.dataset.w || 0;
@@ -1657,7 +1940,9 @@
           const hv = S.habits[date] || (S.habits[date] = [false, false, false]);
           if (!hv[0]) { hv[0] = true; toast('Đạt mục tiêu đạm! Đã tự tick Đủ đạm 💪'); }
         }
-        save(); rerender();
+        save();
+        updateNutriSection(date);
+        updateHabitsSection(date);
         break;
       }
       case 'nutri-undo': {
@@ -1671,13 +1956,18 @@
           S.habits[date][0] = false;
         }
         if (!n.protein && !n.water && !n.log.length) delete S.nutrition[date];
-        save(); rerender();
+        save();
+        updateNutriSection(date);
+        updateHabitsSection(date);
         break;
       }
       case 'nutri-reset': {
         delete S.nutrition[date];
         if (S.habits[date] && S.habits[date][0]) S.habits[date][0] = false;
-        save(); rerender(); toast('Đã đặt lại đạm & nước hôm nay');
+        save();
+        updateNutriSection(date);
+        updateHabitsSection(date);
+        toast('Đã đặt lại đạm & nước hôm nay');
         break;
       }
       case 'skip-today-sheet': skipTodaySheet(date); break;
@@ -1735,19 +2025,24 @@
   });
 
   function onSetTick(el) {
-    unlockAudio();
+    unlockAudio(); buzz(15);
     const i = +el.dataset.block;
     const k = +el.dataset.set;
     const date = curDate;
     const s = sessionFor(date);
     const b = s.day.blocks[i];
     const mode = modeFor(date);
-    const v = b[mode];
+    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
     const log = getLog(date, true);
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
     while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
     const set = entry.sets[k];
-    if (!el.checked) { set.ok = false; save(); rerender(); return; }
+    if (!el.checked) {
+      set.ok = false; save();
+      updateBlock(date, i);
+      updateSessionBar(date);
+      return;
+    }
     // Lấy giá trị đang hiển thị (kể cả gợi ý mờ) nếu người dùng chưa gõ
     const card = el.closest('.set');
     const wIn = card.querySelector('input[data-field="w"]');
@@ -1759,7 +2054,8 @@
     set.m = mode;
     save();
     keepAwake(true);
-    rerender();
+    updateBlock(date, i);
+    updateSessionBar(date);
     const doneCount = entry.sets.filter(x => x.ok).length;
     if (v.superset_with_next) {
       const nx = s.day.blocks[i + 1];

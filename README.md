@@ -14,21 +14,28 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: đếm ngược đến Tết, biểu đồ cân nặng và vòng bụng, nhắc lịch chụp ảnh, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chỉnh mục tiêu Đạm/Nước, xuất/nhập file sao lưu JSON, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v3`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v4`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.1.0`**: thêm **Trợ lý bù buổi thông minh** (tự nhắc khi lỡ buổi, xem trước lịch 7 ngày, tự ưu tiên thân trên & tay khi thiếu ngày bù, nút "Không tập?" xem mai tập gì, trạng thái Nghỉ chủ động) và **Đếm nhanh Đạm & Nước uống** (cộng nhanh 1 chạm, hoàn tác, tự tick *Đủ đạm* khi đạt mốc, tùy chỉnh mục tiêu).
+- **Bản mới nhất — `v2.2.0`**: đại tu UI/UX & hiệu ứng mượt:
+  - **Giao diện gọn & mượt 60fps**: thanh tiến độ buổi tập dính trên đầu (Sticky Bar), tự động thu gọn bài đã xong còn 1 dòng (mở lại được), phân tách khu *Trong lúc tập* / *Theo dõi trong ngày*, cập nhật DOM cục bộ không chớp trang và vuốt ngang đổi ngày.
+  - **Thẩm mỹ & Hiệu ứng**: bộ Icon SVG nét mảnh đồng bộ, Tabbar/Timer kính mờ (glassmorphism), vòng tròn đếm ngược SVG trong đồng hồ Cardio/Plank/Giãn cơ, vòng tròn tiến độ 55 ngày ở Tiến độ, sheet trượt mượt + pháo giấy Tết & thẻ **Tổng kết buổi tập** (tổng kg tạ nâng, số hiệp, streak).
+  - **Kiến trúc mở rộng sẵn sàng**: tách `app/programs.js` (`EquipmentResolver`) và `BLOCK_RENDERERS` để sẵn sàng bổ sung **Gym (Nam/Nữ)** tự đổi/sắp xếp bài khi thiếu bất kỳ dụng cụ nào và **Yoga (Nam/Nữ)** (xem [docs/KIEN_TRUC_MO_RONG.md](docs/KIEN_TRUC_MO_RONG.md)).
+- **`v2.1.0`**: Trợ lý bù buổi thông minh (tự nhắc khi lỡ buổi, xem trước lịch 7 ngày, tự ưu tiên thân trên & tay khi thiếu ngày bù, nút "Không tập?" xem mai tập gì) và Đếm nhanh Đạm & Nước uống.
 - **`v2.0.0`**: bộ 50 ảnh hướng dẫn 3D, tab Thư viện Động tác, hình vẽ lắp bánh tạ SVG, tự tính tạ làm nóng 50%/75%, đồng hồ Bụng/Giãn cơ/Tempo 3-2-1, ghi chú buổi tập & RPE, lưu ảnh tiến độ IndexedDB + thanh trượt Before/After.
 
 ## Cấu trúc
 | Đường dẫn | Là gì |
 |---|---|
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
+| `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
+| `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
 | `app/img/exercises/` | Bộ 50 ảnh hướng dẫn động tác 3D định dạng `.webp` (`800×450`, tối ưu offline). |
 | `app/data.js` | Giáo án & metadata ảnh đã gộp từ `data/*.json`. **Không sửa tay.** |
+| `docs/KIEN_TRUC_MO_RONG.md` | Hướng dẫn thêm chương trình Gym (Nam/Nữ) và Yoga (Nam/Nữ). |
 | `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`. Chạy lại mỗi khi sửa `data/`. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
