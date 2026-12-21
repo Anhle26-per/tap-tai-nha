@@ -24,8 +24,33 @@
   color-scheme: light dark;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151312;
+  --surface: #201d1b;
+  --surface-glass: rgba(32, 29, 27, .86);
+  --surface-2: #2b2724;
+  --line: #38322e;
+  --text: #f2ede8;
+  --text-2: #a89e96;
+  --accent: #ff6a5c;
+  --accent-ink: #1a0f0d;
+  --accent-soft: #3a211e;
+  --gold: #e0a84a;
+  --good: #5cc68a;
+  --good-soft: #1d3326;
+  --warn: #e9a14a;
+  --warn-soft: #3a2c19;
+  --miss: #ec8b8b;
+  --miss-soft: #3a2222;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #151312;
     --surface: #201d1b;
     --surface-glass: rgba(32, 29, 27, .86);
@@ -629,8 +654,25 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
 .col-meta { font-size: 12px; color: var(--text-2); }
 .col-thumb { width: 52px; height: auto; aspect-ratio: 16 / 9; border-radius: 7px; object-fit: cover; flex: none; background: #f6f3ef; border: 1px solid var(--line); }
 
+:root[data-theme="dark"] .ex-thumb img,
+:root[data-theme="dark"] .guide-img-wrap img,
+:root[data-theme="dark"] .lib-card img,
+:root[data-theme="dark"] .circuit-item img,
+:root[data-theme="dark"] .abs-chip img,
+:root[data-theme="dark"] .col-thumb,
+:root[data-theme="dark"] .pose-img,
+:root[data-theme="dark"] .pose-static-stage img {
+  filter: brightness(.92) contrast(1.04);
+}
 @media (prefers-color-scheme: dark) {
-  .ex-thumb img, .guide-img-wrap img, .lib-card img, .circuit-item img, .abs-chip img, .col-thumb {
+  :root:not([data-theme="light"]) .ex-thumb img,
+  :root:not([data-theme="light"]) .guide-img-wrap img,
+  :root:not([data-theme="light"]) .lib-card img,
+  :root:not([data-theme="light"]) .circuit-item img,
+  :root:not([data-theme="light"]) .abs-chip img,
+  :root:not([data-theme="light"]) .col-thumb,
+  :root:not([data-theme="light"]) .pose-img,
+  :root:not([data-theme="light"]) .pose-static-stage img {
     filter: brightness(.92) contrast(1.04);
   }
 }
@@ -661,7 +703,93 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
 
 .confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 
+/* ---------- v2.3.0: Animated 3D Pose Player, T/P pills, Goal Line, Weekly Review ---------- */
+.pose-viewer {
+  margin-bottom: 8px; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--surface);
+}
+.pose-video-wrap video { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; background: #000; object-fit: contain; }
+.pose-anim-stage { background: #f6f3ef; padding-top: 6px; position: relative; }
+.pose-frame {
+  position: relative; width: 100%; max-width: 260px; aspect-ratio: 8 / 9;
+  margin: 0 auto; overflow: hidden; background: #f6f3ef;
+}
+.pose-img {
+  position: absolute; top: 0; width: 200%; height: 100%; max-width: none;
+  display: block; object-fit: fill; pointer-events: none;
+}
+.pose-start { left: 0; }
+.pose-end {
+  left: -100%;
+  animation: poseEndFade var(--pose-dur, 2.4s) ease-in-out infinite;
+  will-change: opacity, transform;
+}
+@keyframes poseEndFade {
+  0%, 20% { opacity: 0; transform: scale(1); }
+  42%, 68% { opacity: 1; transform: scale(1.015); }
+  88%, 100% { opacity: 0; transform: scale(1); }
+}
+@keyframes posePhaseA {
+  0%, 30%, 88%, 100% { color: var(--accent); font-weight: 700; opacity: 1; }
+  40%, 76% { color: var(--text-2); font-weight: 600; opacity: .55; }
+}
+@keyframes posePhaseB {
+  0%, 30%, 88%, 100% { color: var(--text-2); font-weight: 600; opacity: .55; }
+  40%, 76% { color: var(--accent); font-weight: 700; opacity: 1; }
+}
+.pose-phases {
+  display: flex; justify-content: center; gap: 18px;
+  padding: 5px 10px; font-size: 12px;
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+.pp-item { display: inline-flex; align-items: center; gap: 5px; }
+.pp-item i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+.pp-a { animation: posePhaseA var(--pose-dur, 2.4s) ease-in-out infinite; }
+.pp-b { animation: posePhaseB var(--pose-dur, 2.4s) ease-in-out infinite; }
+.pose-viewer[data-pose-speed="0.5"] { --pose-dur: 4.4s; }
+.pose-static-stage img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #f6f3ef; }
+.pose-ctrl {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+.pose-btn {
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+  border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+  min-height: 30px; cursor: pointer;
+}
+.pose-btn.ghost { background: transparent; color: var(--accent); border-color: transparent; }
+.pose-viewer[data-pose-mode="static"] .pose-anim-stage,
+.pose-viewer[data-pose-mode="static"] .pose-speed-btn { display: none; }
+.pose-viewer[data-pose-mode="anim"] .pose-static-stage { display: none; }
+
+.lr-pills { display: inline-flex; gap: 4px; margin-top: 3px; }
+.lr-btn {
+  min-width: 24px; height: 22px; padding: 0 5px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--surface);
+  font-size: 11px; font-weight: 700; color: var(--text-2); cursor: pointer;
+}
+.lr-btn.on { background: var(--good); border-color: var(--good); color: #fff; }
+
+.chart .goal-ln { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart .goal-lbl { fill: var(--good); font-size: 10px; font-weight: 700; }
+
+.weekly-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.weekly-item { background: var(--surface-2); border-radius: 10px; padding: 8px 6px; text-align: center; }
+.weekly-item b { display: block; font-size: 16px; font-weight: 800; color: var(--text); }
+.weekly-item span { font-size: 11px; color: var(--text-2); }
+
+.measure-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.date-input, .time-input {
+  min-height: 40px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--text); padding: 6px 10px; font: inherit; font-size: 15px;
+}
+.backup-warn {
+  margin-top: 8px; padding: 7px 10px; border-radius: 9px;
+  background: var(--warn-soft); color: var(--warn); font-size: 13px; font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pose-end, .pp-a, .pp-b { animation: none !important; }
   *, *::before, *::after {
     animation-duration: .001ms !important;
     transition-duration: .001ms !important;

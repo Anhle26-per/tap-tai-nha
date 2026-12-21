@@ -25,7 +25,17 @@
     sparkles: '<path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9z"/>',
     check: '<polyline points="20 6 9 17 4 12"/>',
     chevronDown: '<polyline points="6 9 12 15 18 9"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    playCircle: '<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>',
+    pauseCircle: '<circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/>',
+    gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    calendarPlus: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
   };
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function icon(name, cls = '') {
     const body = ICONS[name] || '';
@@ -93,5 +103,44 @@
     requestAnimationFrame(frame);
   }
 
-  window.APP_UI = { ICONS, icon, renderProgressRing, launchTetConfetti };
+  function renderPoseViewer(media, name, opts = {}) {
+    if (!media) return '';
+    const safeName = esc(name || '');
+    if (media.video) {
+      return `<div class="pose-viewer pose-video-wrap">
+        <video src="${esc(media.video)}" poster="${esc(media.img || '')}" autoplay loop muted playsinline preload="metadata" aria-label="${safeName}"></video>
+        <div class="pose-caps"><span>Video hướng dẫn lặp tự động</span></div>
+      </div>`;
+    }
+    const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const mode = reduced ? 'static' : (opts.defaultMode || 'anim');
+    const zoomable = !!opts.zoomable;
+    const idAttr = opts.id ? ` id="${esc(opts.id)}"` : '';
+    const imgSrc = esc(media.img || '');
+    const openAttrs = zoomable ? ` data-action="open-ex" data-name="${safeName}" style="cursor:pointer"` : '';
+    const modeLabel = mode === 'anim' ? '⏸ 2 tư thế' : '▶ Động';
+    return `<div class="pose-viewer"${idAttr} data-pose-mode="${mode}" data-pose-speed="1">
+      <div class="pose-anim-stage"${openAttrs}>
+        <div class="pose-frame">
+          <img class="pose-img pose-start" src="${imgSrc}" alt="${safeName} - Bắt đầu" width="800" height="450" decoding="async">
+          <img class="pose-img pose-end" src="${imgSrc}" alt="${safeName} - Kết thúc" width="800" height="450" decoding="async">
+        </div>
+        <div class="pose-phases" aria-hidden="true">
+          <span class="pp-item pp-a"><i></i>Bắt đầu</span>
+          <span class="pp-item pp-b"><i></i>Kết thúc</span>
+        </div>
+      </div>
+      <div class="pose-static-stage"${openAttrs}>
+        <img src="${imgSrc}" alt="${safeName}" width="800" height="450" decoding="async" loading="lazy">
+        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc${zoomable ? ' (chạm để phóng to)' : ''}</span></div>
+      </div>
+      <div class="pose-ctrl">
+        <button type="button" class="pose-btn" data-action="pose-mode" aria-label="Đổi chế độ xem">${modeLabel}</button>
+        <button type="button" class="pose-btn pose-speed-btn" data-action="pose-speed" aria-label="Đổi tốc độ">1×</button>
+        ${zoomable ? `<span class="spacer"></span><button type="button" class="pose-btn ghost" data-action="open-ex" data-name="${safeName}">Phóng to</button>` : ''}
+      </div>
+    </div>`;
+  }
+
+  window.APP_UI = { ICONS, icon, renderProgressRing, renderPoseViewer, launchTetConfetti };
 })();

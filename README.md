@@ -4,7 +4,8 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 
 ## App có gì
 - **Hôm nay**: buổi tập của ngày, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
-- **Hướng dẫn 3D trực quan (50 động tác)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng`. Mỗi hình hiển thị 2 tư thế (Bắt đầu → Kết thúc) kèm tô sáng nhóm cơ mục tiêu; bấm vào để phóng to Lightbox xem nhóm cơ và lỗi sai cần tránh.
+- **Hướng dẫn 3D chuyển động trực quan (50 động tác)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng`. Mỗi hình hiển thị 2 tư thế (Bắt đầu → Kết thúc) kèm tô sáng nhóm cơ mục tiêu; hỗ trợ chế độ **▶ Động** (tự động chuyển đổi giữa tư thế Bắt đầu ↔ Kết thúc theo nhịp, chỉnh được tốc độ `1×` / `0.5× chậm`), chuyển nhanh qua **⏸ 2 tư thế**, và tôn trọng cài đặt giảm chuyển động của máy.
+- **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
 - **Thư viện Động tác (tab mới)**: tra cứu nhanh toàn bộ 50 động tác 3D, hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
 - **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
 - **Đồng hồ Bụng, Giãn cơ & Dẫn nhịp 3-2-1**: bấm giờ nhanh cho *Plank*, *Plank nghiêng 2 bên* (tự báo đổi bên), *Hollow hold*; đồng hồ giãn cơ **7 tư thế × 35s** (có nút bỏ qua bước); dẫn nhịp chậm **3-2-1** bằng tiếng bíp khi chạm ngưỡng tăng độ khó.
@@ -13,14 +14,21 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Đếm nhanh Đạm & Nước uống**: cộng nhanh theo khẩu phần (*Trứng, Sữa, Ức gà/thịt, Cá/đậu, Whey, Nước*) ngay trên màn Hôm nay; đạt mục tiêu Đạm tự động tick **Đủ đạm**, tùy chỉnh được mục tiêu Đạm/Nước trong tab Thêm.
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
-- **Tiến độ & Ảnh Before/After**: đếm ngược đến Tết, biểu đồ cân nặng và vòng bụng, nhắc lịch chụp ảnh, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v4`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android, chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON kèm **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v5`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.2.0`**: đại tu UI/UX & hiệu ứng mượt:
+- **Bản mới nhất — `v2.3.0`**: tối ưu chuyển động 3D và hoàn thiện trải nghiệm web app:
+  - **Chuyển động 3D mô phỏng (`renderPoseViewer`)**: phát lặp mượt 2 tư thế *Bắt đầu ↔ Kết thúc* cho toàn bộ 50 động tác 3D trong `Hướng dẫn ▾` và Lightbox (mặc định động ở Lightbox), có nút đổi chế độ `▶ Động / ⏸ 2 tư thế`, tốc độ `1× / 0.5× chậm`, tôn trọng `prefers-reduced-motion`, sẵn sàng hỗ trợ `video` sau này.
+  - **Giao diện Sáng / Tối / Theo máy**: lưu cục bộ và áp dụng tức thì trước khi trang render lần đầu (không chớp trắng).
+  - **Đánh dấu Trái / Phải (`T / P`)**: cho mọi bài tập từng bên (`per_side`), tick đủ 2 bên tự hoàn thành hiệp và bật đồng hồ nghỉ.
+  - **Tiến độ nâng cao**: thẻ **Tổng kết tuần này** (số buổi, tổng khối lượng tạ, đạm/nước TB), đường **mục tiêu trước Tết** đứt nét trên biểu đồ SVG cân nặng/vòng bụng, và nút **+ Ghi số đo hôm nay / thêm ngày bất kỳ**.
+  - **Nhắc lịch tập `.ics` & Nhắc sao lưu**: xuất file `nhac-tap-den-tet.ics` lặp hằng ngày đến Tết (nhắc trước 10 phút) và cảnh báo nhẹ nếu tập ≥ 3 buổi mà quá 7 ngày chưa sao lưu.
+  - **Nâng cache offline**: `tap-den-tet-v5` (bổ sung `app/ics.js`).
+- **`v2.2.0`**: đại tu UI/UX & hiệu ứng mượt:
   - **Giao diện gọn & mượt 60fps**: thanh tiến độ buổi tập dính trên đầu (Sticky Bar), tự động thu gọn bài đã xong còn 1 dòng (mở lại được), phân tách khu *Trong lúc tập* / *Theo dõi trong ngày*, cập nhật DOM cục bộ không chớp trang và vuốt ngang đổi ngày.
   - **Thẩm mỹ & Hiệu ứng**: bộ Icon SVG nét mảnh đồng bộ, Tabbar/Timer kính mờ (glassmorphism), vòng tròn đếm ngược SVG trong đồng hồ Cardio/Plank/Giãn cơ, vòng tròn tiến độ 55 ngày ở Tiến độ, sheet trượt mượt + pháo giấy Tết & thẻ **Tổng kết buổi tập** (tổng kg tạ nâng, số hiệp, streak).
   - **Kiến trúc mở rộng sẵn sàng**: tách `app/programs.js` (`EquipmentResolver`) và `BLOCK_RENDERERS` để sẵn sàng bổ sung **Gym (Nam/Nữ)** tự đổi/sắp xếp bài khi thiếu bất kỳ dụng cụ nào và **Yoga (Nam/Nữ)** (xem [docs/KIEN_TRUC_MO_RONG.md](docs/KIEN_TRUC_MO_RONG.md)).
@@ -31,7 +39,8 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | Đường dẫn | Là gì |
 |---|---|
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
-| `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
+| `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, trình phát chuyển động 3D (`renderPoseViewer`), vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
+| `app/ics.js` | Xuất file lịch nhắc giờ tập hằng ngày (`.ics`, chuẩn RFC 5545) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
 | `app/img/exercises/` | Bộ 50 ảnh hướng dẫn động tác 3D định dạng `.webp` (`800×450`, tối ưu offline). |
 | `app/data.js` | Giáo án & metadata ảnh đã gộp từ `data/*.json`. **Không sửa tay.** |

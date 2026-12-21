@@ -11,7 +11,8 @@
   const DAYS = PLAN.days;
   const WEIGHTS = DATA.weights;
   const MEDIA = DATA.media || {};
-  const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', launchTetConfetti: () => {} };
+  const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', renderPoseViewer: () => '', launchTetConfetti: () => {} };
+  const ICS = window.APP_ICS || { downloadWorkoutICS: () => false };
   const PROGRAMS = window.APP_PROGRAMS || [];
   const ER = window.EquipmentResolver || {
     mapModeToEquipment: () => [],
@@ -22,7 +23,7 @@
   const PLAN_END = PLAN.meta.end;
   const TET = '2027-02-06';
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v4';
+  const CACHE_NAME = 'tap-den-tet-v5';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -94,24 +95,28 @@
   // ===================== Trạng thái (lưu offline) =====================
   const defaultState = () => ({
     v: 1,
+    theme: 'auto',    // 'auto' | 'light' | 'dark'
+    lastBackupAt: null,
     defaultMode: 'one_dumbbell',
     modeByDate: {},   // date -> mode
     moves: {},        // date -> ngày nguồn trong giáo án, hoặc 'rest'
-    logs: {},         // date -> { src, ex: {blockIdx: {sets:[{w,r,ok,m}]}}, rounds: {blockIdx: n}, chk: {blockIdx: true}, warmup: [bool, bool], done }
+    logs: {},         // date -> { src, ex: {blockIdx: {sets:[{w,r,ok,m,lr}]}}, rounds: {blockIdx: n}, chk: {blockIdx: true}, warmup: [bool, bool], done }
     habits: {},       // date -> [bool, bool, bool]
     measures: {},     // date -> { weight, waist }
     photos: {},       // date -> true
     notes: {},        // date -> { feel, text }
     skipped: {},      // date -> { reason, at }
     nutrition: {},    // date -> { protein, water, log: [{dp, dw, lbl}] }
-    goals: { protein: 100, water: 2000 },
-    profile: { programId: 'tet-2027', gender: 'male', equipment: null },
+    goals: { protein: 100, water: 2000, weight: null, waist: null },
+    profile: { programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' },
   });
   const normalizeState = st => {
     const base = defaultState();
     const out = Object.assign(base, st);
-    out.goals = Object.assign({ protein: 100, water: 2000 }, (st && st.goals) || {});
-    out.profile = Object.assign({ programId: 'tet-2027', gender: 'male', equipment: null }, (st && st.profile) || {});
+    out.theme = (st && (st.theme === 'light' || st.theme === 'dark')) ? st.theme : 'auto';
+    out.lastBackupAt = (st && st.lastBackupAt) || null;
+    out.goals = Object.assign({ protein: 100, water: 2000, weight: null, waist: null }, (st && st.goals) || {});
+    out.profile = Object.assign({ programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' }, (st && st.profile) || {});
     out.skipped = Object.assign({}, (st && st.skipped) || {});
     out.nutrition = Object.assign({}, (st && st.nutrition) || {});
     out.notes = Object.assign({}, (st && st.notes) || {});
@@ -125,6 +130,22 @@
     return defaultState();
   };
   let S = loadState();
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    const t = (theme === 'light' || theme === 'dark') ? theme : 'auto';
+    if (t === 'auto') delete root.dataset.theme;
+    else root.dataset.theme = t;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      const dark = t === 'dark' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      meta.setAttribute('content', dark ? '#151312' : '#c8322a');
+    }
+  }
+  applyTheme(S.theme);
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', () => { if (S.theme === 'auto') applyTheme('auto'); });
+  }
   const save = () => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
     catch (e) { toast('Không lưu được dữ liệu: bộ nhớ trình duyệt bị đầy hoặc bị chặn'); }
@@ -510,10 +531,7 @@
         </div>
         <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
       </div>
-      <div class="guide-img-wrap" style="cursor:default">
-        <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async">
-        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc</span></div>
-      </div>
+      ${UI.renderPoseViewer(m, name, { defaultMode: 'anim', zoomable: false })}
       ${muscles ? `<div class="muscles">${muscles}</div>` : ''}
       <div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>
       ${m.mistakes ? `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>` : ''}
@@ -814,6 +832,7 @@
   let baBefore = '';
   let baAfter = '';
   const expandedDoneBlocks = new Set();
+  const extraMeasureDates = new Set();
 
   function go(t, date) {
     tab = t;
@@ -1066,10 +1085,7 @@
     let body = '';
     if (m) {
       const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
-      body += `<div class="guide-img-wrap" data-action="open-ex" data-name="${esc(name)}">
-        <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async" loading="lazy">
-        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc (chạm để phóng to)</span></div>
-      </div>`;
+      body += UI.renderPoseViewer(m, name, { defaultMode: 'static', zoomable: true });
       if (muscles) body += `<div class="muscles">${muscles}</div>`;
     }
     body += `<div>${esc(text)}</div>`;
@@ -1128,8 +1144,14 @@
       const curW = parseNum(x.w || wPh);
       const plates = !isBW && mode === 'one_dumbbell' && k === 0
         ? `<div class="plates" id="pl-${i}-${k}">${renderPlateSVG(curW) || esc(platesText(curW))}</div>` : '';
+      const lr = Array.isArray(x.lr) ? x.lr : (x.ok ? [true, true] : [false, false]);
+      const lrPills = v.per_side
+        ? `<div class="lr-pills" role="group" aria-label="Bên trái phải hiệp ${k + 1}">
+            <button type="button" class="lr-btn ${lr[0] ? 'on' : ''}" data-action="set-lr" data-block="${i}" data-set="${k}" data-side="0" aria-pressed="${lr[0]}" title="Bên trái">T</button>
+            <button type="button" class="lr-btn ${lr[1] ? 'on' : ''}" data-action="set-lr" data-block="${i}" data-set="${k}" data-side="1" aria-pressed="${lr[1]}" title="Bên phải">P</button>
+          </div>` : '';
       return `<div class="set ${isBW ? 'bw' : ''} ${x.ok ? 'ok' : ''}">
-          <div class="lbl">Hiệp ${k + 1}${other}</div>
+          <div class="lbl">Hiệp ${k + 1}${other}${lrPills}</div>
           ${wField}
           <div class="field"><input inputmode="numeric" enterkeyhint="done" aria-label="Số lần hiệp ${k + 1}" data-field="r" data-block="${i}" data-set="${k}" value="${esc(x.r)}" placeholder="${esc(repPh)}"><span class="unit">lần</span></div>
           <input type="checkbox" class="check" aria-label="Xong hiệp ${k + 1}" data-action="set-tick" data-block="${i}" data-set="${k}" ${x.ok ? 'checked' : ''}>
@@ -1484,11 +1506,14 @@
       .map(d => ({ d, y: parseNum(S.measures[d][key]) }))
       .filter(p => p.y !== null);
   }
-  function lineChart(id, pts, unit) {
-    if (pts.length === 0) return `<div class="muted small">Chưa có số liệu. Nhập vào sáng thứ 2 ở màn Hôm nay.</div>`;
+  function lineChart(id, pts, unit, target = null) {
+    const goalVal = parseNum(target);
+    const hasGoal = goalVal !== null && goalVal > 0;
+    if (pts.length === 0) return `<div class="muted small">Chưa có số liệu. Nhập vào sáng thứ 2 ở màn Hôm nay hoặc thêm ngày đo bên dưới.${hasGoal ? ` Mục tiêu: <b>${fmt(goalVal)} ${unit}</b>.` : ''}</div>`;
     const W = 340, H = 150, L = 34, R = 10, T = 10, B = 22;
     const x0 = parseISO(PLAN_START).getTime(), x1 = parseISO(TET).getTime();
     const ys = pts.map(p => p.y);
+    if (hasGoal) ys.push(goalVal);
     let lo = Math.min(...ys), hi = Math.max(...ys);
     const padY = Math.max(0.5, (hi - lo) * 0.2);
     lo = Math.floor((lo - padY) * 2) / 2; hi = Math.ceil((hi + padY) * 2) / 2;
@@ -1496,6 +1521,10 @@
     const Y = y => T + (hi - y) / (hi - lo) * (H - T - B);
     const ticks = [lo, (lo + hi) / 2, hi];
     const grid = ticks.map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axis" x="${L - 4}" y="${Y(v) + 4}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text>`).join('');
+    const goalLine = hasGoal
+      ? `<line class="goal-ln" x1="${L}" x2="${W - R}" y1="${Y(goalVal).toFixed(1)}" y2="${Y(goalVal).toFixed(1)}"/>
+         <text class="goal-lbl" x="${W - R - 2}" y="${Math.max(T + 10, Y(goalVal) - 4).toFixed(1)}" text-anchor="end">Mục tiêu ${fmt(goalVal)}</text>`
+      : '';
     const xl = [[PLAN_START, 'start'], ['2027-01-01', 'middle'], [TET, 'end']]
       .map(([d, a]) => `<text class="axis" x="${X(d)}" y="${H - 6}" text-anchor="${a}">${dm(d)}</text>`).join('');
     const path = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.d).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
@@ -1503,9 +1532,13 @@
     const last = pts[pts.length - 1];
     const first = pts[0];
     const delta = pts.length > 1 ? last.y - first.y : null;
-    return `<div class="readout" id="${id}-ro"><b>${fmt(last.y)} ${unit}</b> <span class="muted">${wdShort(last.d)} ${dm(last.d)}${delta !== null ? ` · ${delta > 0 ? '+' : ''}${fmt(Math.round(delta * 10) / 10)} ${unit} so với ${dm(first.d)}` : ''}</span></div>
+    const goalDelta = hasGoal ? Math.round((last.y - goalVal) * 10) / 10 : null;
+    const goalTxt = hasGoal
+      ? (Math.abs(goalDelta) < 0.05 ? ` · <span style="color:var(--good);font-weight:700">Đạt mục tiêu!</span>` : ` · còn ${goalDelta > 0 ? '-' : '+'}${fmt(Math.abs(goalDelta))} ${unit} tới mục tiêu`)
+      : '';
+    return `<div class="readout" id="${id}-ro"><b>${fmt(last.y)} ${unit}</b> <span class="muted">${wdShort(last.d)} ${dm(last.d)}${delta !== null ? ` · ${delta > 0 ? '+' : ''}${fmt(Math.round(delta * 10) / 10)} ${unit} so với ${dm(first.d)}` : ''}${goalTxt}</span></div>
       <svg class="chart" id="${id}" viewBox="0 0 ${W} ${H}" data-unit="${unit}" data-pts='${esc(JSON.stringify(pts.map(p => [p.d, p.y, X(p.d), Y(p.y)])))}' role="img" aria-label="Biểu đồ ${unit}">
-        ${grid}${xl}<line class="cross" id="${id}-x" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/>
+        ${grid}${goalLine}${xl}<line class="cross" id="${id}-x" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/>
         <path class="ln" d="${path}"/>${dots}</svg>`;
   }
   function bindCharts() {
@@ -1529,6 +1562,25 @@
     });
   }
 
+  function renderWeeklyReview(t) {
+    const wd = weekDates(t).filter(inPlan);
+    const planWorkouts = wd.filter(d => { const s = sessionFor(d); return s && !s.rest && !(S.skipped && S.skipped[d] && !logHasProgress(S.logs[d])); }).length;
+    const doneWorkouts = wd.filter(d => S.logs[d] && S.logs[d].done && sessionFor(d) && !sessionFor(d).rest).length;
+    const totalVol = Math.round(wd.reduce((sum, d) => sum + sessionVolume(d).volumeKg, 0) * 10) / 10;
+    const nutriDays = wd.map(d => S.nutrition[d]).filter(n => n && (n.protein > 0 || n.water > 0));
+    const avgP = nutriDays.length ? Math.round(nutriDays.reduce((s, n) => s + (n.protein || 0), 0) / nutriDays.length) : 0;
+    const avgW = nutriDays.length ? Math.round(nutriDays.reduce((s, n) => s + (n.water || 0), 0) / nutriDays.length) : 0;
+    const nutriTxt = nutriDays.length ? `${avgP}g / ${avgW >= 1000 ? fmt(Math.round(avgW / 100) / 10) + 'L' : avgW + 'ml'}` : '–';
+    return `<h2>Tổng kết tuần này</h2><div class="card">
+      <div class="muted small">Tuần ${dm(wd[0] || t)}–${dm(wd[wd.length - 1] || t)}</div>
+      <div class="weekly-grid">
+        <div class="weekly-item"><b>${doneWorkouts}/${planWorkouts}</b><span>Buổi tập xong</span></div>
+        <div class="weekly-item"><b>${totalVol ? fmt(totalVol) + ' kg' : '0 kg'}</b><span>Khối lượng tạ</span></div>
+        <div class="weekly-item"><b>${nutriTxt}</b><span>Đạm / Nước TB</span></div>
+      </div>
+    </div>`;
+  }
+
   function renderProgress() {
     const t = todayISO();
     const daysLeft = Math.max(0, diffDays(t, TET));
@@ -1540,6 +1592,7 @@
     const streak = calcStreak(t);
     const weekScores = weekDates(t).filter(d => inPlan(d) && d <= t).map(dayScore);
     const avg = weekScores.length ? (weekScores.reduce((a, b) => a + b, 0) / weekScores.length) : 0;
+    const goals = S.goals || {};
 
     let h = `<div class="card hero">
         ${UI.renderProgressRing(pctTet, { size: 112, stroke: 10, label: daysLeft, sub: 'ngày nữa' })}
@@ -1552,16 +1605,29 @@
         <div class="tile"><div class="v">${Object.keys(S.photos).filter(d => S.photos[d]).length}/5</div><div class="k">Lần chụp ảnh</div></div>
       </div>`;
 
-    h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg')}</div>`;
-    h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm')}</div>`;
+    h += renderWeeklyReview(t);
+    h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg', goals.weight)}</div>`;
+    h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist)}</div>`;
 
-    // Bảng số đo (cũng là bản dạng bảng của biểu đồ)
-    const mDates = [...new Set([...DAYS.filter(d => d.measure).map(d => d.date), ...Object.keys(S.measures)])].sort();
-    h += `<h2>Bảng số đo</h2><div class="card"><table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
+    // Bảng số đo (cũng là bản dạng bảng của biểu đồ) + mục tiêu trước Tết & ngày đo bất kỳ
+    const mDates = [...new Set([...DAYS.filter(d => d.measure).map(d => d.date), ...Object.keys(S.measures), ...extraMeasureDates])].sort();
+    h += `<h2>Bảng số đo & Mục tiêu</h2><div class="card">
+      <div class="muted small">Đặt mục tiêu trước Tết để hiện đường đứt nét trên biểu đồ.</div>
+      <div class="inline-inputs" style="margin-bottom:10px">
+        <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="vd: 70" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
+        <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="vd: 80" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
+      </div>
+      <table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
       ${mDates.map(d => { const m = S.measures[d] || {}; return `<tr><td>${wdShort(d)} ${dm(d)}</td>
         <td><input inputmode="decimal" data-measure="weight" data-date="${d}" value="${esc(m.weight ?? '')}" aria-label="Cân ngày ${dm(d)}"></td>
         <td><input inputmode="decimal" data-measure="waist" data-date="${d}" value="${esc(m.waist ?? '')}" aria-label="Vòng bụng ngày ${dm(d)}"></td></tr>`; }).join('')}
-      </tbody></table></div>`;
+      </tbody></table>
+      <div class="measure-tools">
+        <button type="button" class="btn sm primary" data-action="measure-today">+ Ghi số đo hôm nay</button>
+        <input type="date" class="date-input" id="adhoc-measure-date" value="${t}" aria-label="Chọn ngày đo khác">
+        <button type="button" class="btn sm" data-action="add-measure-date">+ Thêm ngày</button>
+      </div>
+    </div>`;
 
     // Lịch chụp ảnh + So sánh Before/After
     const photoDates = DAYS.filter(d => d.photo).map(d => d.date);
@@ -1644,7 +1710,30 @@
   function renderMore() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const totalDone = Object.keys(S.logs).filter(d => S.logs[d] && S.logs[d].done).length;
+    const backupDays = S.lastBackupAt ? Math.floor((Date.now() - new Date(S.lastBackupAt).getTime()) / 86400000) : null;
+    const needBackupWarn = totalDone >= 3 && (backupDays === null || backupDays >= 7);
+    const backupStatus = S.lastBackupAt
+      ? `Sao lưu gần nhất: <b>${backupDays === 0 ? 'hôm nay' : `${backupDays} ngày trước`}</b> (${dm(iso(new Date(S.lastBackupAt)))})`
+      : 'Chưa từng xuất file sao lưu trên máy này.';
+    const reminderTime = (S.profile && S.profile.reminderTime) || '18:00';
     return `<h1>Thêm</h1>
+      <h2>Giao diện</h2>
+      <div class="seg" role="group" aria-label="Giao diện sáng tối">
+        <button type="button" data-action="theme" data-theme="auto" aria-pressed="${S.theme === 'auto'}">Theo máy</button>
+        <button type="button" data-action="theme" data-theme="light" aria-pressed="${S.theme === 'light'}">Sáng</button>
+        <button type="button" data-action="theme" data-theme="dark" aria-pressed="${S.theme === 'dark'}">Tối</button>
+      </div>
+
+      <h2>Nhắc giờ tập trên điện thoại</h2>
+      <div class="card">
+        <div class="muted small">Tạo lịch lặp hằng ngày đến ${dm(TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.</div>
+        <div class="measure-tools">
+          <input type="time" class="time-input" data-reminder-time="1" value="${esc(reminderTime)}" aria-label="Giờ tập hằng ngày">
+          <button type="button" class="btn primary sm" data-action="export-ics">${UI.icon('bell')} Tải lịch nhắc (.ics)</button>
+        </div>
+      </div>
+
       <h2>Chương trình tập & Lộ trình mở rộng</h2>
       <div class="card">
         <div class="muted small" style="margin-bottom:8px">Kiến trúc app đã chuẩn bị sẵn bộ lọc giới tính (Nam/Nữ) và tự đổi bài theo dụng cụ đang có.</div>
@@ -1673,7 +1762,8 @@
 
       <h2>Sao lưu dữ liệu</h2>
       <div class="card">
-        <div class="muted small">Dữ liệu chỉ nằm trong trình duyệt của máy này. Thỉnh thoảng hãy xuất file sao lưu để không bị mất khi đổi máy hoặc xóa trình duyệt.</div>
+        <div class="muted small">Dữ liệu chỉ nằm trong trình duyệt của máy này. ${backupStatus}</div>
+        ${needBackupWarn ? `<div class="backup-warn">⚠️ Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
         <div class="actions" style="display:grid;gap:8px;margin-top:10px">
           <button class="btn primary" data-action="export">Xuất file sao lưu</button>
           <label class="btn" style="text-align:center">Nhập từ file sao lưu<input type="file" accept="application/json,.json" data-action="import" hidden></label>
@@ -1798,8 +1888,50 @@
       case 'goto-date': closeSheet(); go('today', date); break;
       case 'mode': S.modeByDate[curDate] = el.dataset.mode; save(); rerender(); break;
       case 'default-mode': S.defaultMode = el.dataset.mode; save(); rerender(); break;
+      case 'theme': S.theme = el.dataset.theme; save(); applyTheme(S.theme); rerender(); break;
+      case 'pose-mode': {
+        const pv = el.closest('.pose-viewer');
+        if (!pv) break;
+        const next = pv.dataset.poseMode === 'anim' ? 'static' : 'anim';
+        pv.dataset.poseMode = next;
+        el.textContent = next === 'anim' ? '⏸ 2 tư thế' : '▶ Động';
+        break;
+      }
+      case 'pose-speed': {
+        const pv = el.closest('.pose-viewer');
+        if (!pv) break;
+        const next = pv.dataset.poseSpeed === '0.5' ? '1' : '0.5';
+        pv.dataset.poseSpeed = next;
+        el.textContent = next === '0.5' ? '0.5× chậm' : '1×';
+        break;
+      }
       case 'open-ex': openExerciseModal(el.dataset.name); break;
       case 'close-lightbox': closeLightbox(); break;
+      case 'set-lr': onSetLR(el); break;
+      case 'measure-today': {
+        const d = todayISO();
+        extraMeasureDates.add(d);
+        rerender();
+        const inp = document.querySelector(`input[data-measure="weight"][data-date="${d}"]`);
+        if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
+        break;
+      }
+      case 'add-measure-date': {
+        const pick = document.getElementById('adhoc-measure-date');
+        const d = pick && pick.value;
+        if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('Vui lòng chọn ngày hợp lệ'); break; }
+        extraMeasureDates.add(d);
+        rerender();
+        const inp = document.querySelector(`input[data-measure="weight"][data-date="${d}"]`);
+        if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
+        break;
+      }
+      case 'export-ics': {
+        const tStr = (S.profile && S.profile.reminderTime) || '18:00';
+        const ok = ICS.downloadWorkoutICS({ timeStr: tStr, startDate: todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: TET });
+        if (ok) toast(`Đã tải lịch nhắc ${tStr} hằng ngày (.ics)`);
+        break;
+      }
       case 'cue': {
         const c = document.getElementById(el.dataset.target);
         if (!c) break;
@@ -2017,17 +2149,14 @@
       case 'export': exportBackup(); break;
       case 'reset-all':
         if (confirm('Xóa toàn bộ dữ liệu đã nhập? Việc này không hoàn tác được. Nên xuất file sao lưu trước.')) {
-          S = defaultState(); save(); rerender(); toast('Đã xóa dữ liệu');
+          S = defaultState(); applyTheme(S.theme); save(); rerender(); toast('Đã xóa dữ liệu');
         }
         break;
       default: break;
     }
   });
 
-  function onSetTick(el) {
-    unlockAudio(); buzz(15);
-    const i = +el.dataset.block;
-    const k = +el.dataset.set;
+  function completeSet(i, k, setRowEl) {
     const date = curDate;
     const s = sessionFor(date);
     const b = s.day.blocks[i];
@@ -2037,21 +2166,16 @@
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
     while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
     const set = entry.sets[k];
-    if (!el.checked) {
-      set.ok = false; save();
-      updateBlock(date, i);
-      updateSessionBar(date);
-      return;
+    if (setRowEl) {
+      const wIn = setRowEl.querySelector('input[data-field="w"]');
+      const rIn = setRowEl.querySelector('input[data-field="r"]');
+      if (wIn && !set.w && wIn.placeholder && parseNum(wIn.placeholder) !== null) set.w = wIn.placeholder;
+      if (!set.r && v.reps_mode === 'reps') set.r = String(v.reps_min);
+      if (rIn && rIn.value) set.r = rIn.value;
     }
-    // Lấy giá trị đang hiển thị (kể cả gợi ý mờ) nếu người dùng chưa gõ
-    const card = el.closest('.set');
-    const wIn = card.querySelector('input[data-field="w"]');
-    const rIn = card.querySelector('input[data-field="r"]');
-    if (wIn && !set.w && wIn.placeholder && parseNum(wIn.placeholder) !== null) set.w = wIn.placeholder;
-    if (!set.r && v.reps_mode === 'reps') set.r = String(v.reps_min);
-    if (rIn && rIn.value) set.r = rIn.value;
     set.ok = true;
     set.m = mode;
+    if (v.per_side) set.lr = [true, true];
     save();
     keepAwake(true);
     updateBlock(date, i);
@@ -2067,6 +2191,57 @@
       const nextName = nx ? (nx.type === 'exercise' ? nx[mode].name : (nx.type === 'abs' ? 'Bụng' : 'Circuit')) : 'giãn cơ';
       startRest(secondsOf(v.rest), `Xong bài! Tiếp theo: ${nextName}`);
     }
+  }
+
+  function onSetLR(el) {
+    unlockAudio(); buzz(10);
+    const i = +el.dataset.block;
+    const k = +el.dataset.set;
+    const side = +el.dataset.side;
+    const date = curDate;
+    const s = sessionFor(date);
+    const b = s.day.blocks[i];
+    const mode = modeFor(date);
+    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+    const log = getLog(date, true);
+    const entry = log.ex[i] || (log.ex[i] = { sets: [] });
+    while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
+    const set = entry.sets[k];
+    const lr = Array.isArray(set.lr) ? [...set.lr] : (set.ok ? [true, true] : [false, false]);
+    lr[side] = !lr[side];
+    set.lr = lr;
+    if (lr[0] && lr[1] && !set.ok) {
+      completeSet(i, k, el.closest('.set'));
+      return;
+    }
+    if ((!lr[0] || !lr[1]) && set.ok) set.ok = false;
+    save();
+    updateBlock(date, i);
+    updateSessionBar(date);
+  }
+
+  function onSetTick(el) {
+    unlockAudio(); buzz(15);
+    const i = +el.dataset.block;
+    const k = +el.dataset.set;
+    const date = curDate;
+    const s = sessionFor(date);
+    const b = s.day.blocks[i];
+    const mode = modeFor(date);
+    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+    const log = getLog(date, true);
+    const entry = log.ex[i] || (log.ex[i] = { sets: [] });
+    while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
+    const set = entry.sets[k];
+    if (!el.checked) {
+      set.ok = false;
+      if (v.per_side) set.lr = [false, false];
+      save();
+      updateBlock(date, i);
+      updateSessionBar(date);
+      return;
+    }
+    completeSet(i, k, el.closest('.set'));
   }
 
   // Nhập liệu: lưu ngay, không vẽ lại để không mất bàn phím
@@ -2123,12 +2298,20 @@
       if (cnt) cnt.textContent = `Đang hiện ${filterLibraryList().length} bài`;
     } else if (el.dataset.goal) {
       const k = el.dataset.goal;
-      const v = Math.round(parseNum(el.value) || 0);
-      if (v > 0) {
-        S.goals = S.goals || { protein: 100, water: 2000 };
-        S.goals[k] = v;
+      S.goals = S.goals || { protein: 100, water: 2000, weight: null, waist: null };
+      if (k === 'weight' || k === 'waist') {
+        const raw = el.value.trim();
+        const n = parseNum(raw);
+        S.goals[k] = raw === '' ? null : (n !== null && n > 0 ? Math.round(n * 10) / 10 : S.goals[k]);
         save();
+      } else {
+        const v = Math.round(parseNum(el.value) || 0);
+        if (v > 0) { S.goals[k] = v; save(); }
       }
+    } else if (el.dataset.reminderTime) {
+      S.profile = S.profile || { programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' };
+      S.profile.reminderTime = el.value || '18:00';
+      save();
     } else if (el.dataset.action === 'ba-slide') {
       const st = document.getElementById('ba-stage');
       if (st) st.style.setProperty('--pos', el.value + '%');
@@ -2136,7 +2319,7 @@
   });
   document.addEventListener('change', ev => {
     const el = ev.target;
-    if (el.dataset.measure && tab === 'progress') rerender();
+    if ((el.dataset.measure || el.dataset.goal === 'weight' || el.dataset.goal === 'waist') && tab === 'progress') rerender();
     if (el.dataset.action === 'import' && el.files && el.files[0]) importBackup(el.files[0]);
     if (el.dataset.action === 'ba-before') { baBefore = el.value; hydrateBeforeAfter(); }
     if (el.dataset.action === 'ba-after') { baAfter = el.value; hydrateBeforeAfter(); }
@@ -2179,12 +2362,15 @@
 
   // ===================== Sao lưu =====================
   async function exportBackup() {
-    const json = JSON.stringify({ app: 'tap-luyen-den-tet', exportedAt: new Date().toISOString(), state: S }, null, 1);
+    S.lastBackupAt = new Date().toISOString();
+    save();
+    const json = JSON.stringify({ app: 'tap-luyen-den-tet', exportedAt: S.lastBackupAt, state: S }, null, 1);
     const name = `tap-den-tet-saoluu-${todayISO()}.json`;
     const file = new File([json], name, { type: 'application/json' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'Sao lưu Tập đến Tết' });
+        if (tab === 'more') rerender();
         return;
       }
     } catch (e) { if (e.name === 'AbortError') return; }
@@ -2193,6 +2379,7 @@
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    if (tab === 'more') rerender();
   }
   function importBackup(file) {
     const r = new FileReader();
@@ -2203,6 +2390,7 @@
         if (!st || st.v !== 1 || typeof st.logs !== 'object') throw new Error('sai định dạng');
         if (!confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?')) return;
         S = normalizeState(st);
+        applyTheme(S.theme);
         save(); rerender(); toast('Đã nhập dữ liệu sao lưu');
       } catch (e) { toast('File không đúng định dạng sao lưu của app'); }
     };

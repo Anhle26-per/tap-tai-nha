@@ -13,6 +13,17 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    try {
+      var _s = JSON.parse(localStorage.getItem('tlt_state_v1') || '{}');
+      var _t = (_s && (_s.theme === 'light' || _s.theme === 'dark')) ? _s.theme : '';
+      if (_t) {
+        document.documentElement.dataset.theme = _t;
+        var _m = document.querySelector('meta[name="theme-color"]');
+        if (_m) _m.setAttribute('content', _t === 'dark' ? '#151312' : '#c8322a');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <main id="view" aria-live="polite"></main>
@@ -65,6 +76,7 @@
   <script src="data.js"></script>
   <script src="ui.js"></script>
   <script src="programs.js"></script>
+  <script src="ics.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
