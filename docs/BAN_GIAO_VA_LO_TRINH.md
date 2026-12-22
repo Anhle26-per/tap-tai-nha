@@ -6,6 +6,45 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v2.4.2` (Claude review → Antigravity sửa)
+- **Kết quả review `v2.4.1`:** đạt 7/7. Claude đã chạy lại từng mục "Đạt khi" ở 390×844: sao lưu → xóa → nhập lại khôi phục 2/2 ảnh, file cũ không làm mất ảnh, hủy chia sẻ không ghi `lastBackupAt`, tuần Tết giữ 5/2 và 6/2 là ngày nghỉ. Cache `v7` đã khớp ở cả hai file.
+- **Vai trò và quy tắc:** giống phiếu `v2.4.1` bên dưới. Antigravity sửa xong thì thêm mục "Antigravity bàn giao → Claude" ngay trên phiếu này.
+
+#### Việc bắt buộc
+1. **Sao lưu trên iPhone: mở menu Chia sẻ bằng một lần bấm mới** (`exportBackup` trong `app/app.js`)
+   - Rủi ro: từ `v2.4.1`, `exportBackup` phải `await listPhotoEntries()` và `blobToDataUrl` xong mới gọi `navigator.share`. Safari trên iPhone chỉ cho gọi `share` ngay sau khi người dùng bấm, nên lời gọi có thể bị từ chối với `NotAllowedError`. Khi đó code rơi xuống nhánh `<a download>`, nhánh này hay không chạy trong app cài ở màn hình chính, nhưng vẫn ghi `lastBackupAt`. Người dùng tưởng đã sao lưu mà không có file.
+   - Sửa:
+     - Tách thành 2 bước: `buildBackupFile()` (async, trả về `File`) và `shareOrDownload(file)`.
+     - Nút "Xuất file sao lưu": gọi `buildBackupFile()`, rồi thử `shareOrDownload` ngay.
+     - Nếu `share` ném lỗi **khác** `AbortError` (ví dụ `NotAllowedError`): **không** tải bằng `<a download>` và **không** ghi `lastBackupAt`. Mở sheet "File sao lưu đã sẵn sàng (N ảnh, X MB)" có nút **"Chia sẻ file sao lưu"**. Bấm nút đó là lượt bấm mới, gọi `navigator.share` **đồng bộ ngay trong handler** với `File` đã chuẩn bị (giữ trong biến module, không đọc lại IndexedDB).
+     - Chỉ dùng nhánh `<a download>` khi **không có** `navigator.canShare` hoặc `canShare({files})` trả `false` (tức là máy tính).
+     - `lastBackupAt` chỉ ghi khi `share` thành công, hoặc sau khi chạy nhánh `<a download>`.
+     - Nút trong sheet đổi chữ thành "Đang chuẩn bị…" và bị `disabled` trong lúc `buildBackupFile()` chạy, để không bấm 2 lần.
+   - Đạt khi:
+     - Giả lập `navigator.share` ném `NotAllowedError` → hiện sheet, không tải file, `lastBackupAt` vẫn `null`.
+     - Bấm "Chia sẻ file sao lưu" với `share` giả lập thành công → `lastBackupAt` được ghi, sheet đóng.
+     - Giả lập `AbortError` → không hiện sheet, không ghi gì.
+     - Máy tính (`canShare` không có) → vẫn tải file như cũ.
+2. **Nhập sao lưu có ảnh: không xóa ảnh cũ khi file bị lỗi** (`importBackup`)
+   - Lỗi: `clearPhotoStore()` chạy **trước** khi giải mã ảnh trong file. Một ảnh hỏng làm ném lỗi giữa chừng: ảnh cũ đã mất, `state` không được nhập, và thông báo lại ghi sai là "File không đúng định dạng".
+   - Sửa:
+     - Giải mã **toàn bộ** `obj.photos` thành `[{ key, blob, updatedAt }]` trước. Bỏ qua và đếm những ảnh lỗi, không ném lỗi.
+     - Sau đó mới `clearPhotoStore()` và ghi các ảnh hợp lệ, rồi mới `S = normalizeState(st)`.
+     - Nếu có ảnh bị bỏ qua, toast ghi rõ, ví dụ "Đã nhập dữ liệu và 3 ảnh (bỏ qua 1 ảnh lỗi)".
+     - Lỗi ghi IndexedDB thì toast "Không ghi được ảnh vào máy", không dùng câu "sai định dạng".
+   - Đạt khi: file có 2 ảnh, trong đó 1 ảnh có `dataUrl: "data:image/jpeg;base64,!!!"` → nhập được dữ liệu, có 1 ảnh, toast báo bỏ qua 1 ảnh. Nhập một file JSON hỏng hẳn → ảnh và dữ liệu cũ còn nguyên.
+
+#### Việc nhỏ
+3. **Chữ "hôm nay" ở phương án nghỉ** (`buildRecoveryOptions`, dòng có ``Nghỉ chủ động hôm nay · ${targetDayLabel} giữ lịch gốc``)
+   - Lỗi: khi dời một ngày tương lai (ví dụ T3 2/2), phương án vẫn ghi "Nghỉ chủ động hôm nay", và mô tả ghi "hôm nay chuyển thành ngày nghỉ phục hồi".
+   - Sửa: lấy `skipDate = missedDates[0]`. Nếu `skipDate === todayISO()` thì giữ chữ "hôm nay", còn lại thay bằng `${wdShort(skipDate)} ${dm(skipDate)}` ở cả `title` lẫn `desc`.
+   - Đạt khi: mở Lịch → 2/2 → Dời buổi → thấy "Nghỉ chủ động T3 2/2 · T4 3/2 giữ lịch gốc".
+
+#### Phát hành
+- Nâng `CACHE` và `CACHE_NAME` lên `tap-den-tet-v8`. Chạy `node -c` và QA 390×844 (0 console error, 0 HTTP ≥ 400, chạy từng mục "Đạt khi").
+- Ghi bàn giao rồi mới push, annotated tag `v2.4.2`.
+- Ghi chú cho người dùng trong bàn giao: nhờ thử thật trên iPhone (mở app từ icon màn hình chính → Thêm → Xuất file sao lưu khi đã có ảnh), vì không giả lập được giới hạn bấm của Safari.
+
 ### 2026-12-22 — `v2.4.1` (Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **7/7 việc** trong phiếu giao việc `v2.4.1` (không bỏ qua việc nào). Đã gắn tag & Release **`v2.4.1`**, cache **`tap-den-tet-v7`**.
 - **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`, và giữ nguyên `docs/BOI_CANH.md`.
