@@ -18,6 +18,7 @@
 3. `app/app.js`: `getDay(date)` thay mọi chỗ đọc `DAY_BY_DATE` trực tiếp; `activeRange()`; dời buổi dùng lịch đang chọn; `NO_TRAIN_DATES` chỉ cho lịch Tết.
 4. Giao diện theo mục 8: trình 4 bước, màn xem trước, "Lịch của tôi", Lịch xem theo tháng khi lịch dài hơn 8 tuần, banner "Tạo lịch tiếp theo" từ 07/02/2027.
 5. Tùy biến theo cơ thể (mục 5): mức tạ gợi ý, quy tắc BMI, đạm và nước gợi ý, placeholder mục tiêu cân tính theo cân và mục tiêu (thay `vd: 54` cố định), nhắc cân lại mỗi 4 tuần.
+5b. **Phân bổ hợp lý và cá nhân hóa sâu (mục 11, bắt buộc):** xếp buổi để cơ được nghỉ, khối lượng tuần theo nhóm cơ và vùng ưu tiên, ước tính thời gian buổi, chỗ đang đau và tuổi, bài khởi điểm theo cân và chiều cao, mục tiêu bước chân, nút "Đổi bài" / "Không tập bài này nữa" / "Đổi ngày tập".
 6. Chọn ảnh, video theo giới tính có sẵn đường lùi về bản nam (`docs/BAI_TAP_MOI_VA_FLOW.md` mục 6). Lúc này chưa có bản nữ nên mọi bài đều dùng bản nam.
 7. `.ics` của lịch tự tạo chỉ nhắc đúng các thứ tập.
 - **Đạt khi:**
@@ -28,6 +29,11 @@
   - Bài có log từ lịch Tết (ví dụ Goblet squat) hiện mức tạ từ log, không hiện gợi ý theo cân.
   - Nhập một file sao lưu `v2.4.x` (không có `programs`): nhập được, lịch đang dùng là lịch Tết.
   - Xóa một lịch tự tạo: log các ngày đã tập vẫn còn.
+  - Hai người chỉ khác cân (Nam 170 cm, 55 kg và 100 kg, cùng mọi lựa chọn khác): bài hít đất khởi điểm, mức tạ gợi ý và mục tiêu bước chân khác nhau đúng mục 5 và 11.5.
+  - Chọn 3 buổi vào T2, T3, T4: có lời nhắc nên xen ngày nghỉ, buổi T3 nhẹ chân hơn; không chọn được 7 ngày.
+  - Chọn chỗ đau "gối": không còn bài nhảy, Bulgarian, lunge sâu; màn xem trước có lời nhắc đi khám khi đau tăng.
+  - Bấm "Đổi bài" ở một bài: chỉ hiện bài cùng kiểu động tác và đủ dụng cụ; đổi xong thì các tuần còn lại của khối dùng bài mới.
+  - Thẻ buổi hiện thời gian ước tính và nằm trong khoảng đã chọn ± 5 phút.
 - **Phát hành:** thêm `generator.js` vào `SHELL`; nâng `CACHE` / `CACHE_NAME` lên bản kế tiếp; `node -c` mọi file JS; QA 390×844 (0 console error, 0 HTTP ≥ 400); annotated tag `v3.0.0`.
 
 #### Đợt 2 — `v3.1.x`: ảnh mẫu nhân vật + 43 bài mới (bản nam + bản nữ, người thật)

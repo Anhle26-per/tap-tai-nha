@@ -25,6 +25,9 @@
   minutes: 30 | 45 | 60,
   equipment: ['bodyweight', 'mat', 'dumbbell', 'dumbbell_pair', 'barbell', 'bench', 'band', 'pullup_bar'],
   maxDumbbellKg: 14.5,               // tạ đơn nặng nhất đang có
+  age: Number | null,                // không bắt buộc
+  limitations: ['knee', 'lower_back', 'shoulder', 'wrist'],  // chỗ đang đau, có thể rỗng
+  focus: ['abs', 'arms'],            // tối đa 2: abs, chest, back, shoulders, arms, glutes, legs
   seed: Number                       // để tạo lại đúng y như cũ
 }
 ```
@@ -44,7 +47,9 @@ Mỗi bài (cả 50 bài cũ lẫn bài mới) có thêm thẻ để bộ tạo 
   "start_ratio": 0.18,
   "per_side": false,
   "harder": "Bulgarian split squat (ôm tạ)",
-  "easier": "Squat tay không"
+  "easier": "Squat tay không",
+  "muscle_groups": { "primary": ["quads", "glutes"], "secondary": ["core"] },
+  "stress": ["knee"]
 }
 ```
 - Khóa là **tên bài đúng như trong `media.json`**, để log và lịch sử tăng tạ của lịch Tết nối tiếp sang lịch mới.
@@ -52,6 +57,8 @@ Mỗi bài (cả 50 bài cũ lẫn bài mới) có thêm thẻ để bộ tạo 
 - `level`: 1 dễ, 2 vừa, 3 khó. `impact`: `low` / `high` (có bật nhảy). `kind`: `compound` / `isolation` / `core` / `conditioning`.
 - `requires`: mã dụng cụ bắt buộc. Bài "Đủ dụng cụ" cũ dùng `dumbbell_pair` hoặc `barbell`.
 - `start_ratio`: mức tạ gợi ý = tỉ lệ × cân nặng (cho nam mới tập). Bài tay không thì `null`. Bảng hệ số cho 50 bài cũ ở mục 10.
+- `muscle_groups`: nhóm cơ để tính khối lượng tuần (mục 11.2). Mã nhóm: `chest`, `back`, `shoulders`, `biceps`, `triceps`, `quads`, `hamstrings`, `glutes`, `calves`, `abs`.
+- `stress`: khớp chịu tải nhiều (`knee`, `lower_back`, `shoulder`, `wrist`), dùng cho mục 11.4.
 - `ready`: **không ghi tay**. `build_data.py` tự đặt `true` khi có đủ ảnh và video bản nam trong `app/`. Bộ tạo lịch chỉ chọn bài `ready`.
 - `build_data.py` gộp `catalog.json` vào `app/data.js` (giống `media.json`), và **báo lỗi** nếu có bài trong catalog mà không có trong media hoặc ngược lại.
 
@@ -187,8 +194,8 @@ S.programs = {
 ## 8. Giao diện
 - **Thêm → "Tạo lịch tập mới"** (và banner ở màn Hôm nay từ 07/02/2027, hoặc khi người dùng đang ở ngày ngoài mọi lịch).
 - Trình hướng dẫn 4 bước, mỗi bước một màn, có nút Quay lại:
-  1. **Về bạn**: Nam / Nữ, cân (kg), cao (cm), trình độ. Điền sẵn từ `S.profile` và số đo gần nhất trong `S.measures`.
-  2. **Mục tiêu**: 4 thẻ (Giảm mỡ, có cơ bụng · Tăng cơ, lên dáng · Khỏe và giữ dáng · Mông đùi săn chắc), thời lượng 1 / 3 / 6 / 12 tháng, ngày bắt đầu.
+  1. **Về bạn**: Nam / Nữ, cân (kg), cao (cm), tuổi (không bắt buộc), trình độ, chỗ đang đau (gối · lưng dưới · vai · cổ tay, có thể bỏ trống). Điền sẵn từ `S.profile` và số đo gần nhất trong `S.measures`.
+  2. **Mục tiêu**: 4 thẻ (Giảm mỡ, có cơ bụng · Tăng cơ, lên dáng · Khỏe và giữ dáng · Mông đùi săn chắc), vùng muốn ưu tiên (tối đa 2), thời lượng 1 / 3 / 6 / 12 tháng, ngày bắt đầu.
   3. **Lịch tuần**: số buổi 3–6, chọn thứ trong tuần (số thứ chọn phải bằng số buổi), thời gian mỗi buổi 30 / 45 / 60 phút.
   4. **Dụng cụ**: tick các dụng cụ, ô "Tạ đơn nặng nhất (kg)".
 - **Màn xem trước**: tên lịch (sửa được), ngày bắt đầu → kết thúc, các giai đoạn, **tuần 1 mẫu** (dùng `renderWeekPreview` có sẵn), danh sách bài theo buổi kèm ảnh nhỏ, đạm và nước gợi ý, các `warnings`. Nút **"Bắt đầu lịch này"** và **"Đổi bài khác"** (đổi `seed`).
@@ -204,6 +211,12 @@ Chạy bằng `node tools/test_generator.js`, không cần cài gói. Nạp `app
 5. Cùng `params` và `seed` thì ra **đúng y** kết quả (so JSON).
 6. `buildDay` trả cấu trúc đủ các trường mà `app.js` đọc (`session`, `title`, `blocks[].type`, `one_dumbbell.name`, `sets`...).
 7. Ngày cuối lịch = `startDate + weeks × 7 − 1`.
+8. Khối lượng tuần (tuần thường, không tính tuần giảm tải) của từng nhóm cơ nằm trong khoảng mục 11.2; nhóm ưu tiên cao hơn nhóm khác cùng loại.
+9. Không có nhóm cơ nào bị tập nặng (≥ 4 hiệp) **hai ngày liền**; bài `impact: 'high'` không quá 2 buổi mỗi tuần và không liền nhau; mỗi tuần có ít nhất 1 ngày nghỉ hẳn.
+10. Tổng hiệp kéo ≥ tổng hiệp đẩy trong tuần (tính `back` + vai sau so với `chest` + vai trước).
+11. Thời gian ước tính mỗi buổi (mục 11.3) nằm trong `minutes` ± 5 phút.
+12. Có `limitations` thì không có bài nào mang `stress` tương ứng; bài trong `S.profile.excluded` không bao giờ xuất hiện.
+13. Thử 3 người cùng mọi lựa chọn trừ cơ thể (Nam 55 kg/170 cm · Nam 100 kg/170 cm · Nữ 50 kg/155 cm): mức tạ gợi ý, bài hít đất và bài xà khởi điểm phải khác nhau đúng như mục 5 và 11.5.
 In ra số lịch đã thử và số lỗi; có lỗi thì thoát mã 1. Thêm bước này vào phần "Kiểm thử" trong sổ bàn giao.
 
 ## 10. Hệ số `start_ratio` cho bài cũ
@@ -222,3 +235,63 @@ Lấy từ gợi ý tạ khởi điểm đang có trong `plan.json` (nam mới t
 | Nhón bắp chân 1 chân | 0,14 | Kickback tay sau | 0,05 |
 
 Bài tạ đòn (`RDL tạ đòn`, `Hip thrust tạ đòn`, `Cuốn tạ đòn`, `Chèo tạ đòn cúi người`): hệ số bài tạ đơn tương ứng × 1,6, làm tròn nấc tạ đòn.
+
+## 11. Phân bổ hợp lý & cá nhân hóa sâu (bổ sung theo yêu cầu người dùng)
+> Người dùng nhấn mạnh: lịch phải **phân bổ hợp lý** và **tùy theo cân nặng, chiều cao và lựa chọn của từng người**. Các luật dưới đây là bắt buộc, có kiểm thử ở mục 9 (từ ý 8 trở đi).
+
+### 11.1 Xếp buổi vào các ngày trong tuần
+- Sau khi có danh sách buổi (mục 4.1), xếp vào `trainingDays` sao cho **các buổi cùng vùng cách nhau xa nhất** (ví dụ 4 buổi T2, T3, T5, T6 → Thân trên · Thân dưới · Thân trên · Thân dưới; buổi Cardio + Bụng đặt **giữa** hai buổi chân).
+- Một nhóm cơ đã tập nặng (≥ 4 hiệp) thì hôm sau nhóm đó tối đa 2 hiệp nhẹ. Lịch Toàn thân mà người dùng chọn 3 ngày liền nhau: buổi giữa đổi sang thiên thân trên + bụng, bớt chân.
+- Tuần tối thiểu 1 ngày nghỉ hẳn: trình hướng dẫn **không cho chọn 7 ngày**. Chọn từ 4 ngày liền nhau trở lên thì báo nhẹ "Nên xen 1 ngày nghỉ để cơ hồi phục" và gợi ý bộ ngày tốt hơn (vẫn cho giữ).
+- Thân dưới nặng tối đa 2 buổi mỗi tuần (mục tiêu `glutes` được 3 buổi, có ngày nghỉ xen giữa). Bài `impact: 'high'` tối đa 2 buổi mỗi tuần, không liền nhau.
+- Trong buổi: bài nhiều khớp trước, bài đơn khớp sau, bụng gần cuối, vòng `conditioning` cuối cùng. Bài cùng nhóm cơ không đứng liền nhau trừ khi là superset có chủ ý.
+
+### 11.2 Khối lượng mỗi nhóm cơ mỗi tuần
+Đếm hiệp: nhóm `primary` tính 1 hiệp, `secondary` tính 0,5.
+
+| Trình độ | Nhóm bình thường | Nhóm ưu tiên (`focus`) | Mục tiêu `glutes`: mông + đùi sau |
+|---|---|---|---|
+| beginner | 6–10 | 9–12 | 9–14 |
+| novice | 8–14 | 12–16 | 12–18 |
+| intermediate | 10–16 | 14–20 | 14–20 |
+
+- `abs` theo bảng như nhóm khác; mục tiêu `fat_loss` cộng 2 hiệp bụng mỗi tuần.
+- Sau khi chọn bài, chỉnh số hiệp mỗi bài trong khoảng 2–5 để đưa từng nhóm vào khoảng: thiếu thì thêm hiệp cho bài của nhóm đó (ưu tiên bài đơn khớp), thừa thì bớt. Không đủ chỗ thì ghi `warnings`.
+- Tổng hiệp kéo (lưng + vai sau) ≥ tổng hiệp đẩy (ngực + vai trước), để vai khỏe và dáng thẳng.
+
+### 11.3 Ước tính thời gian buổi
+- Mỗi hiệp = thời gian làm (số lần trên × 3 giây; bài `per_side` nhân 2; bài giữ tĩnh lấy số giây) + thời gian nghỉ. Mỗi bài thêm 60 giây chuẩn bị. Cộng khởi động 8 phút, giãn cơ 5 phút, vòng kết thúc nếu có.
+- Dài hơn `minutes` + 5: bớt hiệp bài đơn khớp ngoài nhóm ưu tiên, rồi bỏ ô cuối. Ngắn hơn `minutes` − 5: thêm 1 hiệp cho nhóm ưu tiên hoặc thêm ô tiếp theo trong mẫu.
+- Hiện thời gian ước tính trên thẻ buổi ("≈ 44 phút").
+
+### 11.4 Chỗ đang đau, tuổi
+- Mỗi `limitations` loại các bài có `stress` tương ứng, thay bằng bài cùng `pattern` không có `stress` đó:
+  - `knee`: bỏ nhảy, lunge sâu, Bulgarian; ưu tiên cầu mông, gập hông, squat nông.
+  - `lower_back`: bỏ gập hông có tạ nặng, chèo cúi người; ưu tiên cầu mông, chèo tựa ghế, bird dog.
+  - `shoulder`: bỏ đẩy qua đầu, hít đất pike, chống đẩy ghế, pullover; ưu tiên floor press, dây kháng lực.
+  - `wrist`: bỏ hít đất và plank chống tay; thay plank cẳng tay, floor press.
+- Có `limitations` thì màn xem trước ghi: "Lịch đã tránh các bài nặng cho [gối]. Đau tăng khi tập thì dừng bài đó và nên đi khám."
+- `age ≥ 50`: không có bài `impact: 'high'`, khởi động 12 phút, nghỉ giữa hiệp +15 giây. `age < 18`: trình độ tối đa `novice`, mức tạ gợi ý × 0,8, không có tuần kiểm tra tối đa.
+
+### 11.5 Cân nặng và chiều cao ảnh hưởng tới đâu
+Chiều cao chỉ dùng để tính BMI cùng cân nặng; app **không** đoán gì khác từ chiều cao. Cụ thể:
+- **Bài dùng sức nặng cơ thể** (hít đất, xà): người càng nặng so với chiều cao thì bắt đầu ở bài dễ hơn.
+  - Hít đất khởi điểm: BMI ≥ 30 → Hít đất tựa bàn; BMI ≥ 25 hoặc nữ mới tập → Hít đất chống gối; còn lại → Hít đất.
+  - Xà đơn khởi điểm: BMI ≥ 27,5 hoặc cân ≥ 85 kg → Treo xà co vai; mới tập → Kéo xà âm; trên 1 năm và BMI < 25 → Hít xà.
+- **Bài có tạ**: mức tạ gợi ý theo cân (mục 5).
+- **Cardio và bước chân** (thói quen "8.000 bước" đổi thành mục tiêu riêng):
+  - `fat_loss`: 8.000–10.000 bước; BMI ≥ 30 bắt đầu 6.000 bước, mỗi tuần +500 tới 10.000.
+  - Mục tiêu khác: 7.000–8.000 bước.
+  - Tổng phút cardio mỗi tuần (gồm vòng kết thúc và buổi Cardio): `fat_loss` 90–150 · `fitness` 60–90 · `glutes` 45–75 · `muscle` 30–60.
+- **Tốc độ đổi cân an toàn**: người dùng tự nhập cân mục tiêu mà cần giảm hơn 1 % cân mỗi tuần (hoặc tăng hơn 0,5 %) thì báo "Mục tiêu hơi gấp, nên đặt khoảng X kg" (X theo mục 5).
+
+### 11.6 Lựa chọn riêng của từng người
+- **Đổi bài**: ở màn xem trước và màn Hôm nay, mỗi bài có nút "Đổi bài" → hiện các bài cùng `pattern`, đủ dụng cụ, hợp trình độ và chỗ đau. Chọn xong lưu vào `program.overrides[blockIndex][session][slotIndex] = name`, áp dụng cho cả khối 8 tuần.
+- **Không muốn tập bài này nữa**: lưu vào `S.profile.excluded` (danh sách tên bài); mọi khối và lịch sau không chọn lại.
+- **Đổi ngày tập giữa chừng**: "Lịch của tôi → Đổi ngày tập" cho chọn lại `trainingDays`, áp dụng **từ tuần sau**; ngày đã tập và log giữ nguyên.
+- **Đổi dụng cụ, chỗ đau, vùng ưu tiên giữa chừng**: áp dụng từ khối kế tiếp; muốn ngay thì nút "Áp dụng từ tuần sau" tạo lại các khối chưa tới.
+- Mọi lựa chọn trên đều đi qua lại các luật 11.1–11.5 và bước chỉnh khối lượng.
+
+### 11.7 Lưu thêm
+- `params` thêm `age`, `limitations`, `focus` (mục 2). `program` thêm `overrides: {}`. `S.profile` thêm `excluded: []`, `stepsTarget`.
+- `normalizeState()` đặt mặc định cho các trường mới; file sao lưu cũ vẫn nhập được.
