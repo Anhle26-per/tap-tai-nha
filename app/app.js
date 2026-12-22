@@ -28,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v11';
+  const CACHE_NAME = 'tap-den-tet-v12';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -1403,11 +1403,13 @@
     const dayObj = getDay(date);
     const progAtDate = programForDate(date);
     let swapRow = '';
-    if (progAtDate && dayObj && dayObj.sessionKey) {
+    if (progAtDate && dayObj && dayObj.sessionKey && date >= todayISO()) {
       const slotIdx = dayObj.blocks.slice(0, i).filter(x => x.type === 'exercise').length;
+      const curWk = currentWeekOf(progAtDate);
+      const swapWk = Math.max(dayObj.week, curWk);
       swapRow = `<div class="ex-tool-row">
-        <button type="button" class="link small" data-action="swap-ex-sheet" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${dayObj.week}">↻ Đổi bài</button>
-        <button type="button" class="link small" style="color:var(--text-2)" data-action="exclude-ex" data-name="${esc(v.name)}" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${dayObj.week}">Không tập bài này nữa</button>
+        <button type="button" class="link small" data-action="swap-ex-sheet" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${swapWk}">↻ Đổi bài</button>
+        <button type="button" class="link small" style="color:var(--text-2)" data-action="exclude-ex" data-name="${esc(v.name)}" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${curWk}">Không tập bài này nữa</button>
       </div>`;
     }
     return `<div class="card ${isDone ? 'done' : ''}" id="blk-${i}">
@@ -2440,10 +2442,17 @@
       <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · lịch hiện tại ${dm(range.start)}–${dm(range.end)}</div>`;
   }
 
+  function currentWeekOf(prog) {
+    if (!prog || !prog.params || !prog.params.startDate) return 1;
+    if (todayISO() < prog.params.startDate) return 1;
+    return Math.max(1, Math.floor(diffDays(prog.params.startDate, todayISO()) / 7) + 1);
+  }
+
   function openSwapSheet(progId, blockIdx, sessKey, slotIdx, week = null) {
     const prog = progId === 'preview' ? wizPreview : (S.programs.items && S.programs.items[progId]);
     if (!prog) return;
-    const effWeek = week !== null && week !== undefined ? Number(week) : (progId === 'preview' ? 1 : (blockIdx * 8 + 1));
+    const rawWeek = week !== null && week !== undefined ? Number(week) : (progId === 'preview' ? 1 : (blockIdx * 8 + 1));
+    const effWeek = progId === 'preview' ? 1 : Math.max(currentWeekOf(prog), rawWeek);
     const cands = GEN.swapCandidates(prog, blockIdx, sessKey, slotIdx, CATALOG, RULES, S.profile || {}, effWeek);
     const eff = GEN.effectiveSlotsForWeek(prog, blockIdx, sessKey, effWeek, CATALOG);
     const curSlot = eff.rawSlots[slotIdx];
@@ -2489,15 +2498,16 @@
     if (!prog) return;
     const eq = new Set(prog.params.equipment || ['bodyweight']);
     const foc = new Set(prog.params.focus || []);
+    const notStarted = todayISO() < prog.params.startDate;
     openSheet(`<h3>Đổi dụng cụ / ưu tiên</h3>
-      <div class="muted small">Áp dụng cho khối kế tiếp, hoặc bấm "Áp dụng từ tuần sau" để dựng lại các khối chưa tới.</div>
+      <div class="muted small">${notStarted ? 'Lịch chưa bắt đầu — thay đổi sẽ dựng lại toàn bộ lịch.' : `Dựng lại từ tuần hiện tại (tuần ${currentWeekOf(prog)}) trở đi; các tuần đã qua giữ nguyên.`}</div>
       <div class="eq-grid">${WIZ_EQUIPMENT.map(item => `<label class="eq-item"><input type="checkbox" data-edit-eq="${item.id}" ${eq.has(item.id) || item.locked ? 'checked' : ''} ${item.locked ? 'disabled' : ''}><span>${esc(item.label)}</span></label>`).join('')}</div>
       <div class="wiz-field"><span>Vùng ưu tiên (tối đa 2)</span>
         <div class="chip-wrap">${WIZ_FOCUS.map(f => `<button type="button" class="chip" data-action="edit-focus-toggle" data-val="${f.id}" aria-pressed="${foc.has(f.id)}">${esc(f.label)}</button>`).join('')}</div>
       </div>
       <div class="wiz-nav">
         <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button>
-        <button type="button" class="btn primary" data-action="save-edit-eq" data-prog="${esc(progId)}">Áp dụng từ tuần sau</button>
+        <button type="button" class="btn primary" data-action="save-edit-eq" data-prog="${esc(progId)}">${notStarted ? 'Áp dụng ngay' : 'Áp dụng từ tuần hiện tại'}</button>
       </div>`);
   }
 
@@ -3064,30 +3074,12 @@
         document.querySelectorAll('#sheet [data-edit-eq]:checked').forEach(inp => { if (!eq.includes(inp.dataset.editEq)) eq.push(inp.dataset.editEq); });
         const focus = [];
         document.querySelectorAll('#sheet [data-action="edit-focus-toggle"][aria-pressed="true"]').forEach(btn => focus.push(btn.dataset.val));
-        p.params.equipment = eq;
-        p.params.focus = focus;
-        p.params.excluded = [...new Set([...(p.params.excluded || []), ...((S.profile && S.profile.excluded) || [])])];
-        const curWeek = todayISO() < p.params.startDate ? 1 : Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
-        const startBlk = todayISO() < p.params.startDate ? 0 : Math.min(p.blocks.length - 1, Math.floor(curWeek / 8));
-        const rebuilt = GEN.createProgram(p.params, CATALOG, RULES, S.logs, p.overrides || {});
-        for (let bi = startBlk; bi < p.blocks.length; bi++) {
-          if (rebuilt.blocks[bi]) p.blocks[bi] = rebuilt.blocks[bi];
-        }
-        // Giữ nguyên các slotChanges của tuần đã qua; với khối dựng lại thì vẫn giữ thay đổi loại trừ/đổi bài còn hợp lệ
-        if (Array.isArray(p.slotChanges)) {
-          const eqSet = new Set(eq);
-          const exclSet = new Set(p.params.excluded);
-          p.slotChanges = p.slotChanges.filter(sc => {
-            if (sc.blockIndex < startBlk || sc.removed) return true;
-            const e = sc.slot && CATALOG[sc.slot.name];
-            if (!e) return false;
-            return !exclSet.has(sc.slot.name) && e.requires.every(r => eqSet.has(r));
-          });
-        }
-        p.warnings = rebuilt.warnings;
+        const excluded = [...new Set([...(p.params.excluded || []), ...((S.profile && S.profile.excluded) || [])])];
+        const fromWeek = currentWeekOf(p);
+        GEN.rebuildProgramFromWeek(p, fromWeek, { equipment: eq, focus, excluded }, CATALOG, RULES, S.logs);
         p.updatedAt = Date.now();
         clearDayCache(); save(); closeSheet(); rerender();
-        toast('Đã cập nhật dụng cụ & vùng ưu tiên');
+        toast(`Đã cập nhật dụng cụ & vùng ưu tiên (từ tuần ${fromWeek})`);
         break;
       }
       case 'swap-ex-sheet':
@@ -3101,7 +3093,8 @@
         const sk = el.dataset.sess;
         const si = +el.dataset.slot;
         const newName = el.dataset.name;
-        const fromWeek = el.dataset.week ? +el.dataset.week : (progId === 'preview' ? 1 : (bi2 * 8 + 1));
+        const rawWeek = el.dataset.week ? +el.dataset.week : (progId === 'preview' ? 1 : (bi2 * 8 + 1));
+        const fromWeek = progId === 'preview' ? 1 : Math.max(currentWeekOf(prog), rawWeek);
         const res = GEN.applySwap(prog, bi2, sk, si, newName, CATALOG, RULES, fromWeek);
         if (!res.ok) {
           toast(res.error === 'duplicate-in-session' ? 'Bài này đã có trong buổi tập' : 'Không đổi được bài này');
@@ -3122,7 +3115,7 @@
         const prog = S.programs.items && S.programs.items[el.dataset.prog];
         let statTxt = '';
         if (prog) {
-          const fromWeek = el.dataset.week ? +el.dataset.week : (todayISO() < prog.params.startDate ? 1 : Math.max(1, Math.floor(diffDays(prog.params.startDate, todayISO()) / 7) + 1));
+          const fromWeek = currentWeekOf(prog);
           const r = GEN.excludeExerciseFromProgram(prog, name, fromWeek, CATALOG, RULES);
           prog.updatedAt = Date.now();
           if (r.replaced || r.removed) statTxt = ` (từ tuần ${fromWeek}: thay ${r.replaced} ô${r.removed ? `, bỏ ${r.removed} ô` : ''})`;

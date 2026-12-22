@@ -1356,7 +1356,8 @@
     const delta = diffDays(start, date);
     const week = Math.floor(delta / 7) + 1;
     const blockIdx = Math.min(program.blocks.length - 1, Math.floor((week - 1) / 8));
-    const blk = program.blocks[blockIdx];
+    const blkInfo = effectiveBlockForWeek(program, blockIdx, week);
+    const blk = blkInfo.block;
     const dow = dowOf(date);
     const basePhase = phaseForWeek(params.weeks, week, rules);
 
@@ -1392,7 +1393,7 @@
       };
     }
 
-    const eqSet = normalizeEquipment(params.equipment);
+    const eqSet = normalizeEquipment(blkInfo.equipment);
     const excludedSet = new Set(Array.isArray(params.excluded) ? params.excluded : []);
     const hasTwoTiers = eqSet.has('dumbbell') && (eqSet.has('dumbbell_pair') || eqSet.has('barbell'));
     const warmMin = (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) >= 50) ? 12 : 8;
@@ -1459,13 +1460,22 @@
     const effInfo = effectiveSlotsForWeek(program, blockIdx, sessionKey, week, catalog);
     const finMin = isDeload ? 0 : effInfo.finisherMin;
     if (finMin > 0) {
-      const fList = blk.finisherExercises && blk.finisherExercises.length ? blk.finisherExercises : ['Plank', 'Crunch'];
-      blocks.push({
-        type: 'cardio',
-        minutes: finMin,
-        text: `40/20 × ${fList.length} bài × ${Math.max(2, Math.round(finMin / Math.max(2, fList.length)))} vòng`,
-        cue: `Bài: ${fList.join(' → ')}. Làm sạch form, kiểm soát nhịp thở.`,
-      });
+      const finExcl = new Set(
+        (Array.isArray(program.finisherExclusions) ? program.finisherExclusions : [])
+          .filter(fe => fe && (Number(fe.fromWeek) || 1) <= week)
+          .map(fe => fe.name)
+      );
+      const rawFin = (blk.finisherExercises && blk.finisherExercises.length) ? blk.finisherExercises : ['Plank', 'Crunch'];
+      const fList = rawFin.filter(n => !finExcl.has(n));
+      const useList = fList.length ? fList : ['Plank', 'Crunch'].filter(n => !finExcl.has(n));
+      if (useList.length) {
+        blocks.push({
+          type: 'cardio',
+          minutes: finMin,
+          text: `40/20 × ${useList.length} bài × ${Math.max(2, Math.round(finMin / Math.max(2, useList.length)))} vòng`,
+          cue: `Bài: ${useList.join(' → ')}. Làm sạch form, kiểm soát nhịp thở.`,
+        });
+      }
     }
 
     blocks.push({
@@ -1497,9 +1507,35 @@
     };
   }
 
-  // ===================== Đọc slot hiệu lực theo tuần (v3.0.2: không sửa blocks gốc) =====================
+  // ===================== Đọc khối & slot hiệu lực theo tuần (v3.0.2/v3.0.3: bất biến lịch sử qua blockRevisions & slotChanges) =====================
+  function effectiveBlockForWeek(program, blockIndex, week) {
+    const baseBlock = (program && program.blocks && program.blocks[blockIndex]) || null;
+    const baseEq = (program && Array.isArray(program.baseEquipment))
+      ? program.baseEquipment
+      : ((program && program.params && program.params.equipment) || ['bodyweight']);
+    const revs = (program && Array.isArray(program.blockRevisions)) ? program.blockRevisions : [];
+    let best = null;
+    let bestFrom = -1;
+    for (const r of revs) {
+      if (!r || r.blockIndex !== blockIndex || !r.block) continue;
+      const fw = Math.max(1, Number(r.fromWeek) || 1);
+      if (fw <= week && fw >= bestFrom) {
+        best = r;
+        bestFrom = fw;
+      }
+    }
+    if (best) {
+      return {
+        block: best.block,
+        fromWeek: Math.max(1, Number(best.fromWeek) || 1),
+        equipment: Array.isArray(best.equipment) ? best.equipment : ((program.params && program.params.equipment) || ['bodyweight']),
+      };
+    }
+    return { block: baseBlock, fromWeek: 1, equipment: baseEq };
+  }
+
   function effectiveSlotsForWeek(program, blockIndex, sessionKey, week, catalog) {
-    const blk = program && program.blocks && program.blocks[blockIndex];
+    const { block: blk, fromWeek: revFromWeek } = effectiveBlockForWeek(program, blockIndex, week);
     if (!blk || !blk.sessions || !blk.sessions[sessionKey]) {
       return { slots: [], rawSlots: [], finisherMin: 0 };
     }
@@ -1507,7 +1543,11 @@
     const slots = baseArr.map(s => Object.assign({}, s, { _removed: false }));
     const changes = Array.isArray(program.slotChanges) ? program.slotChanges : [];
     const applicable = changes
-      .filter(sc => sc && sc.blockIndex === blockIndex && sc.sessionKey === sessionKey && (Number(sc.fromWeek) || 1) <= week)
+      .filter(sc => {
+        if (!sc || sc.blockIndex !== blockIndex || sc.sessionKey !== sessionKey) return false;
+        const fw = Math.max(1, Number(sc.fromWeek) || 1);
+        return fw >= revFromWeek && fw <= week;
+      })
       .sort((a, b) => (Number(a.fromWeek) || 1) - (Number(b.fromWeek) || 1));
     for (const sc of applicable) {
       if (sc.removed) {
@@ -1519,7 +1559,9 @@
     let finMin = (blk.finishers && blk.finishers[sessionKey]) || 0;
     const finChanges = Array.isArray(program.finisherChanges) ? program.finisherChanges : [];
     for (const fc of finChanges) {
-      if (fc && fc.blockIndex === blockIndex && fc.sessionKey === sessionKey && (Number(fc.fromWeek) || 1) <= week) {
+      if (!fc || fc.blockIndex !== blockIndex || fc.sessionKey !== sessionKey) continue;
+      const fw = Math.max(1, Number(fc.fromWeek) || 1);
+      if (fw >= revFromWeek && fw <= week) {
         finMin = Number(fc.minutes) || 0;
       }
     }
@@ -1532,11 +1574,12 @@
     if (!program || !program.params || !program.blocks[blockIndex]) return [];
     const params = program.params;
     const effWeek = week !== null && week !== undefined ? Number(week) : (blockIndex * 8 + 1);
+    const { equipment: effEq } = effectiveBlockForWeek(program, blockIndex, effWeek);
     const { rawSlots } = effectiveSlotsForWeek(program, blockIndex, sessionKey, effWeek, catalog);
     const curSlot = rawSlots[slotIndex];
     if (!curSlot || curSlot._removed) return [];
     const targetPattern = curSlot.slotPattern || curSlot.pattern;
-    const eqSet = normalizeEquipment(params.equipment);
+    const eqSet = normalizeEquipment(effEq);
     const excludedSet = new Set(Array.isArray(profile.excluded) ? profile.excluded : (params.excluded || []));
     const inSession = new Set(rawSlots.filter((s, i) => i !== slotIndex && s && !s._removed).map(s => s.name));
 
@@ -1593,9 +1636,9 @@
 
   function applySwap(program, blockIndex, sessionKey, slotIndex, newName, catalog, rules, fromWeek = null) {
     if (!program || !program.blocks || !program.blocks[blockIndex]) return { ok: false, error: 'invalid-block' };
-    const blk = program.blocks[blockIndex];
-    if (!blk.sessions || !blk.sessions[sessionKey]) return { ok: false, error: 'invalid-session' };
     const effWeek = Math.max(1, Number(fromWeek) || (blockIndex * 8 + 1));
+    const { block: blk } = effectiveBlockForWeek(program, blockIndex, effWeek);
+    if (!blk || !blk.sessions || !blk.sessions[sessionKey]) return { ok: false, error: 'invalid-session' };
     const { rawSlots, finisherMin } = effectiveSlotsForWeek(program, blockIndex, sessionKey, effWeek, catalog);
     const curSlot = rawSlots[slotIndex];
     if (!curSlot || curSlot._removed) return { ok: false, error: 'invalid-slot' };
@@ -1671,16 +1714,18 @@
     if (!program || !program.params || !Array.isArray(program.blocks)) return { replaced: 0, removed: 0 };
     const startWeek = Math.max(1, Number(fromWeek) || 1);
     program.params.excluded = Array.isArray(program.params.excluded) ? [...new Set([...program.params.excluded, name])] : [name];
+    program.finisherExclusions = Array.isArray(program.finisherExclusions) ? program.finisherExclusions : [];
+    const existingFe = program.finisherExclusions.find(fe => fe && fe.name === name);
+    if (existingFe) existingFe.fromWeek = Math.min(Number(existingFe.fromWeek) || startWeek, startWeek);
+    else program.finisherExclusions.push({ fromWeek: startWeek, name });
+
     let replaced = 0;
     let removed = 0;
     const startBi = Math.min(program.blocks.length - 1, Math.floor((startWeek - 1) / 8));
     for (let bi = startBi; bi < program.blocks.length; bi++) {
-      const blk = program.blocks[bi];
-      if (!blk || !blk.sessions) continue;
       const effFromWeek = Math.max(startWeek, bi * 8 + 1);
-      if (Array.isArray(blk.finisherExercises)) {
-        blk.finisherExercises = blk.finisherExercises.filter(n => n !== name);
-      }
+      const { block: blk, equipment: effEq } = effectiveBlockForWeek(program, bi, effFromWeek);
+      if (!blk || !blk.sessions) continue;
       for (const sk of Object.keys(blk.sessions)) {
         const { rawSlots } = effectiveSlotsForWeek(program, bi, sk, effFromWeek, catalog);
         for (let si = rawSlots.length - 1; si >= 0; si--) {
@@ -1694,7 +1739,7 @@
           // Thử bài dự phòng hợp lệ chưa trùng trong buổi ở effFromWeek
           const latest = effectiveSlotsForWeek(program, bi, sk, effFromWeek, catalog).rawSlots;
           const curEntry = catalog[name];
-          const eqSet = normalizeEquipment(program.params.equipment);
+          const eqSet = normalizeEquipment(effEq);
           const exclSet = new Set(program.params.excluded);
           const inSess = new Set(latest.filter((s, i) => i !== si && s && !s._removed).map(s => s.name));
           const fallback = Object.entries(catalog).find(([k, e]) =>
@@ -1716,6 +1761,94 @@
     return { replaced, removed };
   }
 
+  // ===================== Dựng lại khối từ tuần hiện tại (v3.0.3: blockRevisions) =====================
+  function rebuildProgramFromWeek(program, fromWeek, patch, catalog, rules, logs = {}) {
+    if (!program || !program.params || !Array.isArray(program.blocks)) {
+      return { ok: false, error: 'invalid-program' };
+    }
+    const effFrom = Math.max(1, Number(fromWeek) || 1);
+    if (effFrom > 1 && !Array.isArray(program.baseEquipment)) {
+      program.baseEquipment = Array.isArray(program.params.equipment) ? [...program.params.equipment] : ['bodyweight'];
+    }
+    if (patch && typeof patch === 'object') {
+      if (Array.isArray(patch.equipment)) {
+        program.params.equipment = [...new Set(['bodyweight', ...patch.equipment])];
+      }
+      if (Array.isArray(patch.focus)) {
+        program.params.focus = [...patch.focus];
+      }
+      if (Array.isArray(patch.excluded)) {
+        program.params.excluded = [...new Set(patch.excluded)];
+      }
+    }
+    const eqSet = normalizeEquipment(program.params.equipment);
+    const exclSet = new Set(Array.isArray(program.params.excluded) ? program.params.excluded : []);
+
+    // Lọc overrides còn hợp lệ với dụng cụ mới và danh sách loại trừ
+    const validOverrides = {};
+    const rawOv = program.overrides || {};
+    for (const [biStr, sessMap] of Object.entries(rawOv)) {
+      if (!sessMap || typeof sessMap !== 'object') continue;
+      for (const [sk, slotMap] of Object.entries(sessMap)) {
+        if (!slotMap || typeof slotMap !== 'object') continue;
+        for (const [siStr, exName] of Object.entries(slotMap)) {
+          const e = catalog[exName];
+          if (!e) continue;
+          if (exclSet.has(exName)) continue;
+          if (!e.requires.every(r => eqSet.has(r))) continue;
+          validOverrides[biStr] = validOverrides[biStr] || {};
+          validOverrides[biStr][sk] = validOverrides[biStr][sk] || {};
+          validOverrides[biStr][sk][siStr] = exName;
+        }
+      }
+    }
+
+    const rebuilt = createProgram(program.params, catalog, rules, logs, validOverrides);
+    const startBlk = effFrom <= 1 ? 0 : Math.min(program.blocks.length - 1, Math.floor((effFrom - 1) / 8));
+
+    if (effFrom <= 1) {
+      program.blocks = rebuilt.blocks;
+      program.blockRevisions = [];
+      program.baseEquipment = [...program.params.equipment];
+      if (Array.isArray(program.slotChanges)) {
+        program.slotChanges = program.slotChanges.filter(sc => {
+          if (!sc || sc.removed) return true;
+          const e = sc.slot && catalog[sc.slot.name];
+          if (!e) return false;
+          return !exclSet.has(sc.slot.name) && e.requires.every(r => eqSet.has(r));
+        });
+      }
+    } else {
+      program.blockRevisions = Array.isArray(program.blockRevisions) ? program.blockRevisions : [];
+      program.blockRevisions = program.blockRevisions.filter(r =>
+        !(r && r.blockIndex >= startBlk && (Number(r.fromWeek) || 1) >= effFrom)
+      );
+      for (let bi = startBlk; bi < program.blocks.length; bi++) {
+        if (rebuilt.blocks[bi]) {
+          program.blockRevisions.push({
+            fromWeek: Math.max(effFrom, bi * 8 + 1),
+            blockIndex: bi,
+            block: rebuilt.blocks[bi],
+            equipment: [...program.params.equipment],
+          });
+        }
+      }
+      if (Array.isArray(program.slotChanges)) {
+        program.slotChanges = program.slotChanges.filter(sc =>
+          sc && (sc.blockIndex < startBlk || (Number(sc.fromWeek) || 1) < effFrom)
+        );
+      }
+      if (Array.isArray(program.finisherChanges)) {
+        program.finisherChanges = program.finisherChanges.filter(fc =>
+          fc && (fc.blockIndex < startBlk || (Number(fc.fromWeek) || 1) < effFrom)
+        );
+      }
+    }
+
+    program.warnings = rebuilt.warnings;
+    return { ok: true, fromWeek: effFrom, startBlk };
+  }
+
   window.Generator = {
     mulberry32,
     snapToMonday,
@@ -1735,10 +1868,12 @@
     createProgram,
     generateBlock,
     buildDay,
+    effectiveBlockForWeek,
     effectiveSlotsForWeek,
     swapCandidates,
     applySwap,
     excludeExerciseFromProgram,
+    rebuildProgramFromWeek,
     maxSetsFor,
     normalizeParams,
     maxConsecutiveDays,

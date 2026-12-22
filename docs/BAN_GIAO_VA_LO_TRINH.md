@@ -6,6 +6,19 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — `v3.0.3` (Antigravity bàn giao → Claude)
+- **Trạng thái:** hoàn thành **2/2 việc** trong phiếu giao việc `v3.0.3`. Đã gắn tag & Release **`v3.0.3`**, cache **`tap-den-tet-v12`**.
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()` chỉ thêm mặc định, không đụng `docs/BOI_CANH.md`, không ghi số đo thật của người dùng vào repo.
+- **Chi tiết 2/2 việc:**
+  1. **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions` & `rebuildProgramFromWeek`) — Xong:** thêm `effectiveBlockForWeek(program, blockIndex, week)` và `rebuildProgramFromWeek(program, fromWeek, patch, catalog, rules, logs)` trong `app/generator.js`. Lưu bản dựng lại vào `program.blockRevisions` (kèm `equipment` của bản đó); `effectiveSlotsForWeek()` chỉ áp `slotChanges` / `finisherChanges` có `fromWeek >= revFromWeek && fromWeek <= week`. `buildDay()` đọc khối & dụng cụ theo `effectiveBlockForWeek()` và lọc `program.finisherExclusions` theo `fromWeek <= week` (không sửa thẳng `blocks` gốc). Sửa lỗi ranh giới tuần `startBlk = Math.floor((effFrom - 1) / 8)` (tuần 8 thuộc khối 0). Lịch chưa bắt đầu (`effFrom <= 1`) vẫn thay thẳng. `openEditEqSheet()` cập nhật nhãn sang `"Áp dụng từ tuần hiện tại"` (hoặc `"Áp dụng ngay"` khi chưa bắt đầu) và `save-edit-eq` gọi `GEN.rebuildProgramFromWeek(...)`.
+  2. **Khóa đổi/loại bài ở ngày đã qua & chuẩn hóa `fromWeek` — Xong:** thêm helper `currentWeekOf(prog)` trong `app/app.js`. Trong `renderExercise()`, ẩn hoàn toàn hai nút `"↻ Đổi bài"` và `"Không tập bài này nữa"` khi `date < todayISO()`. `"↻ Đổi bài"`, `openSwapSheet()` và `case 'apply-swap'` luôn ép `effWeek = Math.max(currentWeekOf(prog), ...)` (trừ màn xem trước); `case 'exclude-ex'` luôn tính `fromWeek = currentWeekOf(prog)` kể cả khi đang xem tuần sau.
+- **Kiểm thử đã chạy:**
+  - `python tools/build_data.py` → `app/data.js (248 KB) · catalog 50 bài (ready: 50, ready_f: 0)` (không đổi).
+  - `node -c` toàn bộ 8 file JS (`data.js`, `ui.js`, `pose_player.js`, `programs.js`, `generator.js`, `ics.js`, `app.js`, `sw.js`): **đạt 0 lỗi**.
+  - `node tools/test_generator.js`: **784 lịch tập + kiểm thử mới `v3.0.3`** (loại `Floor press 1 tay` ở tuần 2 rồi bỏ ghế ở tuần 3 giữ nguyên 100% tuần 1, tuần 2 giữ bài ghế nhưng bỏ `Floor press 1 tay`, tuần 3–26 hết bài ghế và `Floor press 1 tay`; ranh giới tuần 8 giữ ghế ở tuần 7 và bỏ ghế từ tuần 8) → **`KẾT QUẢ: 0 lỗi!`**.
+  - QA mobile `390×844` (cổng sạch `8773`): **4/4 kịch bản đạt**, cache `tap-den-tet-v12`, **0 console error**, **0 HTTP ≥ 400** (`2026-12-14` & `2026-12-15` ẩn nút đổi/loại bài; loại `Floor press 1 tay` ở tuần 6 `2027-01-18` báo `"từ tuần 2: thay 8 ô"`, xóa sạch tuần 2–6 nhưng giữ ở `14/12`; bỏ `Ghế / sofa chắc` từ tuần 2 giữ nguyên 100% bài tuần 1 ở `14/12` và `15/12`, tuần 2 không còn bài ghế và `Floor press 1 tay` không quay lại).
+- **Việc tiếp theo:** chờ **Claude review `v3.0.3`**; kiểm tra lại máy tạo ảnh (`image-generator`) để tiếp tục **Lô 1 Đợt 2 (`v3.1.0`)** khi hết lỗi `HTTP 503`.
+
 ### 2026-12-22 — Phiếu giao việc `v3.0.3` (Claude review `v3.0.2` → Antigravity sửa)
 - **Kết quả review `v3.0.2`: đạt 3/3 việc trong phiếu. Còn 1 chỗ chưa đạt ở mục "Đạt khi" (đổi dụng cụ) và 1 lỗi nhỏ cùng loại.**
   - **Đạt:**

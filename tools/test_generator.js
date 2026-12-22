@@ -546,7 +546,68 @@ for (let bi = 0; bi < pRebuilt.blocks.length; bi++) {
   }
 }
 
-console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài, v3.0.1 & v3.0.2.`);
+// === v3.0.3 Tests: rebuildProgramFromWeek giữ nguyên tuần đã qua & ranh giới tuần 8 ===
+function weekExercisesSnapshot(prog, week) {
+  const start = addDays(prog.params.startDate, (week - 1) * 7);
+  const out = {};
+  for (let k = 0; k < 7; k++) {
+    const dt = addDays(start, k);
+    const day = G.buildDay(prog, dt, CATALOG, RULES, WEIGHTS);
+    if (!day || day.session === 'Nghỉ') continue;
+    out[dt] = day.blocks.filter(b => b.type === 'exercise').map(b => b.one_dumbbell.name);
+  }
+  return out;
+}
+function needsBench(name) {
+  const e = CATALOG[name];
+  return !!(e && Array.isArray(e.requires) && e.requires.includes('bench'));
+}
+const pRev = G.createProgram({
+  startDate: '2026-12-14', weeks: 26, gender: 'male', weightKg: 70, heightCm: 170,
+  level: 'beginner', goal: 'muscle', daysPerWeek: 4, trainingDays: [1, 2, 4, 5],
+  minutes: 45, equipment: ['bodyweight', 'dumbbell', 'bench', 'mat'], maxDumbbellKg: 14.5, seed: 303,
+}, CATALOG, RULES);
+const snapW1 = weekExercisesSnapshot(pRev, 1);
+const snapW2 = weekExercisesSnapshot(pRev, 2);
+const hadBenchW1 = Object.values(snapW1).some(list => list.some(needsBench));
+const hadBenchW2 = Object.values(snapW2).some(list => list.some(needsBench));
+if (!hadBenchW1 || !hadBenchW2) {
+  fail('v303-setup', 'Kịch bản thử v3.0.3 cần có bài dùng bench ở tuần 1 và tuần 2');
+}
+// Loại Floor press 1 tay từ tuần 2, sau đó bỏ ghế từ tuần 3
+G.excludeExerciseFromProgram(pRev, 'Floor press 1 tay', 2, CATALOG, RULES);
+G.rebuildProgramFromWeek(pRev, 3, { equipment: ['bodyweight', 'dumbbell', 'mat'] }, CATALOG, RULES, {});
+const afterW1 = weekExercisesSnapshot(pRev, 1);
+const afterW2 = weekExercisesSnapshot(pRev, 2);
+if (JSON.stringify(afterW1) !== JSON.stringify(snapW1)) {
+  fail('v303-keep-w1', `Tuần 1 bị đổi sau khi loại bài ở tuần 2 & bỏ ghế ở tuần 3: ${JSON.stringify(afterW1)} != ${JSON.stringify(snapW1)}`);
+}
+if (!Object.values(afterW2).some(list => list.some(needsBench))) {
+  fail('v303-keep-w2-bench', 'Tuần 2 bị mất bài cần ghế sau khi bỏ ghế ở tuần 3');
+}
+if (Object.values(afterW2).some(list => list.includes('Floor press 1 tay'))) {
+  fail('v303-excl-w2', 'Tuần 2 vẫn còn Floor press 1 tay sau khi loại ở tuần 2');
+}
+for (let w = 3; w <= 26; w++) {
+  const sw = weekExercisesSnapshot(pRev, w);
+  for (const [dt, list] of Object.entries(sw)) {
+    if (list.some(needsBench)) fail('v303-future-bench', `Ngày ${dt} (tuần ${w}) vẫn còn bài cần ghế sau khi bỏ ghế ở tuần 3`);
+    if (list.includes('Floor press 1 tay')) fail('v303-future-excl', `Ngày ${dt} (tuần ${w}) Floor press 1 tay quay lại sau rebuild`);
+  }
+}
+// Ranh giới tuần 8 (phải thuộc khối 0, không nhảy sang khối 1)
+const pW8 = G.createProgram({
+  startDate: '2026-12-14', weeks: 26, gender: 'male', weightKg: 70, heightCm: 170,
+  level: 'beginner', goal: 'muscle', daysPerWeek: 4, trainingDays: [1, 2, 4, 5],
+  minutes: 45, equipment: ['bodyweight', 'dumbbell', 'bench', 'mat'], maxDumbbellKg: 14.5, seed: 303,
+}, CATALOG, RULES);
+G.rebuildProgramFromWeek(pW8, 8, { equipment: ['bodyweight', 'dumbbell', 'mat'] }, CATALOG, RULES, {});
+const w7HasBench = Object.values(weekExercisesSnapshot(pW8, 7)).some(list => list.some(needsBench));
+const w8HasBench = Object.values(weekExercisesSnapshot(pW8, 8)).some(list => list.some(needsBench));
+if (!w7HasBench) fail('v303-w8-keep-w7', 'Tuần 7 mất bài cần ghế khi đổi dụng cụ từ tuần 8');
+if (w8HasBench) fail('v303-w8-drop-bench', 'Tuần 8 vẫn còn bài cần ghế khi đổi dụng cụ từ tuần 8 (lỗi startBlk)');
+
+console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài, v3.0.1, v3.0.2 & v3.0.3.`);
 if (failures > 0) {
   console.error(`CÓ ${failures} LỖI:`);
   sampleErrors.forEach(e => console.error(' - ' + e));
