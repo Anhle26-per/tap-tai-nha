@@ -8,8 +8,8 @@
 
 ### 2026-12-22 — Phiếu giao việc `v3.x`: bộ tạo lịch tùy biến + bài mới nam/nữ (Claude → Antigravity)
 - **Thứ tự:** làm **sau khi đã push `v2.4.2`** (phiếu ngay bên dưới). Mỗi đợt là một bản phát hành riêng. Xong mỗi đợt thì ghi bàn giao, rồi chờ Claude review mới sang đợt sau.
-- **Người dùng đã chốt:** đợt này chỉ tập tại nhà, Gym làm sau; mỗi bài có ảnh và video **riêng bản nữ**; lịch Tết giữ nguyên đến 06/02/2027, lịch mới mặc định bắt đầu thứ 2 08/02/2027; 4 mục tiêu: Giảm mỡ, có cơ bụng · Tăng cơ, lên dáng · Khỏe và giữ dáng · Mông đùi săn chắc; thời lượng 1 / 3 / 6 / 12 tháng.
-- **Tài liệu phải đọc trước:** `docs/THIET_KE_BO_TAO_LICH.md` (luật tạo lịch, dữ liệu, code, giao diện, kiểm thử) và `docs/BAI_TAP_MOI_VA_FLOW.md` (30 bài mới, lệnh Flow cho ảnh và video, bản nữ).
+- **Người dùng đã chốt:** đợt này chỉ tập tại nhà, Gym làm sau; mỗi bài có ảnh và video **riêng bản nữ**; **đổi manơcanh xám sang người thật do AI tạo trong Google Flow** (một nhân vật nam, một nhân vật nữ cố định cho cả app, không tô đỏ cơ); lịch Tết giữ nguyên đến 06/02/2027, lịch mới mặc định bắt đầu thứ 2 08/02/2027; 4 mục tiêu: Giảm mỡ, có cơ bụng · Tăng cơ, lên dáng · Khỏe và giữ dáng · Mông đùi săn chắc; thời lượng 1 / 3 / 6 / 12 tháng.
+- **Tài liệu phải đọc trước:** `docs/THIET_KE_BO_TAO_LICH.md` (luật tạo lịch, dữ liệu, code, giao diện, kiểm thử) và `docs/BAI_TAP_MOI_VA_FLOW.md` (43 bài mới, nhân vật AI người thật, lệnh Flow cho ảnh và video, bản nam và nữ).
 - **Không đổi:** key `tlt_state_v1`, `v: 1`; `normalizeState()` chỉ được **thêm** mặc định; lịch Tết, log, ảnh tiến độ, sao lưu cũ vẫn chạy y như trước. Không ghi số đo thật của người dùng vào repo (repo public): ví dụ trong tài liệu và test dùng số giả.
 
 #### Đợt 1 — `v3.0.0`: bộ tạo lịch (chỉ code, dùng 50 bài đang có)
@@ -30,15 +30,16 @@
   - Xóa một lịch tự tạo: log các ngày đã tập vẫn còn.
 - **Phát hành:** thêm `generator.js` vào `SHELL`; nâng `CACHE` / `CACHE_NAME` lên bản kế tiếp; `node -c` mọi file JS; QA 390×844 (0 console error, 0 HTTP ≥ 400); annotated tag `v3.0.0`.
 
-#### Đợt 2 — `v3.1.x`: 30 bài mới (bản nam + bản nữ)
-- Làm theo `docs/BAI_TAP_MOI_VA_FLOW.md` mục 1–6. Nên chia **3 lô, mỗi lô 10 bài** theo thứ tự trong bảng (`v3.1.0`, `v3.1.1`, `v3.1.2`). Mỗi lô đủ ảnh + video cả nam lẫn nữ mới được phát hành.
+#### Đợt 2 — `v3.1.x`: ảnh mẫu nhân vật + 43 bài mới (bản nam + bản nữ, người thật)
+- Làm theo `docs/BAI_TAP_MOI_VA_FLOW.md` mục 1–6. **Bước đầu tiên** là tạo ảnh mẫu hai nhân vật (mục 1.1) và gửi người dùng duyệt trước khi làm hàng loạt.
+- Chia **4 lô, mỗi lô khoảng 11 bài** theo thứ tự trong bảng (`v3.1.0` … `v3.1.3`). Mỗi lô đủ ảnh + video cả nam lẫn nữ mới được phát hành.
 - Sửa nhỏ trong tool theo mục 5 (cờ `--gender f`, thêm tên cơ, `ready_f`).
-- **Đạt khi:** mỗi bài mới có đủ 4 file (2 ảnh `.webp`, 2 video `.mp4`), mỗi video dưới 600 KB; ảnh nam và nữ cùng bài cùng góc nhìn và bố cục; `test_generator.js` vẫn 0 lỗi; lịch "chỉ tay không" và lịch "có xà đơn" giờ dùng tới bài mới; người dùng Nữ thấy bản nữ của bài mới.
+- **Đạt khi:** mỗi bài mới có đủ 4 file (2 ảnh `.webp`, 2 video `.mp4`), mỗi video dưới 600 KB; ảnh nam và nữ cùng bài cùng góc nhìn và bố cục; khuôn mặt, trang phục giống ảnh mẫu ở mọi bài; không có tay, mặt biến dạng; `test_generator.js` vẫn 0 lỗi; lịch "chỉ tay không" và lịch "có xà đơn" giờ dùng tới bài mới; người dùng Nữ thấy bản nữ của bài mới.
 - Ghi vào bàn giao danh sách bài đã xong, bài phải tạo lại nhiều lần, và tổng dung lượng thêm vào.
 
-#### Đợt 3 — `v3.2.x`: bản nữ cho 50 bài cũ
+#### Đợt 3 — `v3.2.x`: làm lại 50 bài cũ bằng người thật (nam + nữ)
 - Làm theo `docs/BAI_TAP_MOI_VA_FLOW.md` mục 7, đúng thứ tự ưu tiên ở đó; mỗi lô khoảng 12 bài.
-- **Đạt khi:** người dùng Nữ thấy bản nữ ở mọi bài đã làm, bài chưa làm vẫn hiện bản nam, không có ảnh hay video lỗi 404.
+- **Đạt khi:** bài đã làm hiện người thật đúng giới tính đang chọn, bài chưa làm vẫn hiện manơcanh cũ, không có ảnh hay video lỗi 404; hết 50 bài thì cập nhật `README.md`, `CLAUDE.md`.
 
 #### Để sau
 - Gym (Nam/Nữ) dùng chung bộ tạo lịch: chỉ thêm mã dụng cụ, bài vào `catalog.json`, luật chia buổi vào `program_rules.json`. Claude sẽ viết phiếu riêng sau khi xong đợt 3.
