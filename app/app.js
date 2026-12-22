@@ -12,6 +12,7 @@
   const WEIGHTS = DATA.weights;
   const MEDIA = DATA.media || {};
   const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', renderPoseViewer: () => '', launchTetConfetti: () => {} };
+  const POSE = window.APP_POSE || { mountAll: () => {}, sync: () => {}, setMode: () => {}, togglePlay: () => {}, cycleSpeed: () => {}, setScrub: () => {} };
   const ICS = window.APP_ICS || { downloadWorkoutICS: () => false };
   const PROGRAMS = window.APP_PROGRAMS || [];
   const ER = window.EquipmentResolver || {
@@ -23,7 +24,7 @@
   const PLAN_END = PLAN.meta.end;
   const TET = '2027-02-06';
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v5';
+  const CACHE_NAME = 'tap-den-tet-v6';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -494,6 +495,7 @@
     const lb = $('#lightbox');
     lb.classList.remove('open');
     lb.setAttribute('aria-hidden', 'true');
+    POSE.sync();
   }
 
   const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
@@ -539,6 +541,7 @@
     const lb = $('#lightbox');
     lb.classList.add('open');
     lb.setAttribute('aria-hidden', 'false');
+    POSE.mountAll(lb);
   }
 
   // ===================== IndexedDB ảnh tiến độ =====================
@@ -855,6 +858,7 @@
       void view.offsetWidth;
       view.classList.add('view-enter');
     }
+    POSE.sync();
   }
   // Vẽ lại mà giữ nguyên vị trí cuộn
   function rerender() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
@@ -1851,7 +1855,7 @@
   let touchStart = null;
   view.addEventListener('touchstart', ev => {
     if (tab !== 'today' || ev.touches.length !== 1) return;
-    if (ev.target.closest('input, textarea, select, button, .chips, .ba-wrap, .chart')) return;
+    if (ev.target.closest('input, textarea, select, button, .chips, .ba-wrap, .chart, .pose-viewer')) return;
     touchStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
   }, { passive: true });
   view.addEventListener('touchend', ev => {
@@ -1893,16 +1897,18 @@
         const pv = el.closest('.pose-viewer');
         if (!pv) break;
         const next = pv.dataset.poseMode === 'anim' ? 'static' : 'anim';
-        pv.dataset.poseMode = next;
-        el.textContent = next === 'anim' ? '⏸ 2 tư thế' : '▶ Động';
+        POSE.setMode(pv, next);
+        el.textContent = next === 'anim' ? '2 tư thế' : '▶ Động';
+        break;
+      }
+      case 'pose-play': {
+        const pv = el.closest('.pose-viewer');
+        if (pv) POSE.togglePlay(pv);
         break;
       }
       case 'pose-speed': {
         const pv = el.closest('.pose-viewer');
-        if (!pv) break;
-        const next = pv.dataset.poseSpeed === '0.5' ? '1' : '0.5';
-        pv.dataset.poseSpeed = next;
-        el.textContent = next === '0.5' ? '0.5× chậm' : '1×';
+        if (pv) POSE.cycleSpeed(pv);
         break;
       }
       case 'open-ex': openExerciseModal(el.dataset.name); break;
@@ -1939,6 +1945,8 @@
         c.classList.toggle('open', open);
         el.setAttribute('aria-expanded', open ? 'true' : 'false');
         el.textContent = open ? 'Ẩn hướng dẫn ▴' : 'Hướng dẫn ▾';
+        if (open) POSE.mountAll(c);
+        else POSE.sync();
         break;
       }
       case 'toggle-collapse': {
@@ -2312,6 +2320,9 @@
       S.profile = S.profile || { programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' };
       S.profile.reminderTime = el.value || '18:00';
       save();
+    } else if (el.classList && el.classList.contains('pose-scrub')) {
+      const pv = el.closest('.pose-viewer');
+      if (pv) POSE.setScrub(pv, (+el.value) / 100);
     } else if (el.dataset.action === 'ba-slide') {
       const st = document.getElementById('ba-stage');
       if (st) st.style.setProperty('--pos', el.value + '%');

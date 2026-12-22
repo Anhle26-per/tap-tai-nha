@@ -1,9 +1,9 @@
 // Service worker: cho app chạy khi không có mạng.
 // Chiến lược "mạng trước": có mạng thì luôn lấy bản mới nhất (nên đẩy code lên GitHub
 // là điện thoại tự cập nhật), mất mạng thì dùng bản đã lưu.
-const CACHE = 'tap-den-tet-v5';
+const CACHE = 'tap-den-tet-v6';
 const SHELL = [
-  './', 'index.html', 'style.css', 'app.js', 'ui.js', 'programs.js', 'ics.js', 'data.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'ui.js', 'pose_player.js', 'programs.js', 'ics.js', 'data.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(req)
       .then(res => {
-        if (res.ok) {
+        if (res.ok && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy));
         }

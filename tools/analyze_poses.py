@@ -1,0 +1,246 @@
+"""Phân tích 50 ảnh hướng dẫn 3D (800×450, 2 tư thế trái/phải) và ghi metadata `pose`
+vào data/media.json để trình phát Canvas 60fps căn trục từng pixel, khóa sàn và
+loại bỏ mũi tên đỏ ở rãnh giữa.
+
+Chạy lại khi thêm hoặc thay ảnh trong app/img/exercises/:
+    python tools/analyze_poses.py && python tools/build_data.py
+"""
+import json
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+MEDIA_PATH = ROOT / "data" / "media.json"
+APP_DIR = ROOT / "app"
+
+HOLD_SLUGS = {"plank", "plank-nghieng", "hollow-hold"}
+LOWER_KEYWORDS = (
+    "hít đất", "squat", "rdl", "lunge", "chống đẩy", "nhón bắp chân", "bước",
+)
+
+
+def classify_exercise(name, slug, dy):
+    if slug in HOLD_SLUGS:
+        return "hold", ["Tư thế chuẩn · Siết lõi", "Góc chéo · Thở đều"]
+    low = name.lower()
+    if dy > 0.035 or any(k in low for k in LOWER_KEYWORDS):
+        return "rep", ["Bắt đầu · Hít vào", "Hạ sâu · Kiểm soát"]
+    return "rep", ["Chuẩn bị · Hít vào", "Đỉnh siết · Thở ra"]
+
+
+def hex_color(rgb):
+    r, g, b = (int(np.clip(round(float(c)), 0, 255)) for c in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def analyze_image(path):
+    im = Image.open(path).convert("RGB")
+    arr = np.asarray(im, dtype=np.int16)
+    h, w, _ = arr.shape
+
+    # Ước lượng màu nền bằng nội suy hai chiều từ cả 4 viền (khử được vignette tỏa tròn như leo-nui.webp)
+    top_row = np.median(arr[:10, :, :], axis=0)      # (w, 3)
+    bot_row = np.median(arr[-10:, :, :], axis=0)     # (w, 3)
+    left_col = np.median(arr[:, :10, :], axis=1)     # (h, 3)
+    right_col = np.median(arr[:, -10:, :], axis=1)   # (h, 3)
+    vy = np.linspace(0.0, 1.0, h)[:, None, None]
+    vx = np.linspace(0.0, 1.0, w)[None, :, None]
+    bg_tb = top_row[None, :, :] * (1.0 - vy) + bot_row[None, :, :] * vy
+    bg_lr = left_col[:, None, :] * (1.0 - vx) + right_col[:, None, :] * vx
+    # Kết hợp 2 phương và lấy màu nền gần pixel thật hơn tại dải mép
+    bg_est = 0.65 * bg_tb + 0.35 * bg_lr
+    dist = np.abs(arr - bg_est).sum(axis=2)
+    fg = dist > 38
+
+    # Loại nhiễu lẻ: yêu cầu pixel có ít nhất 2 lân cận foreground hoặc độ lệch rất mạnh
+    if fg.sum() > 0:
+        pad_fg = np.pad(fg.astype(np.uint8), 1, mode="constant")
+        nbr = (
+            pad_fg[:-2, 1:-1] + pad_fg[2:, 1:-1] +
+            pad_fg[1:-1, :-2] + pad_fg[1:-1, 2:]
+        )
+        fg = (fg & (nbr >= 2)) | (dist > 70)
+
+    # Mặt nạ mũi tên đỏ hướng dẫn
+    is_red = (arr[:, :, 0] - arr[:, :, 1] > 60) & (arr[:, :, 0] - arr[:, :, 2] > 60)
+    fg_nored = fg & ~is_red
+
+    # Tìm rãnh chia giữa tư thế A (trái) và tư thế B (phải)
+    col = fg_nored.sum(axis=0)
+    best_x = 400
+    best_score = 1e12
+    for x in range(280, 520):
+        score = col[x] * 10 + abs(x - 400) * 0.05
+        if score < best_score:
+            best_score = score
+            best_x = x
+
+    # Nếu rãnh ở vị trí tốt chưa trống hoàn toàn, ưu tiên cột gần 400 nhất có mật độ <= 3
+    if col[best_x] > 3:
+        zero_cols = [x for x in range(280, 520) if col[x] <= 3]
+        if zero_cols:
+            best_x = min(zero_cols, key=lambda x: abs(x - 400))
+
+    # Loại bỏ các pixel đỏ trong dải đệm quanh rãnh giữa để tránh lọt mũi tên đỏ vào bbox
+    fg_clean = fg.copy()
+    gap_l = max(0, best_x - 65)
+    gap_r = min(w, best_x + 65)
+    fg_clean[:, gap_l:gap_r] &= ~is_red[:, gap_l:gap_r]
+
+    # Với các cột rất sát rãnh chia, tìm mép trong không dính mũi tên đỏ rời rạc
+    def side_stats(mask, xoff, is_left):
+        ys, xs = np.where(mask)
+        if len(xs) < 120:
+            return None
+        x1 = int(xs.min()) + xoff
+        x2 = int(xs.max()) + xoff
+        y1 = int(ys.min())
+        y2 = int(ys.max())
+
+        # Co nhẹ cạnh trong nếu chỉ dính vệt đỏ mũi tên sát split
+        if is_left:
+            # Bắt đầu từ x2 lùi về trái cho đến khi cột có pixel không-đỏ
+            while x2 > x1 + 40 and fg_nored[y1:y2 + 1, x2].sum() == 0:
+                x2 -= 1
+            x1 = max(0, x1 - 4)
+            x2 = min(best_x, x2 + 2)
+        else:
+            while x1 < x2 - 40 and fg_nored[y1:y2 + 1, x1].sum() == 0:
+                x1 += 1
+            x1 = max(best_x, x1 - 2)
+            x2 = min(w, x2 + 4)
+
+        y1 = max(0, y1 - 4)
+        y2 = min(h, y2 + 4)
+
+        # Điểm neo sàn: trung vị X của dải 18% đáy nhân vật (bàn chân / thảm / ghế)
+        fig_h = max(1, y2 - y1)
+        bot_thresh = y2 - max(12, int(fig_h * 0.18))
+        bot_mask = ys >= bot_thresh
+        ax = float(np.median(xs[bot_mask]) + xoff) if bot_mask.sum() > 20 else float(np.median(xs) + xoff)
+        cx = float(xs.mean() + xoff)
+        cy = float(ys.mean())
+        return {
+            "box": [int(x1), int(y1), int(x2), int(y2), round(ax, 1), int(y2)],
+            "cx": cx,
+            "cy": cy,
+            "w": max(1, x2 - x1),
+            "h": fig_h,
+        }
+
+    sa = side_stats(fg_clean[:, :best_x], 0, True)
+    sb = side_stats(fg_clean[:, best_x:], best_x, False)
+    if not sa or not sb:
+        raise ValueError(f"Không tách được 2 tư thế cho {path.name}")
+
+    # Màu nền studio lấy trung vị dải trên cùng quanh rãnh chia
+    bg_l = max(0, best_x - 160)
+    bg_r = min(w, best_x + 160)
+    bg_rgb = np.median(arr[:14, bg_l:bg_r, :].reshape(-1, 3), axis=0)
+
+    avg_w = (sa["w"] + sb["w"]) / 2.0
+    avg_h = (sa["h"] + sb["h"]) / 2.0
+    dx = round((sb["cx"] - sa["cx"]) / max(1.0, avg_w), 3)
+    dy = round((sb["cy"] - sa["cy"]) / max(1.0, avg_h), 3)
+    # Giới hạn dx nhỏ vì 2 hình luôn nằm cạnh nhau ngang trên canvas nguồn
+    # Độ lệch tương đối theo anchor giúp phản ánh chuyển động cơ thể thật
+    rel_dx = round(((sb["cx"] - sb["box"][4]) - (sa["cx"] - sa["box"][4])) / max(1.0, avg_w), 3)
+
+    # Tạo mặt nạ loại trừ viền khử răng cưa 2px quanh pixel đỏ để không nhầm viền mũi tên thành thân người
+    pad_r = np.pad(is_red, 2, mode="constant")
+    near_red = np.zeros_like(is_red)
+    for dy_i in range(5):
+        for dx_i in range(5):
+            near_red |= pad_r[dy_i:dy_i + h, dx_i:dx_i + w]
+    fg_body_only = fg_nored & ~near_red
+
+    # Tìm cụm mũi tên đỏ rời rạc trên toàn khung (không chạm vào cơ đỏ của nhân vật) để xoá sạch khi vẽ Canvas / xuất keyframe
+    erase = []
+    scan_l, scan_r = 0, w
+    red_band = is_red[:, scan_l:scan_r]
+    visited = np.zeros_like(red_band, dtype=bool)
+    ry_all, rx_all = np.where(red_band)
+    for sy, sx in zip(ry_all, rx_all):
+        if visited[sy, sx]:
+            continue
+        stack = [(int(sy), int(sx))]
+        visited[sy, sx] = True
+        pts = []
+        while stack:
+            cy, cx = stack.pop()
+            pts.append((cy, cx))
+            for ny in (cy - 1, cy, cy + 1):
+                if ny < 0 or ny >= h:
+                    continue
+                for nx in (cx - 1, cx, cx + 1):
+                    if 0 <= nx < (scan_r - scan_l) and not visited[ny, nx] and red_band[ny, nx]:
+                        visited[ny, nx] = True
+                        stack.append((ny, nx))
+        if len(pts) < 15 or len(pts) > 900:
+            continue
+        pys = [p[0] for p in pts]
+        pxs = [p[1] + scan_l for p in pts]
+        ex1, ex2 = min(pxs), max(pxs)
+        ey1, ey2 = min(pys), max(pys)
+        # Chỉ xem là mũi tên rời nếu vùng viền mở rộng 4px quanh nó không chạm thân nhân vật
+        pad_l, pad_r_i = max(0, ex1 - 4), min(w, ex2 + 5)
+        pad_t, pad_b = max(0, ey1 - 4), min(h, ey2 + 5)
+        nored_touch = int(fg_body_only[pad_t:pad_b, pad_l:pad_r_i].sum())
+        if nored_touch <= 12:
+            # Mở rộng hộp erase theo các điểm đỏ nhạt (đuôi mũi tên mờ / khử răng cưa) lân cận
+            is_pale_red = (arr[:, :, 0] - arr[:, :, 1] > 28) & (arr[:, :, 0] - arr[:, :, 2] > 28)
+            fx1, fx2 = max(0, ex1 - 12), min(w, ex2 + 13)
+            fy1, fy2 = max(0, ey1 - 12), min(h, ey2 + 13)
+            sub_pr = is_pale_red[fy1:fy2, fx1:fx2] & ~fg_body_only[fy1:fy2, fx1:fx2]
+            pr_ys, pr_xs = np.where(sub_pr)
+            if len(pr_xs):
+                ex1 = min(ex1, int(pr_xs.min()) + fx1)
+                ex2 = max(ex2, int(pr_xs.max()) + fx1)
+                ey1 = min(ey1, int(pr_ys.min()) + fy1)
+                ey2 = max(ey2, int(pr_ys.max()) + fy1)
+            erase.append([max(0, ex1 - 6), max(0, ey1 - 6), min(w, ex2 + 7), min(h, ey2 + 7)])
+
+    out = {
+        "split": int(best_x),
+        "a": sa["box"],
+        "b": sb["box"],
+        "bg": hex_color(bg_rgb),
+        "dx": rel_dx,
+        "dy": dy,
+    }
+    if erase:
+        out["erase"] = erase
+    return out
+
+
+def main():
+    media = json.loads(MEDIA_PATH.read_text(encoding="utf-8"))
+    ok = 0
+    errors = []
+    for name, entry in media.items():
+        img_path = APP_DIR / entry["img"]
+        try:
+            pose = analyze_image(img_path)
+            kind, phases = classify_exercise(name, entry.get("slug", ""), pose["dy"])
+            pose["kind"] = kind
+            pose["phases"] = phases
+            entry["pose"] = pose
+            ok += 1
+        except Exception as exc:
+            errors.append((name, str(exc)))
+
+    MEDIA_PATH.write_text(
+        json.dumps(media, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Đã phân tích {ok}/{len(media)} ảnh, lỗi: {len(errors)}")
+    for err in errors:
+        print("LỖI:", err)
+    for sample in ("Hít đất", "Goblet squat", "Leo núi", "Plank", "Plank chạm vai", "Floor press 1 tay"):
+        if sample in media:
+            print(f"  {sample}: {media[sample]['pose']}")
+
+
+if __name__ == "__main__":
+    main()

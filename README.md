@@ -4,7 +4,7 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 
 ## App có gì
 - **Hôm nay**: buổi tập của ngày, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
-- **Hướng dẫn 3D chuyển động trực quan (50 động tác)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng`. Mỗi hình hiển thị 2 tư thế (Bắt đầu → Kết thúc) kèm tô sáng nhóm cơ mục tiêu; hỗ trợ chế độ **▶ Động** (tự động chuyển đổi giữa tư thế Bắt đầu ↔ Kết thúc theo nhịp, chỉnh được tốc độ `1×` / `0.5× chậm`), chuyển nhanh qua **⏸ 2 tư thế**, và tôn trọng cài đặt giảm chuyển động của máy.
+- **50/50 Video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng` với video MP4 **`720p`, `4 giây`** (chỉ **`17.86 MB`** cho cả 50 bài). Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
 - **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
 - **Thư viện Động tác (tab mới)**: tra cứu nhanh toàn bộ 50 động tác 3D, hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
 - **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
@@ -15,13 +15,17 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android, chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON kèm **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v5`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android, chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON kèm **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v6`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.3.0`**: tối ưu chuyển động 3D và hoàn thiện trải nghiệm web app:
+- **Bản mới nhất — `v2.4.0`**: trọn bộ **50/50 video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)** & nâng cấp mượt toàn giao diện:
+  - **50/50 video MP4 `720p`, `4 giây`**: xuất từ cặp keyframe Start/End `1280×720` đã khóa trục sàn và xóa sạch mũi tên đỏ ở rãnh giữa (`tools/analyze_poses.py`, `tools/export_flow_keyframes.py`). Tổng dung lượng cả 50 video chỉ **`17.86 MB`** (~365 KB/bài).
+  - **Trình phát hợp nhất Video 3D + Canvas 60fps (`app/pose_player.js`)**: phát/tạm dừng (`⏸/▶`), chỉnh tốc độ **`0.5× / 1× / 1.5×`**, kéo thanh tua **`0–100%`** (không bị vuốt nhầm đổi ngày trên màn Hôm nay), đổi chế độ **`2 tư thế`**, tự tạm dừng khi khuất màn hình hoặc đóng Lightbox, và fallback Canvas 60fps mượt khi không có video.
+  - **Micro-interactions & Service Worker**: tabbar active pill, backdrop blur + spring easing cho Lightbox/Sheet, card stagger fade-in, gradient thanh tiến độ, chống lỗi Cache API với HTTP `206 Partial Content` từ `<video>`, nâng cache offline lên **`tap-den-tet-v6`**.
+- **`v2.3.0`**: tối ưu chuyển động 3D và hoàn thiện trải nghiệm web app:
   - **Chuyển động 3D mô phỏng (`renderPoseViewer`)**: phát lặp mượt 2 tư thế *Bắt đầu ↔ Kết thúc* cho toàn bộ 50 động tác 3D trong `Hướng dẫn ▾` và Lightbox (mặc định động ở Lightbox), có nút đổi chế độ `▶ Động / ⏸ 2 tư thế`, tốc độ `1× / 0.5× chậm`, tôn trọng `prefers-reduced-motion`, sẵn sàng hỗ trợ `video` sau này.
   - **Giao diện Sáng / Tối / Theo máy**: lưu cục bộ và áp dụng tức thì trước khi trang render lần đầu (không chớp trắng).
   - **Đánh dấu Trái / Phải (`T / P`)**: cho mọi bài tập từng bên (`per_side`), tick đủ 2 bên tự hoàn thành hiệp và bật đồng hồ nghỉ.
@@ -39,15 +43,19 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | Đường dẫn | Là gì |
 |---|---|
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
-| `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, trình phát chuyển động 3D (`renderPoseViewer`), vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
+| `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
+| `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |
 | `app/ics.js` | Xuất file lịch nhắc giờ tập hằng ngày (`.ics`, chuẩn RFC 5545) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
 | `app/img/exercises/` | Bộ 50 ảnh hướng dẫn động tác 3D định dạng `.webp` (`800×450`, tối ưu offline). |
-| `app/data.js` | Giáo án & metadata ảnh đã gộp từ `data/*.json`. **Không sửa tay.** |
+| `app/video/exercises/` | Bộ 50 video chuyển động 3D thật (`.mp4`, `720p`, `4 giây`, tổng `17.86 MB`) tạo từ Google Flow (`Veo 3.1 - Lite`). |
+| `app/data.js` | Giáo án & metadata ảnh/video/pose đã gộp từ `data/*.json`. **Không sửa tay.** |
 | `docs/KIEN_TRUC_MO_RONG.md` | Hướng dẫn thêm chương trình Gym (Nam/Nữ) và Yoga (Nam/Nữ). |
 | `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`. Chạy lại mỗi khi sửa `data/`. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
+| `tools/analyze_poses.py` | Phân tích 50 ảnh 2 tư thế, căn trục sàn, phát hiện mũi tên đỏ rời và ghi metadata `pose` vào `data/media.json`. |
+| `tools/export_flow_keyframes.py` | Xuất cặp keyframe Start/End `1280×720` sạch (theo lô hoặc từng bài) cho Google Flow. |
 | `tools/make_icons.py` | Vẽ icon app. |
 | `.github/workflows/pages.yml` | Tự đăng `app/` lên GitHub Pages mỗi lần đẩy code lên `main`. |
 | `.github/workflows/release.yml` | Tự tạo/cập nhật GitHub Release mỗi khi đẩy tag `v*`. |

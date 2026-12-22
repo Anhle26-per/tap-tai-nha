@@ -106,37 +106,38 @@
   function renderPoseViewer(media, name, opts = {}) {
     if (!media) return '';
     const safeName = esc(name || '');
-    if (media.video) {
-      return `<div class="pose-viewer pose-video-wrap">
-        <video src="${esc(media.video)}" poster="${esc(media.img || '')}" autoplay loop muted playsinline preload="metadata" aria-label="${safeName}"></video>
-        <div class="pose-caps"><span>Video hướng dẫn lặp tự động</span></div>
-      </div>`;
-    }
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const mode = reduced ? 'static' : (opts.defaultMode || 'anim');
     const zoomable = !!opts.zoomable;
     const idAttr = opts.id ? ` id="${esc(opts.id)}"` : '';
     const imgSrc = esc(media.img || '');
+    const hasVideo = !!media.video;
     const openAttrs = zoomable ? ` data-action="open-ex" data-name="${safeName}" style="cursor:pointer"` : '';
-    const modeLabel = mode === 'anim' ? '⏸ 2 tư thế' : '▶ Động';
-    return `<div class="pose-viewer"${idAttr} data-pose-mode="${mode}" data-pose-speed="1">
+    const modeLabel = mode === 'anim' ? '2 tư thế' : '▶ Động';
+    const firstPhase = hasVideo
+      ? 'Video 3D · Veo'
+      : ((media.pose && Array.isArray(media.pose.phases) && media.pose.phases[0]) ? media.pose.phases[0] : 'Bắt đầu · Hít vào');
+    const stageMedia = hasVideo
+      ? `<video class="pose-video" src="${esc(media.video)}" poster="${imgSrc}" autoplay loop muted playsinline preload="metadata" aria-label="${safeName}"></video>`
+      : `<canvas class="pose-canvas" width="640" height="528" data-img="${imgSrc}"${media.pose ? ` data-pose='${esc(JSON.stringify(media.pose))}'` : ''} role="img" aria-label="${safeName}"></canvas>`;
+    return `<div class="pose-viewer"${idAttr} data-pose-mode="${mode}" data-pose-speed="1" data-pose-kind="${hasVideo ? 'video' : 'canvas'}">
       <div class="pose-anim-stage"${openAttrs}>
-        <div class="pose-frame">
-          <img class="pose-img pose-start" src="${imgSrc}" alt="${safeName} - Bắt đầu" width="800" height="450" decoding="async">
-          <img class="pose-img pose-end" src="${imgSrc}" alt="${safeName} - Kết thúc" width="800" height="450" decoding="async">
-        </div>
-        <div class="pose-phases" aria-hidden="true">
-          <span class="pp-item pp-a"><i></i>Bắt đầu</span>
-          <span class="pp-item pp-b"><i></i>Kết thúc</span>
-        </div>
+        ${stageMedia}
+        <div class="pose-badge-live" aria-hidden="true"><i class="pose-live-dot"></i><span class="pose-badge-text">${esc(firstPhase)}</span></div>
+      </div>
+      <div class="pose-scrub-wrap">
+        <span class="ps-end">Đầu</span>
+        <input type="range" class="pose-scrub" min="0" max="100" value="0" aria-label="Tua chuyển động ${safeName}">
+        <span class="pose-pct">0%</span>
       </div>
       <div class="pose-static-stage"${openAttrs}>
         <img src="${imgSrc}" alt="${safeName}" width="800" height="450" decoding="async" loading="lazy">
         <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc${zoomable ? ' (chạm để phóng to)' : ''}</span></div>
       </div>
       <div class="pose-ctrl">
-        <button type="button" class="pose-btn" data-action="pose-mode" aria-label="Đổi chế độ xem">${modeLabel}</button>
+        <button type="button" class="pose-btn pose-play-btn" data-action="pose-play" aria-label="Phát hoặc tạm dừng">⏸</button>
         <button type="button" class="pose-btn pose-speed-btn" data-action="pose-speed" aria-label="Đổi tốc độ">1×</button>
+        <button type="button" class="pose-btn" data-action="pose-mode" aria-label="Đổi chế độ xem">${modeLabel}</button>
         ${zoomable ? `<span class="spacer"></span><button type="button" class="pose-btn ghost" data-action="open-ex" data-name="${safeName}">Phóng to</button>` : ''}
       </div>
     </div>`;
