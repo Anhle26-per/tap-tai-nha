@@ -151,6 +151,11 @@ function checkProgram(params, eqId, extraTag = '') {
         }
         if (entry.impact === 'high') dayHighImpact = true;
 
+        // 3c (v3.0.1 Việc 3): bài bụng & đơn khớp tối đa 4 hiệp
+        if (w === 3 && (entry.kind === 'core' || entry.kind === 'isolation') && v.sets > 4) {
+          fail(tag, `Bài ${entry.kind} ${v.name} vượt 4 hiệp (${v.sets})`);
+        }
+
         // 12. limitations & excluded
         if (excludedSet.has(v.name)) fail(tag, `Bài bị loại trừ vẫn xuất hiện: ${v.name}`);
         if (lims.some(l => (entry.stress || []).includes(l))) {
@@ -171,8 +176,21 @@ function checkProgram(params, eqId, extraTag = '') {
       if (w === 1) {
         if (dayHighImpact) hiImpactDays.push(dow);
         dayHeavyMuscles[dow] = new Set(Object.keys(primDirect).filter(m => primDirect[m] >= 4));
+        const exBlocks = day.blocks.filter(b => b.type === 'exercise');
+        // v3.0.1 Việc 3: mỗi buổi (trừ Cardio + Bụng) có ít nhất 1 bài bụng khi có bài bụng hợp lệ
+        if (day.title !== 'Cardio + Bụng' && !exBlocks.some(b => {
+          const e = CATALOG[b.one_dumbbell.name];
+          return e && e.muscle_groups && (e.muscle_groups.primary || []).includes('abs');
+        })) {
+          fail(tag, `Buổi ${day.title} thiếu bài bụng`);
+        }
+        // v3.0.1 Việc 3: khi thư viện còn đủ bài hợp lệ, mỗi buổi có ít nhất slotCount - 1 bài
+        const expectedSlots = (RULES.slotCountsByMinutes && RULES.slotCountsByMinutes[String(params.minutes || 45)]) || 5;
+        if (eqId !== 'bw' && lims.length === 0 && exBlocks.length < expectedSlots - 1) {
+          fail(tag, `Buổi ${day.title} chỉ có ${exBlocks.length} bài (< ${expectedSlots - 1})`);
+        }
         // 11. Estimated minutes within minutes +/- 5 (bỏ qua nếu Đợt 1 tay không thiếu bài chân nên buổi quá ít bài)
-        const skipTimeCheck = (eqId === 'bw' && day.blocks.filter(b => b.type === 'exercise').length < 3);
+        const skipTimeCheck = (eqId === 'bw' && exBlocks.length < 3);
         if (!skipTimeCheck) {
           if (day.estimatedMinutes < params.minutes - 5 || day.estimatedMinutes > params.minutes + 5) {
             fail(tag, `Thời gian buổi ${day.title} (${day.estimatedMinutes}p) ngoài [${params.minutes - 5}, ${params.minutes + 5}]p`);
@@ -240,6 +258,14 @@ function checkProgram(params, eqId, extraTag = '') {
   // 10. Total pull sets >= total push sets (khi có bài kéo/đẩy)
   if (hasPull && hasPush && pullTotal < pushTotal) {
     fail(tag, `Tổng hiệp kéo (${pullTotal}) < tổng hiệp đẩy (${pushTotal})`);
+  }
+
+  // v3.0.1 Việc 3: lịch 3 buổi Toàn thân thì 3 buổi trong tuần không giống hệt nhau
+  if (params.daysPerWeek === 3 && params.goal !== 'glutes') {
+    const sessSigs = Object.values(prog.blocks[0].picks || {}).map(arr => [...arr].sort().join('|'));
+    if (sessSigs.length === 3 && sessSigs[0] === sessSigs[1] && sessSigs[1] === sessSigs[2]) {
+      fail(tag, 'Lịch 3 buổi Toàn thân giống hệt nhau cả 3 buổi');
+    }
   }
 }
 
@@ -420,7 +446,60 @@ if (swCands.length) {
   if (swAfter.some(x => x.name === exclName)) fail('swap-excl', `Bài đã loại trừ ${exclName} vẫn hiện trong swapCandidates`);
 }
 
-console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus & đổi bài.`);
+// === v3.0.1 Tests ===
+// Việc 6: Đạm theo cân tham chiếu khi BMI >= 27.5 (Nam 95kg/170cm fat_loss -> 145g đạm, 3250ml nước)
+const nut95 = G.nutritionTargets({ weightKg: 95, heightCm: 170, goal: 'fat_loss' });
+if (nut95.proteinG !== 145 || nut95.waterMl !== 3250) {
+  fail('v301-nut95', `Kỳ vọng đạm=145g, nước=3250ml; thực tế ${nut95.proteinG}g, ${nut95.waterMl}ml`);
+}
+// Việc 7: Lịch Nữ có tạ đơn không bị cảnh báo Hít đất tựa bàn/chống gối khi không có ô Hít đất
+const pFemDb = G.createProgram({
+  startDate: '2027-02-08', weeks: 13, gender: 'female', weightKg: 60, heightCm: 160,
+  level: 'beginner', goal: 'glutes', daysPerWeek: 4, trainingDays: [1, 2, 4, 5],
+  minutes: 45, equipment: ['bodyweight', 'dumbbell', 'bench', 'mat'], maxDumbbellKg: 10, seed: 101,
+}, CATALOG, RULES);
+const hasPushupSlot = Object.values(pFemDb.blocks[0].sessions).some(arr => arr.some(s => s.name === 'Hít đất'));
+const hasPushupWarn = pFemDb.warnings.some(w => w.includes('Hít đất chống gối') || w.includes('Hít đất tựa bàn'));
+if (!hasPushupSlot && hasPushupWarn) {
+  fail('v301-warn-pushup', 'Lịch Nữ có tạ đơn không chứa Hít đất nhưng vẫn hiện cảnh báo hít đất khởi điểm');
+}
+// Việc 1: applySwap đổi Dead bug -> Plank phải đổi sang hold_sec 30-40s & giữ thời gian 45 ± 5
+const dbSessKey = Object.keys(pFemDb.blocks[0].sessions).find(k => pFemDb.blocks[0].sessions[k].some(s => s.name === 'Dead bug'));
+if (dbSessKey) {
+  const dbSlotIdx = pFemDb.blocks[0].sessions[dbSessKey].findIndex(s => s.name === 'Dead bug');
+  const swRes = G.applySwap(pFemDb, 0, dbSessKey, dbSlotIdx, 'Plank', CATALOG, RULES);
+  if (!swRes.ok || swRes.slot.reps_mode !== 'hold_sec' || swRes.slot.reps_min !== 30 || swRes.slot.reps_max !== 40) {
+    fail('v301-swap-plank', `applySwap Dead bug -> Plank sai đơn vị: ${JSON.stringify(swRes.slot)}`);
+  }
+  if (swRes.estimatedMinutes < 40 || swRes.estimatedMinutes > 50) {
+    fail('v301-swap-time', `applySwap Plank thời gian ${swRes.estimatedMinutes}p ngoài [40,50]p`);
+  }
+}
+// Việc 2: excludeExerciseFromProgram loại "Floor press 1 tay" khỏi mọi buổi và mọi khối
+const pMan6m = G.createProgram({
+  startDate: '2027-02-08', weeks: 26, gender: 'male', weightKg: 70, heightCm: 170,
+  level: 'beginner', goal: 'muscle', daysPerWeek: 4, trainingDays: [1, 2, 4, 5],
+  minutes: 45, equipment: ['bodyweight', 'dumbbell', 'bench', 'mat'], maxDumbbellKg: 14.5, seed: 202,
+}, CATALOG, RULES);
+G.excludeExerciseFromProgram(pMan6m, 'Floor press 1 tay', 0, CATALOG, RULES);
+for (let bi = 0; bi < pMan6m.blocks.length; bi++) {
+  for (const [sk, arr] of Object.entries(pMan6m.blocks[bi].sessions)) {
+    if (arr.some(s => s.name === 'Floor press 1 tay')) {
+      fail('v301-excl', `Còn "Floor press 1 tay" tại khối ${bi} buổi ${sk}`);
+    }
+  }
+}
+// Kiểm tra tạo lại từ params (như sau khi "Đổi dụng cụ") cũng không quay lại
+const pRebuilt = G.createProgram(pMan6m.params, CATALOG, RULES, {}, pMan6m.overrides);
+for (let bi = 0; bi < pRebuilt.blocks.length; bi++) {
+  for (const [sk, arr] of Object.entries(pRebuilt.blocks[bi].sessions)) {
+    if (arr.some(s => s.name === 'Floor press 1 tay')) {
+      fail('v301-excl-rebuild', `Tạo lại vẫn còn "Floor press 1 tay" tại khối ${bi} buổi ${sk}`);
+    }
+  }
+}
+
+console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài & v3.0.1.`);
 if (failures > 0) {
   console.error(`CÓ ${failures} LỖI:`);
   sampleErrors.forEach(e => console.error(' - ' + e));

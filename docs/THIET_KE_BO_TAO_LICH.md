@@ -146,8 +146,9 @@ Với mỗi ô, lọc bài trong catalog:
   - Làm tròn **xuống** nấc gần nhất trong `weights.json` và không vượt `maxDumbbellKg`. Nếu đã chạm `maxDumbbellKg` thì ghi "dùng tạ nặng nhất, làm chậm 3 giây lúc hạ".
   - Hiện là "Gợi ý thử: 10 kg. Hiệp đầu thấy nặng quá thì giảm 1 nấc". **Log thật luôn thắng gợi ý**: bài đã có log (kể cả từ lịch Tết) thì dùng mức tạ từ log như hiện nay.
 - **Đạm và nước** (gợi ý khi tạo lịch, người dùng sửa được trong Thêm):
-  - Đạm = cân × (2,0 nếu `fat_loss`; 1,8 nếu `muscle` hoặc `glutes`; 1,6 nếu `fitness`), làm tròn 5 g.
-  - Nước = cân × 35 ml, làm tròn 250 ml.
+  - Nếu **BMI ≥ 27,5**, tính đạm theo **cân tham chiếu** = `25 × (chiều cao m)²` (không tính theo cân thật); ngược lại tính theo cân thật.
+  - Đạm = cân (hoặc cân tham chiếu) × (2,0 nếu `fat_loss`; 1,8 nếu `muscle` hoặc `glutes`; 1,6 nếu `fitness`), làm tròn 5 g. (Ví dụ Nam 95 kg / 170 cm giảm mỡ → khoảng 145 g.)
+  - Nước = **cân thật** × 35 ml, làm tròn 250 ml.
 - **Mục tiêu cân** (placeholder ô mục tiêu ở Tiến độ, thay số cố định `vd: 54`):
   - `fat_loss`: cân − 0,25 kg × số tuần, không giảm quá 8 % cân hiện tại.
   - `muscle`: cân + 0,15 kg × số tuần.

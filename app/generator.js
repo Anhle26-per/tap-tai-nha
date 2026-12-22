@@ -59,11 +59,20 @@
 
   function nutritionTargets(params = {}) {
     const w = Number(params.weightKg) || 65;
+    const h = Number(params.heightCm) || 168;
+    const bmi = calcBMI(w, h);
+    const refW = bmi >= 27.5 ? 25 * Math.pow(h / 100, 2) : w;
     const goal = params.goal || 'fitness';
     const mult = goal === 'fat_loss' ? 2.0 : ((goal === 'muscle' || goal === 'glutes') ? 1.8 : 1.6);
-    const proteinG = Math.max(50, roundTo(w * mult, 5));
+    const proteinG = Math.max(50, roundTo(refW * mult, 5));
     const waterMl = Math.max(1500, roundTo(w * 35, 250));
     return { proteinG, waterMl };
+  }
+
+  function maxSetsFor(name, catalog) {
+    const e = catalog && catalog[name];
+    if (e && (e.kind === 'core' || e.kind === 'isolation')) return 4;
+    return 5;
   }
 
   function goalWeightTarget(params = {}) {
@@ -695,6 +704,15 @@
           target.sets -= 1;
           nxtTotal -= 1;
         }
+        // Nếu vẫn >= 4 (do buổi có >= 4 bài cùng nhóm cơ như bw nhiều bài bụng), bỏ bớt bài trùng ở ngày sau
+        while (nxtTotal >= 4 && matching.length > 1 && nxtSlots.length > 2) {
+          const drop = matching.pop();
+          const idxDrop = nxtSlots.indexOf(drop);
+          if (idxDrop !== -1) {
+            nxtSlots.splice(idxDrop, 1);
+            nxtTotal -= drop.sets;
+          } else break;
+        }
       }
     }
   }
@@ -754,7 +772,7 @@
         if (est >= maxAllowed - 1) continue;
         const pullSlot = slots.find(s => {
           const e = catalog[s.name];
-          if (!e || !PULL_PATTERNS.has(e.pattern) || s.sets >= 5) return false;
+          if (!e || !PULL_PATTERNS.has(e.pattern) || s.sets >= maxSetsFor(s.name, catalog)) return false;
           const prim = (e.muscle_groups && e.muscle_groups.primary) || [];
           return !prim.some(m => muscleHeavyOnAdjacent(m, d, orderedDays, scheduleByDow, sessionsByKey, catalog));
         });
@@ -786,7 +804,7 @@
       if (est >= maxAllowed - 2) continue;
       for (const s of slots) {
         const e = catalog[s.name];
-        if (!e || s.sets >= 5) continue;
+        if (!e || s.sets >= maxSetsFor(s.name, catalog)) continue;
         const prim = (e.muscle_groups && e.muscle_groups.primary) || [];
         const isBoost = prim.some(m => boostMuscles.has(m));
         if (!isBoost) continue;
@@ -860,7 +878,7 @@
           if (fa !== fb) return fb - fa;
           return a.sets - b.sets;
         }).find(s => {
-          if (s.sets >= 5) return false;
+          if (s.sets >= maxSetsFor(s.name, catalog)) return false;
           const e = catalog[s.name];
           const prim = (e && e.muscle_groups && e.muscle_groups.primary) || [];
           return !prim.some(m => muscleHeavyOnAdjacent(m, d, orderedDays, scheduleByDow, sessionsByKey, catalog));
@@ -910,7 +928,7 @@
           if (est <= maxAllowed - 1) {
             const pullSlot = slots.find(s => {
               const e = catalog[s.name];
-              return e && PULL_PATTERNS.has(e.pattern) && s.sets < 5;
+              return e && PULL_PATTERNS.has(e.pattern) && s.sets < maxSetsFor(s.name, catalog);
             });
             if (pullSlot) { pullSlot.sets++; fixed = true; break; }
           }
@@ -921,7 +939,7 @@
             const slots = sessionsByKey[key];
             const pullSlot = slots.find(s => {
               const e = catalog[s.name];
-              return e && PULL_PATTERNS.has(e.pattern) && s.sets < 5;
+              return e && PULL_PATTERNS.has(e.pattern) && s.sets < maxSetsFor(s.name, catalog);
             });
             if (pullSlot) {
               pullSlot.sets++;
@@ -953,25 +971,43 @@
     // 7. Đảm bảo không 2 ngày liên tiếp >= 4 hiệp sau khi kéo giãn thời gian
     enforceNonConsecutiveHeavy(orderedDays, scheduleByDow, sessionsByKey, catalog);
 
-    // 8. Đảm bảo tuần luôn có ít nhất 1 bài bụng (nếu bộ dụng cụ có bài bụng hợp lệ)
-    const hasCoreInWeek = Object.values(sessionsByKey).some(slots =>
-      slots.some(s => { const e = catalog[s.name]; return e && (e.muscle_groups && (e.muscle_groups.primary || []).includes('abs')); })
-    );
-    if (!hasCoreInWeek && orderedDays.length) {
-      const targetKey = scheduleByDow[orderedDays[orderedDays.length - 1]];
+    // 8. Đảm bảo MỌI buổi (trừ Cardio + Bụng) có ít nhất 1 bài bụng khi thư viện có bài bụng hợp lệ
+    for (const d of orderedDays) {
+      const targetKey = scheduleByDow[d];
+      if (targetKey === 'Cardio + Bụng') continue;
       const slots = sessionsByKey[targetKey];
+      const hasCore = slots.some(s => {
+        const e = catalog[s.name];
+        return e && e.muscle_groups && (e.muscle_groups.primary || []).includes('abs');
+      });
+      if (hasCore) continue;
       const sessionUsed = new Set(slots.map(s => s.name));
-      const corePick = pickForPatternList('core_anti_ext|core_flex|core_anti_lat|core_rot', params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, new Set(), null, rng);
+      const weekAbsUsed = new Set();
+      for (const s2 of Object.values(sessionsByKey)) {
+        for (const x of s2) {
+          const xe = catalog[x.name];
+          if (xe && xe.kind === 'core') weekAbsUsed.add(x.name);
+        }
+      }
+      const corePick = pickForPatternList('core_anti_ext|core_flex|core_anti_lat|core_rot|core_anti_rot', params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, weekAbsUsed, null, rng);
       if (corePick) {
         const p = basePrescription(corePick.name, params, catalog, rules);
         const estNow = estimateSlotListMinutes(slots, params, catalog, finishersByKey[targetKey] || 0, 1);
         if (estNow + 3 > maxAllowed && slots.length >= 3) {
-          // Thay thế ô đơn khớp cuối không phải kéo
           const repIdx = [...slots].map((s, idx) => ({ s, idx, e: catalog[s.name] }))
             .reverse().find(x => x.e && x.e.kind === 'isolation' && !PULL_PATTERNS.has(x.e.pattern));
           if (repIdx) slots.splice(repIdx.idx, 1);
         }
-        slots.push({ name: corePick.name, pattern: corePick.pattern, sets: 2, reps_min: p.reps_min, reps_max: p.reps_max, reps_mode: p.reps_mode, restSec: p.restSec, origIdx: slots.length });
+        slots.push({ name: corePick.name, pattern: corePick.pattern, slotPattern: corePick.pattern, sets: Math.min(2, p.sets), reps_min: p.reps_min, reps_max: p.reps_max, reps_mode: p.reps_mode, restSec: p.restSec, origIdx: slots.length });
+      }
+    }
+
+    // 8b. Giữ trần hiệp cho core/isolation sau mọi bước điều chỉnh
+    for (const d of orderedDays) {
+      const slots = sessionsByKey[scheduleByDow[d]];
+      for (const s of slots) {
+        const cap = maxSetsFor(s.name, catalog);
+        if (s.sets > cap) s.sets = cap;
       }
     }
 
@@ -1046,7 +1082,6 @@
     }
 
     const pushInfo = startingPushup(params, catalog);
-    if (pushInfo.warning && blockIndex === 0) warn(pushInfo.warning);
     const pullInfo = startingPullup(params, catalog);
     if (pullInfo.warning && blockIndex === 0) warn(pullInfo.warning);
 
@@ -1057,18 +1092,19 @@
     const sessionsByKey = {};
     const finishersByKey = {};
     const blockOverrides = (overrides && overrides[blockIndex]) || {};
+    const EXTRA_FILL_PATTERNS = ['core_anti_ext', 'core_flex', 'core_anti_lat', 'core_rot', 'core_anti_rot', 'rear_delt', 'horizontal_pull', 'horizontal_push', 'conditioning'];
 
     for (const sessionKey of orderedSessions) {
       const tpl = (rules.templates && rules.templates[sessionKey]) || rules.templates['Toàn thân A'];
-      let targetSlots = tpl.slice(0, slotCount);
-      if (Number(params.minutes) === 30 && params.goal === 'fat_loss' && targetSlots.length >= 4 && sessionKey !== 'Cardio + Bụng') {
-        targetSlots = [...targetSlots.slice(0, 3), 'conditioning'];
-      }
+      // Duyệt TOÀN BỘ mẫu tpl cho tới khi đủ slotCount bài hợp lệ (không cắt sớm làm hụt ô trống).
+      // Lịch 30p Giảm mỡ giữ đủ ô chính; conditioning là vòng kết thúc (finisher) bổ sung sau.
+      const candidateSpecs = [...tpl];
       const sessionUsed = new Set();
       const rawPicked = [];
       let usedVerticalFallback = false;
 
-      targetSlots.forEach((patSpec, idx) => {
+      candidateSpecs.forEach((patSpec, idx) => {
+        if (rawPicked.length >= slotCount) return;
         const ovName = blockOverrides[sessionKey] && blockOverrides[sessionKey][idx];
         let prefer = null;
         if (ovName && catalog[ovName] && isEligible(ovName, catalog[ovName], null, params, eqSet, excludedSet, blockIndex, false)) {
@@ -1104,20 +1140,78 @@
           name: picked.name,
           pattern: picked.pattern,
           slotPattern: patSpec.split('|')[0],
-          sets: p.sets,
+          sets: Math.min(maxSetsFor(picked.name, catalog), p.sets),
           reps_min: p.reps_min,
           reps_max: p.reps_max,
           reps_mode: p.reps_mode,
           restSec: p.restSec,
-          origIdx: idx,
+          origIdx: rawPicked.length,
         });
       });
+
+      // Nếu duyệt hết mẫu vẫn thiếu bài, lấy thêm ô bổ sung (ưu tiên chưa dùng trong tuần) cho đủ slotCount
+      for (const extraPat of EXTRA_FILL_PATTERNS) {
+        if (rawPicked.length >= slotCount) break;
+        const picked = pickForPatternList(extraPat, params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, weekUsed, prevBlockUsed, rng, null);
+        if (!picked || sessionUsed.has(picked.name)) continue;
+        // Chỉ lấy bài đúng pattern đang xin ở vòng bù để tránh lặp lại cùng 1 bài phụ
+        if (picked.usedFallback) continue;
+        sessionUsed.add(picked.name);
+        weekUsed.add(picked.name);
+        const p = basePrescription(picked.name, params, catalog, rules);
+        rawPicked.push({
+          name: picked.name,
+          pattern: picked.pattern,
+          slotPattern: extraPat,
+          sets: Math.min(maxSetsFor(picked.name, catalog), p.sets),
+          reps_min: p.reps_min,
+          reps_max: p.reps_max,
+          reps_mode: p.reps_mode,
+          restSec: p.restSec,
+          origIdx: rawPicked.length,
+        });
+      }
+
+      // Đảm bảo nếu có bài bụng và buổi chưa có bụng (không phải Cardio + Bụng), bù trước khi cân bằng
+      if (sessionKey !== 'Cardio + Bụng' && !rawPicked.some(x => catalog[x.name] && catalog[x.name].kind === 'core')) {
+        const corePick = pickForPatternList('core_anti_ext|core_flex|core_anti_lat|core_rot|core_anti_rot', params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, weekUsed, prevBlockUsed, rng, null);
+        if (corePick && !sessionUsed.has(corePick.name)) {
+          sessionUsed.add(corePick.name);
+          weekUsed.add(corePick.name);
+          const p = basePrescription(corePick.name, params, catalog, rules);
+          rawPicked.push({
+            name: corePick.name,
+            pattern: corePick.pattern,
+            slotPattern: corePick.pattern,
+            sets: Math.min(maxSetsFor(corePick.name, catalog), p.sets),
+            reps_min: p.reps_min,
+            reps_max: p.reps_max,
+            reps_mode: p.reps_mode,
+            restSec: p.restSec,
+            origIdx: rawPicked.length,
+          });
+        }
+      }
 
       sessionsByKey[sessionKey] = orderSessionSlots(rawPicked, catalog);
       finishersByKey[sessionKey] = baseFinisher;
     }
 
     balanceBlock(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog, rules, eqSet, excludedSet, blockIndex, rng);
+
+    // Việc 7: Chỉ hiện cảnh báo hít đất khởi điểm khi khối thật sự có bài Hít đất tay không
+    if (pushInfo.warning && blockIndex === 0) {
+      const actuallyUsesPushup = Object.values(sessionsByKey).some(arr => arr.some(s => s.name === 'Hít đất'));
+      if (actuallyUsesPushup) warn(pushInfo.warning);
+    }
+
+    // Chốt trần hiệp cuối cùng cho bài bụng & đơn khớp (<= 4)
+    for (const key of orderedSessions) {
+      for (const s of (sessionsByKey[key] || [])) {
+        const cap = maxSetsFor(s.name, catalog);
+        if (s.sets > cap) s.sets = cap;
+      }
+    }
 
     const picks = {};
     for (const key of orderedSessions) {
@@ -1418,6 +1512,128 @@
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   }
 
+  // ===================== Cân thời gian 1 buổi & Đổi bài / Loại trừ (v3.0.1) =====================
+  function tuneSingleSessionDuration(blk, sessionKey, params, catalog) {
+    const slots = blk && blk.sessions && blk.sessions[sessionKey];
+    if (!slots || !slots.length) return;
+    const targetMin = Number(params.minutes) || 45;
+    const minAllowed = targetMin - 5;
+    const maxAllowed = targetMin + 5;
+    const fSet = focusMuscleSet(params);
+    blk.finishers = blk.finishers || {};
+    let finMin = blk.finishers[sessionKey] || 0;
+
+    for (let g = 0; g < 24; g++) {
+      const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
+      if (est <= maxAllowed) break;
+      const decIso = slots.filter(s => {
+        const e = catalog[s.name];
+        if (!e || s.sets <= 2) return false;
+        const prim = (e.muscle_groups && e.muscle_groups.primary) || [];
+        return e.kind !== 'compound' && !prim.some(m => fSet.has(m));
+      }).sort((a, b) => b.sets - a.sets);
+      if (decIso.length) { decIso[0].sets--; continue; }
+      const anyDec = [...slots].reverse().find(s => s.sets > 2);
+      if (anyDec) { anyDec.sets--; continue; }
+      if (finMin > 0) { finMin = Math.max(0, finMin - 2); blk.finishers[sessionKey] = finMin; continue; }
+      const anyDec1 = [...slots].reverse().find(s => s.sets > 1);
+      if (anyDec1) { anyDec1.sets--; continue; }
+      break;
+    }
+
+    for (let g = 0; g < 24; g++) {
+      const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
+      if (est >= minAllowed) break;
+      const grow = [...slots].sort((a, b) => a.sets - b.sets).find(s => s.sets < maxSetsFor(s.name, catalog));
+      if (grow) { grow.sets++; continue; }
+      if (finMin < 24) {
+        finMin += Math.min(4, minAllowed - est);
+        blk.finishers[sessionKey] = finMin;
+        continue;
+      }
+      break;
+    }
+  }
+
+  function applySwap(program, blockIndex, sessionKey, slotIndex, newName, catalog, rules) {
+    if (!program || !program.blocks || !program.blocks[blockIndex]) return { ok: false, error: 'invalid-block' };
+    const blk = program.blocks[blockIndex];
+    const slots = blk.sessions && blk.sessions[sessionKey];
+    if (!slots || !slots[slotIndex]) return { ok: false, error: 'invalid-slot' };
+    const entry = catalog[newName];
+    if (!entry) return { ok: false, error: 'unknown-exercise' };
+
+    const slot = slots[slotIndex];
+    const p = basePrescription(newName, program.params, catalog, rules);
+    const keepSets = Math.max(1, Math.min(maxSetsFor(newName, catalog), Number(slot.sets) || p.sets));
+    slot.name = newName;
+    slot.pattern = entry.pattern;
+    slot.sets = keepSets;
+    slot.reps_min = p.reps_min;
+    slot.reps_max = p.reps_max;
+    slot.reps_mode = p.reps_mode;
+    slot.restSec = p.restSec;
+
+    program.overrides = program.overrides || {};
+    program.overrides[blockIndex] = program.overrides[blockIndex] || {};
+    program.overrides[blockIndex][sessionKey] = program.overrides[blockIndex][sessionKey] || {};
+    program.overrides[blockIndex][sessionKey][slotIndex] = newName;
+
+    tuneSingleSessionDuration(blk, sessionKey, program.params, catalog);
+    blk.picks = blk.picks || {};
+    blk.picks[sessionKey] = slots.map(s => s.name);
+    return { ok: true, slot, estimatedMinutes: estimateSlotListMinutes(slots, program.params, catalog, (blk.finishers && blk.finishers[sessionKey]) || 0, 1) };
+  }
+
+  function excludeExerciseFromProgram(program, name, fromBlockIndex, catalog, rules) {
+    if (!program || !program.params || !Array.isArray(program.blocks)) return { replaced: 0, removed: 0 };
+    program.params.excluded = Array.isArray(program.params.excluded) ? [...new Set([...program.params.excluded, name])] : [name];
+    let replaced = 0;
+    let removed = 0;
+    const startBi = Math.max(0, Number(fromBlockIndex) || 0);
+    for (let bi = startBi; bi < program.blocks.length; bi++) {
+      const blk = program.blocks[bi];
+      if (!blk || !blk.sessions) continue;
+      if (Array.isArray(blk.finisherExercises)) {
+        blk.finisherExercises = blk.finisherExercises.filter(n => n !== name);
+      }
+      for (const sk of Object.keys(blk.sessions)) {
+        const slots = blk.sessions[sk];
+        if (!Array.isArray(slots)) continue;
+        for (let si = slots.length - 1; si >= 0; si--) {
+          if (slots[si].name !== name) continue;
+          const cands = swapCandidates(program, bi, sk, si, catalog, rules, { excluded: program.params.excluded });
+          if (cands.length) {
+            applySwap(program, bi, sk, si, cands[0].name, catalog, rules);
+            replaced++;
+          } else {
+            // Thử tìm bài bất kỳ hợp lệ chưa trùng trong buổi (ưu tiên cùng nhóm cơ)
+            const curEntry = catalog[name];
+            const eqSet = normalizeEquipment(program.params.equipment);
+            const exclSet = new Set(program.params.excluded);
+            const inSess = new Set(slots.filter((_, i) => i !== si).map(s => s.name));
+            const fallback = Object.entries(catalog).find(([k, e]) =>
+              k !== name && !inSess.has(k) && isEligible(k, e, null, program.params, eqSet, exclSet, bi, false) &&
+              curEntry && e.kind === curEntry.kind
+            ) || Object.entries(catalog).find(([k, e]) =>
+              k !== name && !inSess.has(k) && isEligible(k, e, null, program.params, eqSet, exclSet, bi, false)
+            );
+            if (fallback) {
+              applySwap(program, bi, sk, si, fallback[0], catalog, rules);
+              replaced++;
+            } else {
+              slots.splice(si, 1);
+              tuneSingleSessionDuration(blk, sk, program.params, catalog);
+              blk.picks[sk] = slots.map(s => s.name);
+              removed++;
+            }
+          }
+        }
+      }
+    }
+    return { replaced, removed };
+  }
+
   window.Generator = {
     mulberry32,
     snapToMonday,
@@ -1438,6 +1654,9 @@
     generateBlock,
     buildDay,
     swapCandidates,
+    applySwap,
+    excludeExerciseFromProgram,
+    maxSetsFor,
     normalizeParams,
     maxConsecutiveDays,
   };

@@ -28,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v9';
+  const CACHE_NAME = 'tap-den-tet-v10';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -205,10 +205,39 @@
     return null;
   }
 
+  function weightAtDate(date, fallbackKg) {
+    const keys = Object.keys(S.measures || {}).filter(d => d <= date).sort().reverse();
+    for (const d of keys) {
+      const w = parseNum(S.measures[d] && S.measures[d].weight);
+      if (w && w > 0) return w;
+    }
+    return parseNum(fallbackKg) || 65;
+  }
+
+  function goalsFor(date) {
+    const prog = programForDate(date);
+    if (prog && GEN) {
+      const effW = weightAtDate(date, prog.params.weightKg);
+      const targets = GEN.nutritionTargets(Object.assign({}, prog.params, { weightKg: effW }));
+      const ov = prog.goalOverride || {};
+      return {
+        protein: (ov.protein && ov.protein > 0) ? ov.protein : targets.proteinG,
+        water: (ov.water && ov.water > 0) ? ov.water : targets.waterMl,
+      };
+    }
+    return {
+      protein: (S.goals && S.goals.protein) || 100,
+      water: (S.goals && S.goals.water) || 2000,
+    };
+  }
+
   function buildDayCached(prog, date) {
-    const key = `${prog.id}|${prog.updatedAt || prog.createdAt || 0}|${date}`;
+    const effW = weightAtDate(date, prog.params.weightKg);
+    const key = `${prog.id}|${prog.updatedAt || prog.createdAt || 0}|${effW}|${date}`;
     if (dayBuildCache.has(key)) return dayBuildCache.get(key);
-    const d = GEN.buildDay(prog, date, CATALOG, RULES, WEIGHTS);
+    // Truyền bản sao params với cân mới nhất (<= date), KHÔNG sửa prog.params.weightKg gốc
+    const effProg = Object.assign({}, prog, { params: Object.assign({}, prog.params, { weightKg: effW }) });
+    const d = GEN.buildDay(effProg, date, CATALOG, RULES, WEIGHTS);
     dayBuildCache.set(key, d);
     return d;
   }
@@ -1263,7 +1292,9 @@
 
   function renderExercise(date, i, b, next, mode, phase, log, firstWeighted) {
     const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
-    const isBW = v.reps_mode !== 'reps';
+    const isHold = v.reps_mode === 'hold_sec';
+    const isAmrap = v.reps_mode === 'amrap_leave_in_reserve';
+    const isBW = isHold || isAmrap || (CATALOG[v.name] && CATALOG[v.name].start_ratio === null);
     const entry = log && log.ex[i];
     const sets = Array.from({ length: v.sets }, (_, k) => (entry && entry.sets[k]) || { w: '', r: '', ok: false, m: null });
     const doneCount = sets.filter(x => x.ok).length;
@@ -1273,7 +1304,7 @@
     if (isDone && !expandedDoneBlocks.has(`${date}_${i}`)) {
       const wList = sets.map(x => parseNum(x.w)).filter(n => n !== null);
       const maxW = wList.length ? Math.max(...wList) : null;
-      const summary = `${doneCount}/${v.sets} hiệp${maxW ? ` · ${fmt(maxW)} kg` : ''}`;
+      const summary = `${doneCount}/${v.sets} hiệp${maxW && !isBW ? ` · ${fmt(maxW)} kg` : ''}`;
       const colThumb = m ? `<img class="col-thumb" src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy" data-action="open-ex" data-name="${esc(v.name)}" style="cursor:pointer">` : '';
       return `<div class="card done collapsed" id="blk-${i}">
         <div class="col-check">${UI.icon('check')}</div>
@@ -1287,21 +1318,26 @@
     }
 
     const perSide = v.per_side ? '/bên' : '';
+    const repRange = v.reps_min === v.reps_max ? String(v.reps_min) : `${v.reps_min}–${v.reps_max}`;
     let target;
-    if (isBW) target = `${v.sets} hiệp · tối đa, chừa ${esc(b.leave_in_reserve || '1–2')} lần`;
-    else target = `${v.sets}×${v.reps_min === v.reps_max ? v.reps_min : `${v.reps_min}–${v.reps_max}`}${perSide}`;
+    if (isHold) target = `${v.sets} hiệp · giữ ${repRange} giây${perSide}`;
+    else if (isAmrap) target = `${v.sets} hiệp · tối đa, chừa ${esc(b.leave_in_reserve || '1–2')} lần`;
+    else target = `${v.sets}×${repRange}${perSide}`;
     const rest = v.superset_with_next ? 'làm liền bài dưới' : (v.rest ? `nghỉ ${esc(v.rest)}` : '');
 
-    const sug = suggestion(mode, v, date, phase);
-    const hint = mode === 'one_dumbbell' ? b.start_weight_hint_one_dumbbell : '';
+    const sug = isHold ? null : suggestion(mode, v, date, phase);
+    const hint = (!isBW && mode === 'one_dumbbell') ? b.start_weight_hint_one_dumbbell : '';
     let sugHtml = '';
     if (sug) sugHtml = `<div class="sugg ${sug.kind}">${esc(sug.text)}</div>`;
     else if (hint) sugHtml = `<div class="sugg">Gợi ý khởi điểm: ${esc(hint)}</div>`;
     const tempoBtn = sug && sug.kind === 'harder'
       ? `<button type="button" class="btn sm ghost tempo-btn" data-action="tempo">▶ Dẫn nhịp 3-2-1</button>` : '';
+    const holdBtn = isHold
+      ? `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="abs-timer" data-label="${esc(v.name)}" data-secs="${Number(v.reps_max) || 35}" data-side="${v.per_side ? 1 : 0}">⏱ Giữ ${Number(v.reps_max) || 35}s${v.per_side ? ' × 2 bên' : ''}</button></div>` : '';
 
     const defaultW = sug && sug.weight ? fmt(sug.weight) : '';
-    const repPh = isBW ? 'tối đa' : (v.reps_min === v.reps_max ? String(v.reps_min) : `${v.reps_min}–${v.reps_max}`);
+    const repPh = isAmrap ? 'tối đa' : repRange;
+    const repUnit = isHold ? 'giây' : 'lần';
     let prevW = defaultW;
     const rows = sets.map((x, k) => {
       const wPh = prevW;
@@ -1320,7 +1356,7 @@
       return `<div class="set ${isBW ? 'bw' : ''} ${x.ok ? 'ok' : ''}">
           <div class="lbl">Hiệp ${k + 1}${other}${lrPills}</div>
           ${wField}
-          <div class="field"><input inputmode="numeric" enterkeyhint="done" aria-label="Số lần hiệp ${k + 1}" data-field="r" data-block="${i}" data-set="${k}" value="${esc(x.r)}" placeholder="${esc(repPh)}"><span class="unit">lần</span></div>
+          <div class="field"><input inputmode="numeric" enterkeyhint="done" aria-label="${isHold ? 'Số giây' : 'Số lần'} hiệp ${k + 1}" data-field="r" data-block="${i}" data-set="${k}" value="${esc(x.r)}" placeholder="${esc(repPh)}"><span class="unit">${repUnit}</span></div>
           <input type="checkbox" class="check" aria-label="Xong hiệp ${k + 1}" data-action="set-tick" data-block="${i}" data-set="${k}" ${x.ok ? 'checked' : ''}>
           ${plates}
         </div>`;
@@ -1358,7 +1394,7 @@
         </div>${thumb}<span class="badge ${isDone ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
         ${cueToggle(`cue-${i}`, m ? m.cue : b.cue, v.name)}
         ${swapRow}
-        ${sugHtml}${tempoBtn}${warm}
+        ${sugHtml}${tempoBtn}${holdBtn}${warm}
         <div class="sets">${rows}</div>
       </div>`;
   }
@@ -1487,8 +1523,9 @@
   }
   function renderNutrition(date) {
     const n = S.nutrition[date] || { protein: 0, water: 0, log: [] };
-    const goalP = (S.goals && S.goals.protein) || 100;
-    const goalW = (S.goals && S.goals.water) || 2000;
+    const fg = goalsFor(date);
+    const goalP = fg.protein;
+    const goalW = fg.water;
     const pctP = Math.min(100, Math.round((n.protein / goalP) * 100));
     const pctW = Math.min(100, Math.round((n.water / goalW) * 100));
     const pDone = n.protein >= goalP;
@@ -2231,7 +2268,7 @@
             const thumb = m ? `<img src="${esc(m.img)}" alt="${esc(sl.name)}" width="48" height="27">` : '';
             const cands = GEN.swapCandidates(p, 0, sk, si, CATALOG, RULES, S.profile || {});
             return `<div class="prev-ex-row">${thumb}
-              <div class="prev-ex-info"><b>${esc(sl.name)}</b><span>${sl.sets} hiệp · ${sl.reps_mode === 'hold_sec' ? `${sl.reps_max}s` : (sl.reps_mode === 'amrap_leave_in_reserve' ? 'chừa 2 lần' : `${sl.reps_min}–${sl.reps_max} lần`)}</span></div>
+              <div class="prev-ex-info"><b>${esc(sl.name)}</b><span>${sl.sets} hiệp · ${sl.reps_mode === 'hold_sec' ? `giữ ${sl.reps_min}–${sl.reps_max} giây` : (sl.reps_mode === 'amrap_leave_in_reserve' ? 'chừa 2 lần' : `${sl.reps_min}–${sl.reps_max} lần`)}</span></div>
               ${cands.length ? `<button type="button" class="link small" data-action="swap-ex-sheet" data-prog="preview" data-block-idx="0" data-sess="${esc(sk)}" data-slot="${si}">Đổi bài</button>` : ''}
             </div>`;
           }).join('')}
@@ -2329,10 +2366,10 @@
 
       <h2>Mục tiêu Đạm & Nước hằng ngày</h2>
       <div class="card">
-        <div class="muted small">Khi cộng đủ mục tiêu Đạm trong ngày, app tự động tick thói quen <b>Đủ đạm</b>.</div>
+        <div class="muted small">Khi cộng đủ mục tiêu Đạm trong ngày, app tự động tick thói quen <b>Đủ đạm</b>.${programForDate(todayISO()) ? ' (Đang áp dụng cho lịch hiện tại.)' : ''}</div>
         <div class="inline-inputs">
-          <label>Đạm mỗi ngày (g)<div class="field"><input inputmode="numeric" data-goal="protein" value="${esc((S.goals && S.goals.protein) || 100)}"><span class="unit">g</span></div></label>
-          <label>Nước mỗi ngày (ml)<div class="field"><input inputmode="numeric" data-goal="water" value="${esc((S.goals && S.goals.water) || 2000)}"><span class="unit">ml</span></div></label>
+          <label>Đạm mỗi ngày (g)<div class="field"><input inputmode="numeric" data-goal="protein" value="${esc(goalsFor(todayISO()).protein)}"><span class="unit">g</span></div></label>
+          <label>Nước mỗi ngày (ml)<div class="field"><input inputmode="numeric" data-goal="water" value="${esc(goalsFor(todayISO()).water)}"><span class="unit">ml</span></div></label>
         </div>
       </div>
 
@@ -2721,7 +2758,7 @@
         n.protein = Math.max(0, n.protein + dp);
         n.water = Math.max(0, n.water + dw);
         n.log.push({ dp, dw, lbl: el.dataset.lbl || '' });
-        const goalP = (S.goals && S.goals.protein) || 100;
+        const goalP = goalsFor(date).protein;
         if (dp > 0 && prevP < goalP && n.protein >= goalP) {
           const hv = S.habits[date] || (S.habits[date] = [false, false, false]);
           if (!hv[0]) { hv[0] = true; toast('Đạt mục tiêu đạm! Đã tự tick Đủ đạm 💪'); }
@@ -2737,7 +2774,7 @@
         const last = n.log.pop();
         n.protein = Math.max(0, n.protein - (last.dp || 0));
         n.water = Math.max(0, n.water - (last.dw || 0));
-        const goalP = (S.goals && S.goals.protein) || 100;
+        const goalP = goalsFor(date).protein;
         if ((last.dp || 0) > 0 && n.protein < goalP && S.habits[date] && S.habits[date][0]) {
           S.habits[date][0] = false;
         }
@@ -2913,10 +2950,7 @@
             equipment: [...savedProg.params.equipment],
             stepsTarget: savedProg.stepsTarget,
           });
-          S.goals = Object.assign(S.goals || {}, {
-            protein: savedProg.nutrition.proteinG,
-            water: savedProg.nutrition.waterMl,
-          });
+          // Không ghi đè S.goals của lịch Tết (mỗi lịch tự tạo có mục tiêu đạm/nước riêng theo goalsFor(date))
           clearDayCache();
           wizStep = 0; wizDraft = null; wizPreview = null; wizEditName = '';
           calViewProgId = null; calMonth = null;
@@ -3003,6 +3037,7 @@
         document.querySelectorAll('#sheet [data-action="edit-focus-toggle"][aria-pressed="true"]').forEach(btn => focus.push(btn.dataset.val));
         p.params.equipment = eq;
         p.params.focus = focus;
+        p.params.excluded = [...new Set([...(p.params.excluded || []), ...((S.profile && S.profile.excluded) || [])])];
         const curWeek = Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
         const startBlk = todayISO() < p.params.startDate ? 0 : Math.min(p.blocks.length - 1, Math.floor(curWeek / 8));
         const rebuilt = GEN.createProgram(p.params, CATALOG, RULES, S.logs, p.overrides || {});
@@ -3026,38 +3061,31 @@
         const sk = el.dataset.sess;
         const si = +el.dataset.slot;
         const newName = el.dataset.name;
-        prog.overrides = prog.overrides || {};
-        prog.overrides[bi2] = prog.overrides[bi2] || {};
-        prog.overrides[bi2][sk] = prog.overrides[bi2][sk] || {};
-        prog.overrides[bi2][sk][si] = newName;
-        if (prog.blocks[bi2] && prog.blocks[bi2].sessions[sk] && prog.blocks[bi2].sessions[sk][si]) {
-          prog.blocks[bi2].sessions[sk][si].name = newName;
-          prog.blocks[bi2].picks[sk] = prog.blocks[bi2].sessions[sk].map(s => s.name);
-        }
+        const res = GEN.applySwap(prog, bi2, sk, si, newName, CATALOG, RULES);
+        if (!res.ok) { toast('Không đổi được bài này'); break; }
         prog.updatedAt = Date.now();
         clearDayCache();
         if (progId !== 'preview') save();
         closeSheet(); rerender();
-        toast(`Đã đổi sang "${newName}" cho các tuần còn lại của khối`);
+        toast(`Đã đổi sang "${newName}" (≈ ${res.estimatedMinutes} phút)`);
         break;
       }
       case 'exclude-ex': {
         const name = el.dataset.name;
-        if (!confirm(`Không xếp bài "${name}" nữa ở các khối và lịch sau?`)) break;
+        if (!confirm(`Không xếp bài "${name}" nữa ở các buổi, khối còn lại và lịch sau?`)) break;
         S.profile.excluded = S.profile.excluded || [];
         if (!S.profile.excluded.includes(name)) S.profile.excluded.push(name);
         const prog = S.programs.items && S.programs.items[el.dataset.prog];
+        let statTxt = '';
         if (prog) {
-          const bi2 = +el.dataset.blockIdx, sk = el.dataset.sess, si = +el.dataset.slot;
-          const cands = GEN.swapCandidates(prog, bi2, sk, si, CATALOG, RULES, S.profile);
-          if (cands.length && prog.blocks[bi2] && prog.blocks[bi2].sessions[sk] && prog.blocks[bi2].sessions[sk][si]) {
-            prog.blocks[bi2].sessions[sk][si].name = cands[0].name;
-            prog.blocks[bi2].picks[sk] = prog.blocks[bi2].sessions[sk].map(s => s.name);
-          }
+          const curWeek = Math.max(1, Math.floor(diffDays(prog.params.startDate, todayISO()) / 7) + 1);
+          const fromBlk = todayISO() < prog.params.startDate ? 0 : Math.min(prog.blocks.length - 1, Math.floor((curWeek - 1) / 8));
+          const r = GEN.excludeExerciseFromProgram(prog, name, fromBlk, CATALOG, RULES);
           prog.updatedAt = Date.now();
+          if (r.replaced || r.removed) statTxt = ` (đã thay ${r.replaced} ô${r.removed ? `, bỏ ${r.removed} ô` : ''})`;
         }
         clearDayCache(); save(); rerender();
-        toast(`Đã loại trừ "${name}"`);
+        toast(`Đã loại trừ "${name}"${statTxt}`);
         break;
       }
       case 'cal-day': calDaySheet(date); break;
@@ -3225,6 +3253,10 @@
         if (wNum && wNum > 0) {
           S.profile.weightKg = wNum;
           clearDayCache();
+          if (tab === 'today') {
+            updateNutriSection(d);
+            updateHabitsSection(d);
+          }
         }
       }
       save();
@@ -3257,7 +3289,17 @@
         save();
       } else {
         const v = Math.round(parseNum(el.value) || 0);
-        if (v > 0) { S.goals[k] = v; save(); }
+        if (v > 0) {
+          const curProg = programForDate(todayISO());
+          if (curProg) {
+            curProg.goalOverride = curProg.goalOverride || {};
+            curProg.goalOverride[k] = v;
+            curProg.updatedAt = Date.now();
+          } else {
+            S.goals[k] = v;
+          }
+          save();
+        }
       }
     } else if (el.dataset.reminderTime) {
       S.profile = S.profile || { programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' };
