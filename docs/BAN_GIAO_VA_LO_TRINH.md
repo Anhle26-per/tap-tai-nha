@@ -6,6 +6,44 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v3.0.1` (Claude review `v2.4.2` + `v3.0.0` → Antigravity sửa)
+- **Kết quả review `v2.4.2`: đạt 3/3.** Sao lưu 2 bước, nhập ảnh an toàn và nhãn ngày nghỉ đều đúng phiếu. Cache `v8` khớp ở cả hai file. Vẫn cần người dùng thử nút sao lưu trên iPhone thật.
+- **Kết quả review `v3.0.0`: đạt phần lớn, còn 5 lỗi phải sửa trước khi sang Đợt 2.**
+  - **Đạt:** `node --check` 9/9 file; `test_generator.js` 0 lỗi; build lại `data.js` không khác một byte nào; cache `v9` khớp và `generator.js` đã nằm trong `SHELL`. Lịch Tết hôm nay 22/12 không đổi. Log Goblet squat 10 kg từ lịch Tết được dùng thay cho gợi ý theo cân. Lịch Nữ 60 kg/160 cm, Mông đùi, 3 tháng ra 13 tuần, 3 giai đoạn, xem theo tháng đúng. Nam 95 kg, 1 tháng, không có tuần giảm tải và tuần 4 là tuần kiểm tra. Nam 55 kg và 100 kg khác nhau đúng ở bài hít đất, bài xà, mức tạ và bước chân. Đau gối thì không còn Bulgarian, Thruster. Chọn T2–T3–T4 có lời nhắc và buổi giữa nhẹ chân. `.ics` có `BYDAY`. Không có console error.
+- **Không đổi:** giống phiếu `v3.x` bên dưới (key `tlt_state_v1`, `v: 1`, `normalizeState()` chỉ thêm mặc định, không ghi số đo thật vào repo).
+
+#### Việc phải làm (`v3.0.1`)
+1. **"Đổi bài" và "Không tập bài này nữa" giữ nguyên đơn bài của bài cũ.** Hiện app chỉ đổi `name` của ô (`apply-swap`, `exclude-ex` trong `app/app.js`).
+   - *Lỗi thấy được:* ở lịch Nữ 60 kg, đổi Dead bug sang Plank thì buổi Mông hiện "Plank 5 hiệp · 12–15 lần" kèm ô nhập kg. Đúng ra phải là giữ 30–40 giây. Thời gian buổi tụt từ ≈ 41 xuống ≈ 36 phút, ra khỏi khoảng 45 ± 5.
+   - *Sửa:* thêm hàm thuần `Generator.applySwap(program, blockIndex, sessionKey, slotIndex, newName, catalog, rules)`. Hàm này tính lại `reps_min/reps_max/reps_mode/restSec` bằng `basePrescription()` cho bài mới, giữ số hiệp, rồi chạy lại bước chỉnh thời gian của buổi đó (mục 11.3). App gọi hàm này cho cả nút Đổi bài ở màn xem trước lẫn ở màn Hôm nay.
+2. **"Không tập bài này nữa" chỉ thay 1 ô.** Bài bị loại vẫn còn ở buổi khác trong tuần và ở các khối sau.
+   - *Ví dụ:* lịch Nam 70 kg, Tăng cơ, 6 tháng: "Floor press 1 tay" có ở cả Thân trên A và Thân trên B, đủ 4 khối. Ngoài ra `save-edit-eq` tạo lại lịch từ `p.params.excluded` (không có bài vừa loại), nên bài đó quay lại.
+   - *Sửa:* khi loại một bài, ghi bài đó vào `S.profile.excluded` **và** `program.params.excluded`. Thay bài ở mọi ô từ tuần hiện tại trở đi, ở mọi buổi và mọi khối còn lại, bằng `applySwap` (bài thay cùng kiểu động tác). Ghi vào `overrides` để lần tạo lại sau vẫn giữ. Các tuần đã qua và log cũ giữ nguyên.
+3. **Ô trống bị bỏ luôn nên buổi tập quá ít bài và lặp lại.**
+   - *Ví dụ:* lịch Nam 95 kg/170 cm, Giảm mỡ, 3 buổi, 30 phút, chỉ tay không. Cả 3 buổi Toàn thân A, B, C đều chỉ có Hít đất, Nằm sấp chữ Y–T, Leo núi. Không có bài bụng nào, dù Plank, Crunch và Dead bug đều sẵn sàng. Tuần 4, Y–T lên tới 5 hiệp.
+   - Tương tự, lịch Nữ, Mông đùi, không có ghế: buổi Mông chỉ có 3 bài (RDL, Goblet, Dead bug 5 hiệp), còn buổi Chân sau + Mông lặp lại đúng RDL và Goblet.
+   - *Sửa:* ô nào không có bài phù hợp thì lấy ô kế tiếp trong mẫu (đúng như mục 11.3 bản thiết kế: "thêm ô tiếp theo trong mẫu"), cho tới khi đủ `slotCount`. Với lịch 30 phút Giảm mỡ, ô `conditioning` được thêm **sau** khi đã đủ các ô khác, không thay chỗ của chúng. Bài bụng và bài đơn khớp tối đa 4 hiệp.
+   - *Thêm vào `test_generator.js`:*
+     - khi thư viện còn bài hợp lệ, mỗi buổi có ít nhất `slotCount − 1` bài;
+     - lịch 3 buổi Toàn thân thì 3 buổi trong tuần không giống hệt nhau;
+     - mỗi buổi (trừ Cardio + Bụng) có ít nhất 1 bài bụng khi có bài bụng hợp lệ.
+4. **Cân lại không cập nhật gì.** Ô cân nặng chỉ ghi `S.profile.weightKg`, còn `buildDay()` vẫn đọc `program.params.weightKg` lúc tạo lịch. Vì vậy gợi ý tạ, đạm, nước và bước chân giữ nguyên dù cân đã đổi.
+   - *Sửa:* trong khoảng ngày của lịch tự tạo, lấy số cân gần nhất (≤ ngày đang xem) trong `S.measures`. Nếu chưa có thì dùng `params.weightKg`. Truyền số này vào `buildDay` (qua bản sao của `params`, không sửa `params` gốc). Thêm số cân vào khóa của `buildDayCached`.
+5. **Tạo lịch mới đổi ngay mục tiêu đạm và nước của lịch Tết.** Ví dụ hôm nay 22/12, tạo một lịch bắt đầu 08/02 thì `S.goals.protein` đổi từ 100 thành 110 ngay lập tức.
+   - *Sửa:* không ghi đè `S.goals` khi tạo lịch. Thêm hàm `goalsFor(date)`: trong khoảng ngày của lịch tự tạo thì trả `program.nutrition` (tính theo cân hiện tại ở việc 4); ngoài khoảng đó trả `S.goals`. Nếu người dùng tự sửa đạm hoặc nước trong lúc lịch tự tạo đang chạy, lưu vào `program.goalOverride` và ưu tiên giá trị đó.
+6. **Sửa bản thiết kế (lỗi của Claude): đạm cho người BMI cao.** Với BMI ≥ 27,5, tính đạm theo "cân tham chiếu" = 25 × (chiều cao m)², không tính theo cân thật. Ví dụ Nam 95 kg/170 cm ra khoảng 145 g thay vì 190 g. Nước vẫn tính theo cân thật. Antigravity sửa cả `nutritionTargets()` và mục 5 trong `docs/THIET_KE_BO_TAO_LICH.md`.
+7. **Nhỏ:** chỉ hiện cảnh báo "bài hít đất khởi điểm chưa sẵn sàng" khi lịch thật sự có ô hít đất tay không. Hiện lịch Nữ có tạ đơn dùng Floor press mà vẫn hiện cảnh báo này.
+
+- **Đạt khi:**
+  - Đổi Dead bug sang Plank: hiện "giữ 30–40 giây", không có ô kg, thời gian buổi vẫn trong 45 ± 5.
+  - Loại "Floor press 1 tay" ở lịch Nam 70 kg 6 tháng: tuần này và mọi tuần sau không còn bài đó ở bất kỳ buổi nào. Sau đó bấm "Đổi dụng cụ" và lưu thì bài vẫn không quay lại.
+  - Lịch Nam 95 kg tay không 30 phút: mỗi buổi có ít nhất 1 bài bụng, 3 buổi trong tuần khác nhau, thời gian 30 ± 5.
+  - Lịch đang chạy, ghi cân nặng giảm 3 kg: gợi ý tạ của bài chưa có log và mục tiêu đạm đổi theo.
+  - Hôm nay 22/12, tạo lịch bắt đầu 08/02: đạm và nước của lịch Tết giữ nguyên. Chuyển tới ngày 08/02 thì đạm và nước theo lịch mới.
+  - `test_generator.js` 0 lỗi, kể cả các kiểm tra mới ở việc 3.
+- **Phát hành:** nâng cache lên `v10` ở cả hai file; chạy `node -c`; QA 390×844; gắn tag `v3.0.1`.
+- **Sau đó:** bắt đầu Đợt 2, bước 1: tạo 4 ảnh mẫu nhân vật Huy và Lan rồi dừng lại cho người dùng duyệt. Bước này không đụng code, nên có thể làm song song với `v3.0.1`.
+
 ### 2026-12-22 — Đợt 1 `v3.0.0` (Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **Đợt 1 — `v3.0.0`** (bộ tạo lịch tập tùy biến chỉ code, dùng 50 bài hiện có). Đã gắn tag & Release **`v3.0.0`**, cache **`tap-den-tet-v9`**. **Dừng lại chờ Claude review trước khi sang Đợt 2 (`v3.1.x`).**
 - **Không đổi:** key `tlt_state_v1`, `v: 1`; `normalizeState()` chỉ thêm mặc định (`programs: { activeId: 'tet-2027', items: {} }` và các trường mới trong `profile`); lịch Tết `14/12/2026–06/02/2027`, log, ảnh tiến độ và file sao lưu `v2.4.x` vẫn chạy y như trước. Không đụng `docs/BOI_CANH.md`.
