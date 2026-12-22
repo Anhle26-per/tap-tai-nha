@@ -6,6 +6,43 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v3.x`: bộ tạo lịch tùy biến + bài mới nam/nữ (Claude → Antigravity)
+- **Thứ tự:** làm **sau khi đã push `v2.4.2`** (phiếu ngay bên dưới). Mỗi đợt là một bản phát hành riêng. Xong mỗi đợt thì ghi bàn giao, rồi chờ Claude review mới sang đợt sau.
+- **Người dùng đã chốt:** đợt này chỉ tập tại nhà, Gym làm sau; mỗi bài có ảnh và video **riêng bản nữ**; lịch Tết giữ nguyên đến 06/02/2027, lịch mới mặc định bắt đầu thứ 2 08/02/2027; 4 mục tiêu: Giảm mỡ, có cơ bụng · Tăng cơ, lên dáng · Khỏe và giữ dáng · Mông đùi săn chắc; thời lượng 1 / 3 / 6 / 12 tháng.
+- **Tài liệu phải đọc trước:** `docs/THIET_KE_BO_TAO_LICH.md` (luật tạo lịch, dữ liệu, code, giao diện, kiểm thử) và `docs/BAI_TAP_MOI_VA_FLOW.md` (30 bài mới, lệnh Flow cho ảnh và video, bản nữ).
+- **Không đổi:** key `tlt_state_v1`, `v: 1`; `normalizeState()` chỉ được **thêm** mặc định; lịch Tết, log, ảnh tiến độ, sao lưu cũ vẫn chạy y như trước. Không ghi số đo thật của người dùng vào repo (repo public): ví dụ trong tài liệu và test dùng số giả.
+
+#### Đợt 1 — `v3.0.0`: bộ tạo lịch (chỉ code, dùng 50 bài đang có)
+1. `data/catalog.json` cho đủ 50 bài cũ theo mục 3 và mục 10 của bản thiết kế; `data/program_rules.json` theo mục 4. `build_data.py` gộp cả hai vào `app/data.js`, tự đặt `ready`, báo lỗi khi catalog và media lệch nhau.
+2. `app/generator.js` (hàm thuần) theo mục 7 bản thiết kế; `tools/test_generator.js` theo mục 9.
+3. `app/app.js`: `getDay(date)` thay mọi chỗ đọc `DAY_BY_DATE` trực tiếp; `activeRange()`; dời buổi dùng lịch đang chọn; `NO_TRAIN_DATES` chỉ cho lịch Tết.
+4. Giao diện theo mục 8: trình 4 bước, màn xem trước, "Lịch của tôi", Lịch xem theo tháng khi lịch dài hơn 8 tuần, banner "Tạo lịch tiếp theo" từ 07/02/2027.
+5. Tùy biến theo cơ thể (mục 5): mức tạ gợi ý, quy tắc BMI, đạm và nước gợi ý, placeholder mục tiêu cân tính theo cân và mục tiêu (thay `vd: 54` cố định), nhắc cân lại mỗi 4 tuần.
+6. Chọn ảnh, video theo giới tính có sẵn đường lùi về bản nam (`docs/BAI_TAP_MOI_VA_FLOW.md` mục 6). Lúc này chưa có bản nữ nên mọi bài đều dùng bản nam.
+7. `.ics` của lịch tự tạo chỉ nhắc đúng các thứ tập.
+- **Đạt khi:**
+  - `node tools/test_generator.js` báo 0 lỗi trên toàn bộ tổ hợp.
+  - Tạo lịch: Nữ, 60 kg, 160 cm, Mới tập, Mông đùi săn chắc, 3 tháng, 4 buổi (T2, T3, T5, T6), 45 phút, tay không + 1 quả tạ 10 kg → màn xem trước ra 13 tuần, 3 giai đoạn, tuần 4 là giảm tải, các buổi có bài mông; bấm "Bắt đầu lịch này" thì "Lịch của tôi" có lịch mới.
+  - Tạo lịch: Nam, 95 kg, 170 cm, Mới tập, Giảm mỡ, 1 tháng, 3 buổi, 30 phút, chỉ tay không → không có bài nhảy, hít đất là "Hít đất tựa bàn" nếu bài đó đã `ready`, không có thì ghi vào `warnings`; không có tuần giảm tải; tuần 4 là tuần kiểm tra.
+  - Hôm nay vẫn là 22/12/2026 mà đã chọn lịch mới (bắt đầu 08/02/2027): màn Hôm nay và Lịch vẫn hiện lịch Tết như cũ, đếm ngược Tết còn. Giả lập ngày 08/02/2027: hiện buổi đầu của lịch mới, Lịch xem theo tháng.
+  - Bài có log từ lịch Tết (ví dụ Goblet squat) hiện mức tạ từ log, không hiện gợi ý theo cân.
+  - Nhập một file sao lưu `v2.4.x` (không có `programs`): nhập được, lịch đang dùng là lịch Tết.
+  - Xóa một lịch tự tạo: log các ngày đã tập vẫn còn.
+- **Phát hành:** thêm `generator.js` vào `SHELL`; nâng `CACHE` / `CACHE_NAME` lên bản kế tiếp; `node -c` mọi file JS; QA 390×844 (0 console error, 0 HTTP ≥ 400); annotated tag `v3.0.0`.
+
+#### Đợt 2 — `v3.1.x`: 30 bài mới (bản nam + bản nữ)
+- Làm theo `docs/BAI_TAP_MOI_VA_FLOW.md` mục 1–6. Nên chia **3 lô, mỗi lô 10 bài** theo thứ tự trong bảng (`v3.1.0`, `v3.1.1`, `v3.1.2`). Mỗi lô đủ ảnh + video cả nam lẫn nữ mới được phát hành.
+- Sửa nhỏ trong tool theo mục 5 (cờ `--gender f`, thêm tên cơ, `ready_f`).
+- **Đạt khi:** mỗi bài mới có đủ 4 file (2 ảnh `.webp`, 2 video `.mp4`), mỗi video dưới 600 KB; ảnh nam và nữ cùng bài cùng góc nhìn và bố cục; `test_generator.js` vẫn 0 lỗi; lịch "chỉ tay không" và lịch "có xà đơn" giờ dùng tới bài mới; người dùng Nữ thấy bản nữ của bài mới.
+- Ghi vào bàn giao danh sách bài đã xong, bài phải tạo lại nhiều lần, và tổng dung lượng thêm vào.
+
+#### Đợt 3 — `v3.2.x`: bản nữ cho 50 bài cũ
+- Làm theo `docs/BAI_TAP_MOI_VA_FLOW.md` mục 7, đúng thứ tự ưu tiên ở đó; mỗi lô khoảng 12 bài.
+- **Đạt khi:** người dùng Nữ thấy bản nữ ở mọi bài đã làm, bài chưa làm vẫn hiện bản nam, không có ảnh hay video lỗi 404.
+
+#### Để sau
+- Gym (Nam/Nữ) dùng chung bộ tạo lịch: chỉ thêm mã dụng cụ, bài vào `catalog.json`, luật chia buổi vào `program_rules.json`. Claude sẽ viết phiếu riêng sau khi xong đợt 3.
+
 ### 2026-12-22 — Phiếu giao việc `v2.4.2` (Claude review → Antigravity sửa)
 - **Kết quả review `v2.4.1`:** đạt 7/7. Claude đã chạy lại từng mục "Đạt khi" ở 390×844: sao lưu → xóa → nhập lại khôi phục 2/2 ảnh, file cũ không làm mất ảnh, hủy chia sẻ không ghi `lastBackupAt`, tuần Tết giữ 5/2 và 6/2 là ngày nghỉ. Cache `v7` đã khớp ở cả hai file.
 - **Vai trò và quy tắc:** giống phiếu `v2.4.1` bên dưới. Antigravity sửa xong thì thêm mục "Antigravity bàn giao → Claude" ngay trên phiếu này.
