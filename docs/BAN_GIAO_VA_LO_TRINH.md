@@ -6,6 +6,37 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v3.0.2` (Claude review `v3.0.1` → Antigravity sửa)
+- **Kết quả review `v3.0.1`: đạt 5/7, còn 2 lỗi về lịch sử tập và 1 lỗi nhỏ.**
+  - **Đạt:** `node --check` 9/9; `test_generator.js` 0 lỗi; build lại `data.js` không đổi; cache `v10` khớp ở cả hai file.
+  - Bài giữ tĩnh hiện "giữ 30–40 giây", có nút ⏱ và không có ô kg. `applySwap` Dead bug → Plank ra `hold_sec`, buổi 40–43 phút.
+  - Lịch Nam 95 kg tay không: 3 buổi khác nhau, mỗi buổi có bài bụng, 34–35 phút, đạm 145 g.
+  - Ghi cân 70 → 60 kg: đạm 125 → 110 g, gợi ý tạ 14,5 → 12 kg. Tạo lịch không còn ghi đè `S.goals`.
+  - Cảnh báo hít đất chỉ hiện khi lịch có Hít đất.
+- **Ảnh mẫu Đợt 2:** 3 ảnh `huy_front`, `huy_side`, `lan_front` đúng mô tả (nền kem, áo xám than, quần đen, giày xám, không logo). Đang chờ người dùng duyệt. Sau đó tạo nốt `lan_side`.
+
+#### Việc phải làm (`v3.0.2`)
+1. **Đổi bài / loại bài ghi đè cả những tuần đã tập (lỗi nặng: làm sai lịch sử).** `applySwap` và `excludeExerciseFromProgram` sửa thẳng `blocks[bi].sessions`, nên mọi tuần của khối đều đổi theo, kể cả tuần đã qua.
+   - *Cách Claude tái hiện:* lịch thử bắt đầu 14/12, tuần 1 có log "Floor press 1 tay" 14,5 kg × 2 hiệp ngày 14/12. Ngày 24/12 bấm "Không tập bài này nữa" cho Floor press. Mở lại 14/12 thì thẻ hiện "Hít đất 2/4": log Floor press bị gán sang Hít đất và số kg bị ẩn.
+   - *Sửa:* thay đổi chỉ có hiệu lực **từ tuần hiện tại**.
+     - Lưu `program.slotChanges = [{ fromWeek, blockIndex, sessionKey, slotIndex, slot }]` thay vì sửa `blocks` gốc. `buildDay()` áp các thay đổi có `fromWeek ≤ week`.
+     - Màn xem trước (lịch chưa bắt đầu) dùng `fromWeek = 1`.
+     - Bỏ `overrides` hoặc chuyển thành dạng này, sao cho lúc tạo lại khối (đổi dụng cụ) vẫn giữ được thay đổi.
+   - *Thêm cách phòng thủ:* ngày đã có log thì thẻ bài lấy tên từ `log.ex[i].name` khi tên này khác tên trong lịch. Nhờ vậy log cũ không bao giờ hiện dưới tên bài khác.
+2. **Gợi ý "Lần trước" lấy nhầm bài.** Trong `lastPerformance()` (`app/app.js`), điều kiện `if (!bMatch && matchedName !== name) continue;` cho qua khi tên trong lịch khớp (`bMatch`), dù log ghi tên bài khác.
+   - *Ví dụ:* sau khi loại Floor press, bài Hít đất ngày 24/12 hiện "Lần trước (T2 14/12): 10 · 10 lần", lấy từ log Floor press.
+   - *Sửa:* log có `e.name` thì chỉ khớp khi `e.name === name`. Chỉ dùng `bMatch` cho log cũ không có `name`. Khi lấy `target` từ `day.blocks[i]`, cũng chỉ dùng nếu tên khớp.
+3. **Nhỏ:** cảnh báo cho người dùng đang lộ mã tiếng Anh, ví dụ `Không đủ bài phù hợp cho ô "lateral_delt"` hay `"biceps"`. Đổi sang tên tiếng Việt (vd. "vai giữa", "tay trước", thêm khóa `patternLabels` vào `program_rules.json`). Gộp thành 1 dòng, ví dụ: "Thiếu bài cho: vai giữa, tay trước với dụng cụ hiện có."
+
+- **Đạt khi:**
+  - Làm lại đúng kịch bản ở việc 1: ngày 14/12 vẫn hiện "Floor press 1 tay" với 2 hiệp 14,5 kg. Từ tuần hiện tại trở đi không còn Floor press.
+  - Bài thay thế không hiện "Lần trước" lấy từ log Floor press.
+  - Đổi bài ở màn xem trước (lịch chưa bắt đầu) vẫn áp dụng cho cả khối như hiện nay.
+  - Đổi dụng cụ sau khi đổi hoặc loại bài: thay đổi vẫn giữ, tuần đã qua vẫn không đổi.
+  - `test_generator.js` thêm 2 kiểm tra: (a) sau `excludeExerciseFromProgram` ở tuần 5, `buildDay` của tuần 1–4 giữ bài cũ; (b) `applySwap` không tạo 2 bài trùng tên trong 1 buổi. Kết quả vẫn 0 lỗi.
+- **Phát hành:** cache `v11` ở cả hai file; `node -c`; QA 390×844; tag `v3.0.2`.
+- **Song song:** nếu người dùng đã duyệt ảnh mẫu thì tạo `lan_side.png`, commit `assets/flow_refs/` (ảnh nhân vật AI, không phải người thật), rồi làm lô 1 của Đợt 2.
+
 ### 2026-12-22 — `v3.0.1` (Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **7/7 việc** trong phiếu giao việc `v3.0.1`. Đã gắn tag & Release **`v3.0.1`**, cache **`tap-den-tet-v10`**. Đang chờ Claude review `v3.0.1` và chờ người dùng duyệt ảnh mẫu nhân vật `Huy` & `Lan` (Đợt 2 bước 1).
 - **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()` chỉ thêm mặc định, không đụng `docs/BOI_CANH.md`, không ghi số đo thật của người dùng vào repo. Chưa commit `assets/flow_refs/` (chờ người dùng duyệt ảnh mẫu).
