@@ -1,0 +1,1444 @@
+/* Bộ tạo lịch tập tùy biến (v3.0 — Đợt 1).
+ * THUẦN HÀM: tuyệt đối không truy cập DOM hay localStorage.
+ * Dùng chung cho cả trình duyệt (window.Generator) và Node test (tools/test_generator.js).
+ */
+(() => {
+  'use strict';
+
+  const LOWER_PATTERNS = new Set(['squat', 'hinge', 'lunge', 'glute_bridge', 'hip_abduction', 'glute_iso', 'calf']);
+  const PUSH_PATTERNS = new Set(['horizontal_push', 'vertical_push']);
+  const PULL_PATTERNS = new Set(['horizontal_pull', 'vertical_pull', 'rear_delt']);
+  const CORE_PATTERNS = new Set(['core_anti_ext', 'core_anti_rot', 'core_rot', 'core_flex', 'core_anti_lat']);
+  const HOLD_EXERCISES = new Set(['Plank', 'Plank nghiêng', 'Hollow hold', 'Treo xà co vai']);
+  const AMRAP_EXERCISES = new Set(['Hít đất', 'Hít đất kim cương', 'Hít đất chống gối', 'Hít đất tựa bàn', 'Hít xà', 'Chống đẩy ghế']);
+
+  // ===================== Ngày tháng (thuần) =====================
+  const pad = n => String(n).padStart(2, '0');
+  const parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return toISO(d); };
+  const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+  const dowOf = s => parseISO(s).getDay(); // 0=CN, 1=T2 ... 6=T7
+
+  function snapToMonday(isoDate) {
+    const d = parseISO(isoDate || '2027-02-08');
+    const wd = d.getDay();
+    if (wd === 1) return toISO(d);
+    const add = wd === 0 ? 1 : (8 - wd);
+    d.setDate(d.getDate() + add);
+    return toISO(d);
+  }
+
+  function endDateOf(startDate, weeks) {
+    return addDays(startDate, weeks * 7 - 1);
+  }
+
+  // ===================== PRNG có seed =====================
+  function mulberry32(seed) {
+    let a = (Number(seed) || 1) >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ===================== Cơ thể, dinh dưỡng, mục tiêu =====================
+  function calcBMI(weightKg, heightCm) {
+    const w = Number(weightKg);
+    const h = Number(heightCm) / 100;
+    if (!w || !h || w <= 0 || h <= 0) return 22;
+    return w / (h * h);
+  }
+
+  function roundTo(val, step) {
+    return Math.round(val / step) * step;
+  }
+
+  function nutritionTargets(params = {}) {
+    const w = Number(params.weightKg) || 65;
+    const goal = params.goal || 'fitness';
+    const mult = goal === 'fat_loss' ? 2.0 : ((goal === 'muscle' || goal === 'glutes') ? 1.8 : 1.6);
+    const proteinG = Math.max(50, roundTo(w * mult, 5));
+    const waterMl = Math.max(1500, roundTo(w * 35, 250));
+    return { proteinG, waterMl };
+  }
+
+  function goalWeightTarget(params = {}) {
+    const w = Number(params.weightKg);
+    if (!w || w <= 0) return null;
+    const weeks = Number(params.weeks) || 13;
+    const goal = params.goal || 'fitness';
+    if (goal === 'fat_loss') {
+      const loss = Math.min(w * 0.08, 0.25 * weeks);
+      return Math.round((w - loss) * 10) / 10;
+    }
+    if (goal === 'muscle') {
+      return Math.round((w + 0.15 * weeks) * 10) / 10;
+    }
+    return Math.round(w * 10) / 10;
+  }
+
+  function checkGoalWeightPace(params = {}, targetKg) {
+    const w = Number(params.weightKg);
+    const t = Number(targetKg);
+    const weeks = Math.max(1, Number(params.weeks) || 13);
+    if (!w || !t || w <= 0 || t <= 0) return { ok: true, suggestedKg: null, message: '' };
+    const diff = t - w; // âm = giảm, dương = tăng
+    const weeklyPct = Math.abs(diff) / w / weeks;
+    const suggestedKg = goalWeightTarget(params);
+    if (diff < 0 && weeklyPct > 0.01) {
+      return {
+        ok: false,
+        suggestedKg,
+        message: `Mục tiêu giảm hơi gấp (>1%/tuần), nên đặt khoảng ${String(suggestedKg).replace('.', ',')} kg.`,
+      };
+    }
+    if (diff > 0 && weeklyPct > 0.005) {
+      return {
+        ok: false,
+        suggestedKg,
+        message: `Mục tiêu tăng hơi gấp (>0,5%/tuần), nên đặt khoảng ${String(suggestedKg).replace('.', ',')} kg.`,
+      };
+    }
+    return { ok: true, suggestedKg, message: '' };
+  }
+
+  function stepsTargetFor(params = {}, weekNum = 1) {
+    const goal = params.goal || 'fitness';
+    const bmi = calcBMI(params.weightKg, params.heightCm);
+    if (goal === 'fat_loss') {
+      if (bmi >= 30) {
+        return Math.min(10000, 6000 + Math.max(0, weekNum - 1) * 500);
+      }
+      return 9000;
+    }
+    return 7500;
+  }
+
+  function formatSteps(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function effectiveLevel(params = {}) {
+    const lv = params.level || 'beginner';
+    if (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) < 18 && lv === 'intermediate') {
+      return 'novice';
+    }
+    return lv;
+  }
+
+  function levelMaxNum(level) {
+    return level === 'intermediate' ? 3 : (level === 'novice' ? 2 : 1);
+  }
+
+  function levelFactor(level) {
+    return level === 'intermediate' ? 1.3 : (level === 'novice' ? 1.15 : 1.0);
+  }
+
+  function hasLimitation(params, stress) {
+    return Array.isArray(params.limitations) && params.limitations.includes(stress);
+  }
+
+  function maxConsecutiveDays(days) {
+    if (!days || !days.length) return 0;
+    const set = new Set(days);
+    let best = 0;
+    for (let start = 0; start < 7; start++) {
+      if (!set.has(start)) continue;
+      let len = 0;
+      for (let k = 0; k < 7; k++) {
+        if (set.has((start + k) % 7)) len++;
+        else break;
+      }
+      if (len > best) best = len;
+    }
+    return best;
+  }
+
+  // ===================== Gợi ý bài khởi điểm theo BMI/cân nặng (mục 11.5) =====================
+  function startingPushup(params = {}, catalog = {}) {
+    const bmi = calcBMI(params.weightKg, params.heightCm);
+    const isFemBeg = params.gender === 'female' && effectiveLevel(params) === 'beginner';
+    let idealName = 'Hít đất';
+    if (bmi >= 30) idealName = 'Hít đất tựa bàn';
+    else if (bmi >= 25 || isFemBeg) idealName = 'Hít đất chống gối';
+
+    const ideal = catalog[idealName];
+    if (ideal && ideal.ready) {
+      return { idealName, chosenName: idealName, isReady: true, warning: null };
+    }
+    const fallback = (catalog['Hít đất'] && catalog['Hít đất'].ready) ? 'Hít đất' : null;
+    const warning = idealName !== fallback
+      ? `Bài hít đất khởi điểm gợi ý "${idealName}" chưa sẵn sàng trong thư viện Đợt 1 — tạm dùng "${fallback || 'bài đẩy khác'}" (có thể chống tay lên bàn/chống gối cho vừa sức).`
+      : null;
+    return { idealName, chosenName: fallback, isReady: false, warning };
+  }
+
+  function startingPullup(params = {}, catalog = {}) {
+    const bmi = calcBMI(params.weightKg, params.heightCm);
+    const w = Number(params.weightKg) || 65;
+    const lv = effectiveLevel(params);
+    let idealName = 'Kéo xà âm';
+    if (bmi >= 27.5 || w >= 85) idealName = 'Treo xà co vai';
+    else if (lv === 'intermediate' && bmi < 25) idealName = 'Hít xà';
+    else if (lv === 'beginner') idealName = 'Kéo xà âm';
+
+    const ideal = catalog[idealName];
+    if (ideal && ideal.ready) {
+      return { idealName, chosenName: idealName, isReady: true, warning: null };
+    }
+    const eq = new Set(params.equipment || ['bodyweight']);
+    const hasBar = eq.has('pullup_bar');
+    const warning = hasBar
+      ? `Bài xà đơn gợi ý "${idealName}" chưa sẵn sàng trong thư viện Đợt 1 — tạm thay bằng bài kéo lưng hiện có.`
+      : null;
+    return { idealName, chosenName: null, isReady: false, warning };
+  }
+
+  // ===================== Gợi ý mức tạ theo cân nặng (mục 5 & 11.4) =====================
+  function floorToStep(rawKg, steps, maxCap) {
+    const cap = Number(maxCap) > 0 ? Number(maxCap) : Infinity;
+    const target = Math.min(rawKg, cap);
+    let picked = null;
+    for (const s of steps) {
+      if (s.kg <= target + 1e-6) picked = s.kg;
+    }
+    if (picked === null && steps.length) picked = steps[0].kg;
+    return picked;
+  }
+
+  function formatKg(n) {
+    return String(Math.round(n * 100) / 100).replace('.', ',');
+  }
+
+  function startWeightHint(name, params = {}, catalog = {}, weights = null) {
+    const entry = catalog[name];
+    if (!entry || !entry.start_ratio) return null;
+    const w = Number(params.weightKg);
+    if (!w || w <= 0) return null;
+    const isLower = LOWER_PATTERNS.has(entry.pattern);
+    const genderFactor = params.gender === 'female' ? (isLower ? 0.8 : 0.6) : 1.0;
+    const lv = effectiveLevel(params);
+    const lvFactor = levelFactor(lv);
+    const ageFactor = (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) < 18) ? 0.8 : 1.0;
+    const rawKg = entry.start_ratio * w * genderFactor * lvFactor * ageFactor;
+
+    const isBarbell = entry.requires && entry.requires.includes('barbell');
+    const maxDb = Number(params.maxDumbbellKg) || (weights && weights.max_kg) || 14.5;
+    if (isBarbell) {
+      const rounded = Math.max(5, Math.floor(rawKg / 2.5) * 2.5);
+      return `Gợi ý thử: ${formatKg(rounded)} kg (tổng tạ đòn). Hiệp đầu thấy nặng quá thì giảm 1 nấc.`;
+    }
+    const steps = (weights && Array.isArray(weights.steps) && weights.steps.length)
+      ? weights.steps
+      : [{ kg: 2.5 }, { kg: 3 }, { kg: 4 }, { kg: 5 }, { kg: 5.5 }, { kg: 6.5 }, { kg: 7 }, { kg: 7.5 }, { kg: 8 }, { kg: 9 }, { kg: 9.5 }, { kg: 10.5 }, { kg: 11.5 }, { kg: 12 }, { kg: 14.5 }];
+    const picked = floorToStep(rawKg, steps, maxDb);
+    if (rawKg >= maxDb - 0.01 && picked >= Math.min(maxDb, steps[steps.length - 1].kg) - 0.01) {
+      return `Gợi ý thử: ${formatKg(picked)} kg — dùng tạ nặng nhất, làm chậm 3 giây lúc hạ.`;
+    }
+    return `Gợi ý thử: ${formatKg(picked)} kg. Hiệp đầu thấy nặng quá thì giảm 1 nấc.`;
+  }
+
+  // ===================== Lọc & chấm điểm bài =====================
+  function normalizeEquipment(eq) {
+    const set = new Set(Array.isArray(eq) ? eq : []);
+    set.add('bodyweight');
+    return set;
+  }
+
+  function hasAllRequires(entry, eqSet) {
+    return (entry.requires || []).every(r => eqSet.has(r));
+  }
+
+  function isExcluded(name, excludedSet) {
+    return excludedSet && excludedSet.has(name);
+  }
+
+  function isStressBlocked(entry, limitations) {
+    if (!Array.isArray(limitations) || !limitations.length) return false;
+    return (entry.stress || []).some(s => limitations.includes(s));
+  }
+
+  function isHighImpactBlocked(entry, params, blockIndex) {
+    if (entry.impact !== 'high') return false;
+    const bmi = calcBMI(params.weightKg, params.heightCm);
+    if (bmi >= 30) return true;
+    if (bmi >= 27.5 && blockIndex === 0) return true;
+    if (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) >= 50) return true;
+    return false;
+  }
+
+  function isEligible(name, entry, pattern, params, eqSet, excludedSet, blockIndex, strictLevel) {
+    if (!entry || !entry.ready) return false;
+    if (pattern && entry.pattern !== pattern) return false;
+    if (!hasAllRequires(entry, eqSet)) return false;
+    if (isExcluded(name, excludedSet)) return false;
+    if (isStressBlocked(entry, params.limitations)) return false;
+    if (isHighImpactBlocked(entry, params, blockIndex)) return false;
+    const maxLv = levelMaxNum(effectiveLevel(params));
+    if (strictLevel) {
+      if (effectiveLevel(params) === 'beginner' && blockIndex === 0 && entry.level > 1) return false;
+      if (entry.level > maxLv) return false;
+    } else if (entry.level > maxLv + 1) {
+      return false;
+    }
+    return true;
+  }
+
+  function scoreExercise(name, entry, params, eqSet, prevBlockUsed, rng) {
+    let score = 0;
+    const hasWeights = eqSet.has('dumbbell') || eqSet.has('dumbbell_pair') || eqSet.has('barbell');
+    if (hasWeights && (entry.requires || []).some(r => r === 'dumbbell' || r === 'dumbbell_pair' || r === 'barbell')) {
+      score += 2;
+    }
+    const maxLv = levelMaxNum(effectiveLevel(params));
+    if (entry.level === maxLv) score += 1;
+    if (params.gender === 'female' && ['glute_bridge', 'hip_abduction', 'glute_iso', 'lunge'].includes(entry.pattern)) {
+      score += 1;
+    }
+    if (params.goal === 'glutes' && LOWER_PATTERNS.has(entry.pattern)) score += 2;
+    if (params.goal === 'muscle' && entry.kind === 'compound') score += 1;
+    if (Array.isArray(params.focus) && params.focus.length) {
+      const mSet = new Set();
+      params.focus.forEach(f => {
+        if (f === 'arms') { mSet.add('biceps'); mSet.add('triceps'); }
+        else if (f === 'legs') { mSet.add('quads'); mSet.add('hamstrings'); mSet.add('calves'); }
+        else mSet.add(f);
+      });
+      if ((entry.muscle_groups && entry.muscle_groups.primary || []).some(m => mSet.has(m))) score += 2;
+    }
+    if (prevBlockUsed && prevBlockUsed.has(name) && entry.kind !== 'compound') {
+      score -= 3;
+    }
+    // Nhiễu nhỏ theo seed để phá thế hòa một cách xác định
+    score += rng() * 0.5;
+    return score;
+  }
+
+  function pickForPatternList(patternSpec, params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, weekUsed, prevBlockUsed, rng, preferName = null) {
+    if (preferName && catalog[preferName]) {
+      const e = catalog[preferName];
+      if (!sessionUsed.has(preferName) && isEligible(preferName, e, null, params, eqSet, excludedSet, blockIndex, false)) {
+        return { name: preferName, pattern: e.pattern, usedFallback: false };
+      }
+    }
+    const primaries = String(patternSpec).split('|').map(s => s.trim()).filter(Boolean);
+    const expanded = [];
+    const seenPat = new Set();
+    const pushPat = (p, isFb) => { if (!seenPat.has(p)) { seenPat.add(p); expanded.push({ p, isFb }); } };
+    primaries.forEach(p => pushPat(p, false));
+    // Không thêm fallback ở đây; thử primaries trước rồi mới tới fallback
+    const tryCandidates = (p, strictLv, allowWeekDup) => {
+      const cands = [];
+      for (const [name, entry] of Object.entries(catalog)) {
+        if (sessionUsed.has(name)) continue;
+        if (!allowWeekDup && entry.kind !== 'compound' && weekUsed.has(name)) continue;
+        if (isEligible(name, entry, p, params, eqSet, excludedSet, blockIndex, strictLv)) {
+          cands.push({ name, entry, score: scoreExercise(name, entry, params, eqSet, prevBlockUsed, rng) });
+        }
+      }
+      cands.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+      return cands[0] ? cands[0].name : null;
+    };
+
+    // 1. Thử pattern chính (ưu tiên không lặp trong tuần + strict level)
+    for (const { p } of expanded) {
+      const n = tryCandidates(p, true, false) || tryCandidates(p, true, true) || tryCandidates(p, false, false) || tryCandidates(p, false, true);
+      if (n) return { name: n, pattern: p, usedFallback: false };
+    }
+    // 2. Thử fallback theo patternFallbacks
+    const fbMap = (rules && rules.patternFallbacks) || {};
+    for (const { p } of expanded) {
+      for (const fb of (fbMap[p] || [])) {
+        if (seenPat.has(fb)) continue;
+        seenPat.add(fb);
+        const n = tryCandidates(fb, true, false) || tryCandidates(fb, true, true) || tryCandidates(fb, false, false) || tryCandidates(fb, false, true);
+        if (n) return { name: n, pattern: fb, usedFallback: true, wantedPattern: primaries[0] };
+      }
+    }
+    return null;
+  }
+
+  // ===================== Xếp thứ tự bài trong buổi (mục 11.1) =====================
+  function kindRank(entry) {
+    if (!entry) return 9;
+    if (entry.kind === 'compound') return 0;
+    if (entry.kind === 'isolation') return 1;
+    if (entry.kind === 'core') return 2;
+    if (entry.kind === 'conditioning') return 3;
+    return 4;
+  }
+
+  function orderSessionSlots(slots, catalog) {
+    const sorted = [...slots].sort((a, b) => {
+      const ra = kindRank(catalog[a.name]);
+      const rb = kindRank(catalog[b.name]);
+      if (ra !== rb) return ra - rb;
+      return a.origIdx - b.origIdx;
+    });
+    // Cố gắng tránh hai bài liên tiếp cùng nhóm cơ chính trong cùng bậc kind
+    for (let i = 1; i < sorted.length - 1; i++) {
+      const prev = catalog[sorted[i - 1].name];
+      const cur = catalog[sorted[i].name];
+      if (!prev || !cur || prev.kind !== cur.kind) continue;
+      const p0 = (prev.muscle_groups && prev.muscle_groups.primary && prev.muscle_groups.primary[0]) || '';
+      const c0 = (cur.muscle_groups && cur.muscle_groups.primary && cur.muscle_groups.primary[0]) || '';
+      if (p0 && p0 === c0) {
+        for (let j = i + 1; j < sorted.length; j++) {
+          const cand = catalog[sorted[j].name];
+          if (!cand || cand.kind !== cur.kind) break;
+          const j0 = (cand.muscle_groups && cand.muscle_groups.primary && cand.muscle_groups.primary[0]) || '';
+          if (j0 !== p0) {
+            const tmp = sorted[i]; sorted[i] = sorted[j]; sorted[j] = tmp;
+            break;
+          }
+        }
+      }
+    }
+    return sorted;
+  }
+
+  // ===================== Số hiệp, số lần, nghỉ cơ sở (mục 4.3) =====================
+  function basePrescription(name, params, catalog, rules) {
+    const entry = catalog[name];
+    const goal = params.goal || 'fitness';
+    const presc = (rules && rules.prescription && rules.prescription[goal]) || {};
+    let p;
+    if (entry.kind === 'core') p = presc.core || { sets: 3, reps_min: 12, reps_max: 15, rest: '45s' };
+    else if (entry.kind === 'conditioning') p = { sets: 2, reps_min: 12, reps_max: 15, rest: '45s' };
+    else if (entry.kind === 'compound') {
+      if (goal === 'glutes') {
+        p = LOWER_PATTERNS.has(entry.pattern)
+          ? (presc.compound_lower || { sets: 4, reps_min: 10, reps_max: 15, rest: '75s' })
+          : (presc.compound_upper || { sets: 3, reps_min: 10, reps_max: 12, rest: '75s' });
+      } else {
+        p = presc.compound || { sets: 3, reps_min: 10, reps_max: 12, rest: '75s' };
+      }
+    } else {
+      p = presc.isolation || { sets: 3, reps_min: 12, reps_max: 15, rest: '60s' };
+    }
+    let restSec = parseInt(String(p.rest || '60'), 10) || 60;
+    if (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) >= 50) {
+      restSec += 15;
+    }
+    const isHold = HOLD_EXERCISES.has(name);
+    const isAmrap = AMRAP_EXERCISES.has(name);
+    return {
+      sets: p.sets,
+      reps_min: isHold ? 30 : (isAmrap ? null : p.reps_min),
+      reps_max: isHold ? 40 : (isAmrap ? null : p.reps_max),
+      reps_mode: isHold ? 'hold_sec' : (isAmrap ? 'amrap_leave_in_reserve' : 'reps'),
+      rest: `${restSec}s`,
+      restSec,
+    };
+  }
+
+  // ===================== Ước tính thời gian buổi (mục 11.3) =====================
+  function parseRestSec(txt) {
+    const m = String(txt || '').match(/(\d+)/);
+    return m ? Number(m[1]) : 60;
+  }
+
+  function estimateSessionMinutes(blocks, params = {}, catalog = {}) {
+    let totalSec = 0;
+    const hasWarm = blocks.some(b => b.type === 'warmup');
+    const hasCool = blocks.some(b => b.type === 'cooldown');
+    const defaultWarm = (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) >= 50) ? 12 : 8;
+    if (!hasWarm) totalSec += defaultWarm * 60;
+    if (!hasCool) totalSec += 5 * 60;
+    for (const b of blocks) {
+      if (b.type === 'warmup' || b.type === 'cooldown') {
+        totalSec += (Number(b.minutes) || 5) * 60;
+      } else if (b.type === 'exercise') {
+        const v = b.one_dumbbell || b.full_kit;
+        if (!v) continue;
+        const entry = catalog[v.name] || {};
+        const sets = Number(v.sets) || 3;
+        const perSide = !!(v.per_side || entry.per_side);
+        let workSec;
+        if (v.reps_mode === 'hold_sec' || HOLD_EXERCISES.has(v.name)) {
+          workSec = (Number(v.reps_max) || 35) * (perSide ? 2 : 1);
+        } else if (v.reps_mode === 'amrap_leave_in_reserve' || AMRAP_EXERCISES.has(v.name)) {
+          workSec = 10 * 3;
+        } else {
+          const repsMax = Number(v.reps_max) || Number(v.reps_min) || 12;
+          workSec = repsMax * 3 * (perSide ? 2 : 1);
+        }
+        const restSec = parseRestSec(v.rest);
+        totalSec += 60 + sets * (workSec + restSec);
+      } else if (b.type === 'circuit') {
+        totalSec += (Number(b.estMinutes) || 7) * 60;
+      } else if (b.type === 'cardio') {
+        totalSec += (Number(b.minutes) || 7) * 60;
+      } else if (b.type === 'abs') {
+        totalSec += (Number(b.minutes) || 6) * 60;
+      }
+    }
+    return Math.round(totalSec / 60);
+  }
+
+  function estimateSlotListMinutes(slots, params, catalog, finisherMin, weekNum = 1) {
+    const isBegW1 = effectiveLevel(params) === 'beginner' && weekNum <= 2;
+    const eqSet = normalizeEquipment(params.equipment);
+    const hasTwoTiers = eqSet.has('dumbbell') && (eqSet.has('dumbbell_pair') || eqSet.has('barbell'));
+    const excludedSet = new Set(Array.isArray(params.excluded) ? params.excluded : []);
+    const fakeBlocks = slots.map(s => {
+      const checkName = hasTwoTiers ? findAltVariant(s.name, 'one', params, catalog, eqSet, excludedSet, 0) : s.name;
+      return {
+        type: 'exercise',
+        one_dumbbell: {
+          name: checkName,
+          sets: (isBegW1 && s.sets > 2) ? s.sets - 1 : s.sets,
+          reps_min: s.reps_min,
+          reps_max: s.reps_max,
+          reps_mode: s.reps_mode,
+          rest: `${s.restSec}s`,
+          per_side: !!(catalog[checkName] && catalog[checkName].per_side),
+        },
+      };
+    });
+    const warmMin = (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) >= 50) ? 12 : 8;
+    fakeBlocks.unshift({ type: 'warmup', minutes: warmMin });
+    if (finisherMin > 0) fakeBlocks.push({ type: 'cardio', minutes: finisherMin });
+    fakeBlocks.push({ type: 'cooldown', minutes: 5 });
+    return estimateSessionMinutes(fakeBlocks, params, catalog);
+  }
+
+  // ===================== Xếp buổi vào trainingDays (mục 11.1) =====================
+  function circularDist(a, b) {
+    const d = Math.abs(a - b) % 7;
+    return Math.min(d, 7 - d);
+  }
+
+  function scheduleSessionsToDays(sessionNames, trainingDays, goal, rules) {
+    const days = [...trainingDays].sort((a, b) => a - b);
+    const regionMap = (rules && rules.sessionRegion) || {};
+    const regions = sessionNames.map(n => regionMap[n] || 'full');
+
+    // Với 3..6 buổi: thử mọi hoán vị (tối đa 6! = 720) để tối đa hóa khoảng cách cùng vùng
+    // và đặt Cardio+Bụng giữa hai buổi chân
+    let bestPerm = sessionNames;
+    let bestScore = -1e9;
+    const n = sessionNames.length;
+    const used = Array(n).fill(false);
+    const cur = Array(n);
+
+    function scorePerm(perm) {
+      let sc = 0;
+      const regs = perm.map(s => regionMap[s] || 'full');
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const dist = circularDist(days[i], days[j]);
+          if (regs[i] === regs[j]) {
+            sc += dist * 5;
+            if (dist === 1) sc -= 30;
+          }
+          // Với 4 buổi thân trên/dưới hoặc Mông/trên: xen kẽ
+          if ((regs[i] === 'lower' && regs[j] === 'lower') && dist === 1) sc -= 20;
+          if ((regs[i] === 'upper' && regs[j] === 'upper') && dist === 1) sc -= 10;
+        }
+        // Ưu tiên Cardio+Bụng nằm giữa 2 buổi lower (kề trước & kề sau khác lower)
+        if (regs[i] === 'cardio') {
+          const prevR = regs[(i - 1 + n) % n];
+          const nextR = regs[(i + 1) % n];
+          if (prevR === 'lower' && nextR === 'lower') sc += 25;
+        }
+      }
+      // Giữ thứ tự gốc nhẹ để tự nhiên (Toàn thân A→B→C, Thân trên A→dưới A→trên B→dưới B)
+      for (let i = 0; i < n; i++) {
+        if (perm[i] === sessionNames[i]) sc += 0.2;
+      }
+      // Đẩy/Kéo/Chân: giữ Đẩy trước Kéo trước Chân nhẹ
+      const orderHint = { push: 0, pull: 1, lower: 2, upper: 0, cardio: 3, full: 0 };
+      if (orderHint[regs[0]] === 0) sc += 0.5;
+      return sc;
+    }
+
+    function permute(idx) {
+      if (idx === n) {
+        const sc = scorePerm(cur);
+        if (sc > bestScore) { bestScore = sc; bestPerm = [...cur]; }
+        return;
+      }
+      for (let i = 0; i < n; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        cur[idx] = sessionNames[i];
+        permute(idx + 1);
+        used[i] = false;
+      }
+    }
+    if (n <= 6) permute(0);
+
+    // Chú ý tránh 3 ngày liên tiếp toàn thân làm nặng chân ở giữa
+    const map = {};
+    days.forEach((d, idx) => { map[d] = bestPerm[idx]; });
+    return { scheduleByDow: map, orderedSessions: bestPerm, orderedDays: days };
+  }
+
+  // ===================== Lên trình bài tay không (mục 4.6) =====================
+  function recentSessionsForExercise(name, logs, beforeDate) {
+    if (!logs || typeof logs !== 'object') return [];
+    const out = [];
+    const dates = Object.keys(logs).filter(d => !beforeDate || d < beforeDate).sort().reverse();
+    for (const d of dates) {
+      const log = logs[d];
+      if (!log || !log.ex) continue;
+      for (const e of Object.values(log.ex)) {
+        if (!e || !Array.isArray(e.sets)) continue;
+        const matched = e.sets.filter(x => x && x.ok && (!x.name || x.name === name));
+        if (e.name === name && matched.length) {
+          out.push({ date: d, sets: matched, reps_min: e.reps_min, reps_max: e.reps_max, reps_mode: e.reps_mode });
+          break;
+        }
+      }
+      if (out.length >= 2) break;
+    }
+    return out;
+  }
+
+  function maybeProgressBW(name, catalog, logs, params, eqSet, excludedSet, blockIndex) {
+    const entry = catalog[name];
+    if (!entry || entry.start_ratio !== null) return name;
+    const rec = recentSessionsForExercise(name, logs, null);
+    if (rec.length < 2) return name;
+    const hitHarder = rec.every(s => {
+      if (s.reps_mode === 'amrap_leave_in_reserve') {
+        return s.sets.every(x => (parseFloat(x.r) || 0) > 15);
+      }
+      const targetMax = s.reps_max || 15;
+      return s.sets.every(x => (parseFloat(x.r) || 0) >= targetMax);
+    });
+    const hitEasier = rec.every(s => {
+      const targetMin = s.reps_min || 8;
+      return s.sets.every(x => (parseFloat(x.r) || 0) < targetMin);
+    });
+    if (hitHarder && entry.harder && isEligible(entry.harder, catalog[entry.harder], null, params, eqSet, excludedSet, blockIndex, false)) {
+      return entry.harder;
+    }
+    if (hitEasier && entry.easier && isEligible(entry.easier, catalog[entry.easier], null, params, eqSet, excludedSet, blockIndex, false)) {
+      return entry.easier;
+    }
+    return name;
+  }
+
+  // ===================== Đếm khối lượng tuần & cân bằng (mục 11.1, 11.2, 11.3) =====================
+  function computeWeeklyVolume(sessionsByKey, catalog, params = null, weekNum = 3) {
+    const vol = {
+      chest: 0, back: 0, shoulders: 0, biceps: 0, triceps: 0,
+      quads: 0, hamstrings: 0, glutes: 0, calves: 0, abs: 0,
+    };
+    let pushSets = 0;
+    let pullSets = 0;
+    const isBegW1 = params && effectiveLevel(params) === 'beginner' && weekNum <= 2;
+    for (const slots of Object.values(sessionsByKey)) {
+      for (const s of slots) {
+        const e = catalog[s.name];
+        if (!e || !e.muscle_groups) continue;
+        const rawSets = Number(s.sets) || 0;
+        const sets = (isBegW1 && rawSets > 2) ? rawSets - 1 : rawSets;
+        for (const m of (e.muscle_groups.primary || [])) if (m in vol) vol[m] += sets;
+        for (const m of (e.muscle_groups.secondary || [])) if (m in vol) vol[m] += sets * 0.5;
+        if (PUSH_PATTERNS.has(e.pattern)) pushSets += sets;
+        if (PULL_PATTERNS.has(e.pattern)) pullSets += sets;
+      }
+    }
+    return { vol, pushSets, pullSets };
+  }
+
+  function focusMuscleSet(params) {
+    const set = new Set();
+    for (const f of (params.focus || [])) {
+      if (f === 'arms') { set.add('biceps'); set.add('triceps'); }
+      else if (f === 'legs') { set.add('quads'); set.add('hamstrings'); set.add('calves'); }
+      else set.add(f);
+    }
+    return set;
+  }
+
+  function enforceNonConsecutiveHeavy(orderedDays, scheduleByDow, sessionsByKey, catalog) {
+    // Nếu một nhóm cơ primary >= 4 hiệp ở 2 ngày liên tiếp (vòng tròn CN->T2), giảm ngày sau xuống 2 hiệp
+    const daySet = new Set(orderedDays);
+    for (let idx = 0; idx < orderedDays.length; idx++) {
+      const d = orderedDays[idx];
+      const nextD = (d + 1) % 7;
+      if (!daySet.has(nextD)) continue;
+      const curKey = scheduleByDow[d];
+      const nxtKey = scheduleByDow[nextD];
+      const curSlots = sessionsByKey[curKey] || [];
+      const nxtSlots = sessionsByKey[nxtKey] || [];
+      const curPrim = {};
+      for (const s of curSlots) {
+        const e = catalog[s.name];
+        for (const m of ((e && e.muscle_groups && e.muscle_groups.primary) || [])) {
+          curPrim[m] = (curPrim[m] || 0) + s.sets;
+        }
+      }
+      const heavyMuscles = Object.keys(curPrim).filter(m => curPrim[m] >= 4);
+      if (!heavyMuscles.length) continue;
+      for (const m of heavyMuscles) {
+        let nxtTotal = 0;
+        const matching = [];
+        for (const s of nxtSlots) {
+          const e = catalog[s.name];
+          if ((e && e.muscle_groups && e.muscle_groups.primary || []).includes(m)) {
+            nxtTotal += s.sets;
+            matching.push(s);
+          }
+        }
+        while (nxtTotal >= 4 && matching.some(s => s.sets > 1)) {
+          const target = matching.sort((a, b) => b.sets - a.sets)[0];
+          if (target.sets <= 1) break;
+          target.sets -= 1;
+          nxtTotal -= 1;
+        }
+      }
+    }
+  }
+
+  function isAdjacentDay(d, daySet) {
+    return daySet.has((d + 6) % 7) || daySet.has((d + 1) % 7);
+  }
+
+  function muscleHeavyOnAdjacent(m, dow, orderedDays, scheduleByDow, sessionsByKey, catalog) {
+    const daySet = new Set(orderedDays);
+    for (const adj of [(dow + 6) % 7, (dow + 1) % 7]) {
+      if (!daySet.has(adj)) continue;
+      const key = scheduleByDow[adj];
+      const slots = sessionsByKey[key] || [];
+      let sum = 0;
+      for (const s of slots) {
+        const e = catalog[s.name];
+        if ((e && e.muscle_groups && e.muscle_groups.primary || []).includes(m)) sum += s.sets;
+      }
+      if (sum >= 4) return true;
+    }
+    return false;
+  }
+
+  function balanceBlock(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog, rules, eqSet, excludedSet, blockIndex, rng) {
+    const lv = effectiveLevel(params);
+    const volCfg = (rules && rules.weeklyVolume && rules.weeklyVolume[lv]) || { normal: [6, 10], focus: [9, 12], glutes: [9, 14] };
+    const fSet = focusMuscleSet(params);
+    const targetMin = Number(params.minutes) || 45;
+    const minAllowed = targetMin - 5;
+    const maxAllowed = targetMin + 5;
+
+    // 1. Khử 3 ngày liên tiếp Toàn thân: buổi giữa nhẹ chân hơn
+    const daySet = new Set(orderedDays);
+    for (const d of orderedDays) {
+      const prev = (d + 6) % 7;
+      const next = (d + 1) % 7;
+      const key = scheduleByDow[d];
+      if (daySet.has(prev) && daySet.has(next) && /^Toàn thân/.test(key)) {
+        for (const s of (sessionsByKey[key] || [])) {
+          const e = catalog[s.name];
+          if (e && LOWER_PATTERNS.has(e.pattern) && s.sets > 2) s.sets = 2;
+        }
+      }
+    }
+
+    // 2. Cân bằng Kéo >= Đẩy trong tuần
+    for (let iter = 0; iter < 12; iter++) {
+      const { pushSets, pullSets } = computeWeeklyVolume(sessionsByKey, catalog);
+      if (pullSets >= pushSets) break;
+      let changed = false;
+      // Ưu tiên tăng hiệp bài kéo ở buổi chưa quá giờ
+      for (const d of orderedDays) {
+        const key = scheduleByDow[d];
+        const slots = sessionsByKey[key];
+        const est = estimateSlotListMinutes(slots, params, catalog, finishersByKey[key] || 0);
+        if (est >= maxAllowed - 1) continue;
+        const pullSlot = slots.find(s => {
+          const e = catalog[s.name];
+          if (!e || !PULL_PATTERNS.has(e.pattern) || s.sets >= 5) return false;
+          const prim = (e.muscle_groups && e.muscle_groups.primary) || [];
+          return !prim.some(m => muscleHeavyOnAdjacent(m, d, orderedDays, scheduleByDow, sessionsByKey, catalog));
+        });
+        if (pullSlot) { pullSlot.sets++; changed = true; break; }
+      }
+      if (!changed) {
+        // Nếu không thêm được kéo thì giảm bài đẩy (tối thiểu 2 hiệp)
+        for (const d of orderedDays) {
+          const key = scheduleByDow[d];
+          const slots = sessionsByKey[key];
+          const pushSlot = [...slots].reverse().find(s => {
+            const e = catalog[s.name];
+            return e && PUSH_PATTERNS.has(e.pattern) && s.sets > 2;
+          });
+          if (pushSlot) { pushSlot.sets--; changed = true; break; }
+        }
+      }
+      if (!changed) break;
+    }
+
+    // 3. Cân bằng nhẹ khối lượng theo nhóm cơ mục tiêu (ưu tiên focus/glutes/fat_loss abs)
+    const boostMuscles = new Set([...fSet]);
+    if (params.goal === 'glutes') { boostMuscles.add('glutes'); boostMuscles.add('hamstrings'); }
+    if (params.goal === 'fat_loss') boostMuscles.add('abs');
+    for (const d of orderedDays) {
+      const key = scheduleByDow[d];
+      const slots = sessionsByKey[key];
+      const est = estimateSlotListMinutes(slots, params, catalog, finishersByKey[key] || 0);
+      if (est >= maxAllowed - 2) continue;
+      for (const s of slots) {
+        const e = catalog[s.name];
+        if (!e || s.sets >= 5) continue;
+        const prim = (e.muscle_groups && e.muscle_groups.primary) || [];
+        const isBoost = prim.some(m => boostMuscles.has(m));
+        if (!isBoost) continue;
+        const { vol } = computeWeeklyVolume(sessionsByKey, catalog);
+        const hi = params.goal === 'glutes' && prim.includes('glutes') ? volCfg.glutes[1] : (fSet.size && prim.some(m => fSet.has(m)) ? volCfg.focus[1] : volCfg.normal[1]);
+        if (prim.every(m => (vol[m] || 0) < hi) && !prim.some(m => muscleHeavyOnAdjacent(m, d, orderedDays, scheduleByDow, sessionsByKey, catalog))) {
+          if (estimateSlotListMinutes(slots, params, catalog, finishersByKey[key] || 0) + 2 <= maxAllowed) {
+            s.sets++;
+            break;
+          }
+        }
+      }
+    }
+
+    // 4. Đảm bảo không tập nặng >=4 hiệp cùng 1 nhóm cơ ở 2 ngày liên tiếp
+    enforceNonConsecutiveHeavy(orderedDays, scheduleByDow, sessionsByKey, catalog);
+
+    // 5. Cân bằng thời gian từng buổi vào [minutes - 5, minutes + 5] (mục 11.3, tính cả week 1)
+    for (const d of orderedDays) {
+      const key = scheduleByDow[d];
+      const slots = sessionsByKey[key];
+      let finMin = finishersByKey[key] || 0;
+
+      // Rút gọn nếu dài hơn minutes + 5
+      for (let guard = 0; guard < 36; guard++) {
+        const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
+        if (est <= maxAllowed) break;
+        let trimmed = false;
+        const isoNonFocus = slots.filter(s => {
+          const e = catalog[s.name];
+          if (!e || s.sets <= 2) return false;
+          const prim = (e.muscle_groups && e.muscle_groups.primary) || [];
+          return (e.kind !== 'compound') && !prim.some(m => fSet.has(m));
+        }).sort((a, b) => b.sets - a.sets);
+        if (isoNonFocus.length) {
+          isoNonFocus[0].sets--;
+          trimmed = true;
+        }
+        if (!trimmed) {
+          const anyDec = [...slots].reverse().find(s => s.sets > 2);
+          if (anyDec) { anyDec.sets--; trimmed = true; }
+        }
+        if (!trimmed && finMin > 0) {
+          finMin = Math.max(0, finMin - 2);
+          finishersByKey[key] = finMin;
+          trimmed = true;
+        }
+        if (!trimmed && slots.length > 2) {
+          const dropIdx = [...slots].map((s, idx) => ({ s, idx, e: catalog[s.name] }))
+            .reverse()
+            .find(x => x.e && !CORE_PATTERNS.has(x.e.pattern) && !PULL_PATTERNS.has(x.e.pattern));
+          if (dropIdx) { slots.splice(dropIdx.idx, 1); trimmed = true; }
+          else { slots.pop(); trimmed = true; }
+        }
+        if (!trimmed) {
+          const anyDec2 = [...slots].reverse().find(s => s.sets > 1);
+          if (anyDec2) { anyDec2.sets--; trimmed = true; }
+        }
+        if (!trimmed) break;
+      }
+
+      // Kéo dài nếu ngắn hơn minutes - 5
+      for (let guard = 0; guard < 36; guard++) {
+        const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
+        if (est >= minAllowed) break;
+        let expanded = false;
+        const candGrow = [...slots].sort((a, b) => {
+          const ea = catalog[a.name], eb = catalog[b.name];
+          const fa = ((ea && ea.muscle_groups && ea.muscle_groups.primary) || []).some(m => boostMuscles.has(m)) ? 1 : 0;
+          const fb = ((eb && eb.muscle_groups && eb.muscle_groups.primary) || []).some(m => boostMuscles.has(m)) ? 1 : 0;
+          if (fa !== fb) return fb - fa;
+          return a.sets - b.sets;
+        }).find(s => {
+          if (s.sets >= 5) return false;
+          const e = catalog[s.name];
+          const prim = (e && e.muscle_groups && e.muscle_groups.primary) || [];
+          return !prim.some(m => muscleHeavyOnAdjacent(m, d, orderedDays, scheduleByDow, sessionsByKey, catalog));
+        });
+        if (candGrow) {
+          candGrow.sets++;
+          expanded = true;
+        }
+        if (!expanded && slots.length < 7) {
+          const sessionUsed = new Set(slots.map(s => s.name));
+          const extra = pickForPatternList('core_anti_ext|core_flex|core_anti_lat|core_rot|rear_delt|horizontal_pull', params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, new Set(), null, rng);
+          if (extra) {
+            const ee = catalog[extra.name];
+            const prim = (ee && ee.muscle_groups && ee.muscle_groups.primary) || [];
+            // Không thêm bài khiến nhóm cơ >= 4 hiệp 2 ngày liên tiếp
+            const curSame = slots.reduce((sum, s) => {
+              const e2 = catalog[s.name];
+              return sum + ((e2 && e2.muscle_groups && (e2.muscle_groups.primary || []).some(m => prim.includes(m))) ? s.sets : 0);
+            }, 0);
+            const adjHeavy = prim.some(m => muscleHeavyOnAdjacent(m, d, orderedDays, scheduleByDow, sessionsByKey, catalog));
+            if (!(adjHeavy && curSame + 2 >= 4)) {
+              const p = basePrescription(extra.name, params, catalog, rules);
+              slots.push({ name: extra.name, pattern: extra.pattern, sets: Math.min(2, p.sets), reps_min: p.reps_min, reps_max: p.reps_max, reps_mode: p.reps_mode, restSec: p.restSec, origIdx: slots.length });
+              expanded = true;
+            }
+          }
+        }
+        if (!expanded && finMin < 24) {
+          finMin += Math.min(4, minAllowed - est);
+          finishersByKey[key] = finMin;
+          expanded = true;
+        }
+        if (!expanded) break;
+      }
+    }
+
+    // 6. Đảm bảo Kéo >= Đẩy cả ở tuần thường lẫn tuần 1 (sau khi beginner trừ 1 hiệp nếu sets > 2)
+    for (const checkWeek of [1, 3]) {
+      for (let guard = 0; guard < 16; guard++) {
+        const { pushSets, pullSets } = computeWeeklyVolume(sessionsByKey, catalog, params, checkWeek);
+        if (pullSets >= pushSets) break;
+        let fixed = false;
+        for (const d of orderedDays) {
+          const key = scheduleByDow[d];
+          const slots = sessionsByKey[key];
+          const est = estimateSlotListMinutes(slots, params, catalog, finishersByKey[key] || 0, 1);
+          if (est <= maxAllowed - 1) {
+            const pullSlot = slots.find(s => {
+              const e = catalog[s.name];
+              return e && PULL_PATTERNS.has(e.pattern) && s.sets < 5;
+            });
+            if (pullSlot) { pullSlot.sets++; fixed = true; break; }
+          }
+        }
+        if (!fixed) {
+          for (const d of orderedDays) {
+            const key = scheduleByDow[d];
+            const slots = sessionsByKey[key];
+            const pullSlot = slots.find(s => {
+              const e = catalog[s.name];
+              return e && PULL_PATTERNS.has(e.pattern) && s.sets < 5;
+            });
+            if (pullSlot) {
+              pullSlot.sets++;
+              // Cân thời gian lại ngay nếu bị lố
+              const est2 = estimateSlotListMinutes(slots, params, catalog, finishersByKey[key] || 0, 1);
+              if (est2 > maxAllowed) {
+                const pushSame = [...slots].reverse().find(s => { const e = catalog[s.name]; return e && PUSH_PATTERNS.has(e.pattern) && s.sets > 2; });
+                if (pushSame) pushSame.sets--;
+              }
+              fixed = true; break;
+            }
+          }
+        }
+        if (!fixed) {
+          for (const d of orderedDays) {
+            const key = scheduleByDow[d];
+            const slots = sessionsByKey[key];
+            const pushSlot = [...slots].reverse().find(s => {
+              const e = catalog[s.name];
+              return e && PUSH_PATTERNS.has(e.pattern) && s.sets > 2;
+            });
+            if (pushSlot) { pushSlot.sets--; fixed = true; break; }
+          }
+        }
+        if (!fixed) break;
+      }
+    }
+
+    // 7. Đảm bảo không 2 ngày liên tiếp >= 4 hiệp sau khi kéo giãn thời gian
+    enforceNonConsecutiveHeavy(orderedDays, scheduleByDow, sessionsByKey, catalog);
+
+    // 8. Đảm bảo tuần luôn có ít nhất 1 bài bụng (nếu bộ dụng cụ có bài bụng hợp lệ)
+    const hasCoreInWeek = Object.values(sessionsByKey).some(slots =>
+      slots.some(s => { const e = catalog[s.name]; return e && (e.muscle_groups && (e.muscle_groups.primary || []).includes('abs')); })
+    );
+    if (!hasCoreInWeek && orderedDays.length) {
+      const targetKey = scheduleByDow[orderedDays[orderedDays.length - 1]];
+      const slots = sessionsByKey[targetKey];
+      const sessionUsed = new Set(slots.map(s => s.name));
+      const corePick = pickForPatternList('core_anti_ext|core_flex|core_anti_lat|core_rot', params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, new Set(), null, rng);
+      if (corePick) {
+        const p = basePrescription(corePick.name, params, catalog, rules);
+        const estNow = estimateSlotListMinutes(slots, params, catalog, finishersByKey[targetKey] || 0, 1);
+        if (estNow + 3 > maxAllowed && slots.length >= 3) {
+          // Thay thế ô đơn khớp cuối không phải kéo
+          const repIdx = [...slots].map((s, idx) => ({ s, idx, e: catalog[s.name] }))
+            .reverse().find(x => x.e && x.e.kind === 'isolation' && !PULL_PATTERNS.has(x.e.pattern));
+          if (repIdx) slots.splice(repIdx.idx, 1);
+        }
+        slots.push({ name: corePick.name, pattern: corePick.pattern, sets: 2, reps_min: p.reps_min, reps_max: p.reps_max, reps_mode: p.reps_mode, restSec: p.restSec, origIdx: slots.length });
+      }
+    }
+
+    // 9. Bảo vệ lần cuối thời gian buổi & không nặng 2 ngày liền
+    enforceNonConsecutiveHeavy(orderedDays, scheduleByDow, sessionsByKey, catalog);
+    for (const d of orderedDays) {
+      const key = scheduleByDow[d];
+      const slots = sessionsByKey[key];
+      let finMin = finishersByKey[key] || 0;
+      for (let g = 0; g < 16; g++) {
+        const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
+        if (est <= maxAllowed) break;
+        const pushOrIso = [...slots].reverse().find(s => { const e = catalog[s.name]; return e && !PULL_PATTERNS.has(e.pattern) && !CORE_PATTERNS.has(e.pattern) && s.sets > 2; });
+        if (pushOrIso) { pushOrIso.sets--; continue; }
+        if (finMin > 0) { finMin = Math.max(0, finMin - 2); finishersByKey[key] = finMin; continue; }
+        const anyS = [...slots].reverse().find(s => s.sets > 2);
+        if (anyS) { anyS.sets--; continue; }
+        const anyS1 = [...slots].reverse().find(s => s.sets > 1);
+        if (anyS1) { anyS1.sets--; continue; }
+        break;
+      }
+      for (let g = 0; g < 12; g++) {
+        const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
+        if (est >= minAllowed) break;
+        if (finMin < 24) {
+          finMin += Math.min(4, minAllowed - est);
+          finishersByKey[key] = finMin;
+        } else break;
+      }
+    }
+    enforceNonConsecutiveHeavy(orderedDays, scheduleByDow, sessionsByKey, catalog);
+  }
+
+  // ===================== Sinh 1 khối 8 tuần =====================
+  function pickFinisherNameList(params, catalog, eqSet, excludedSet, blockIndex) {
+    const cands = [];
+    for (const [name, entry] of Object.entries(catalog)) {
+      if (entry.pattern !== 'conditioning') continue;
+      if (isEligible(name, entry, 'conditioning', params, eqSet, excludedSet, blockIndex, false)) {
+        cands.push(name);
+      }
+    }
+    if (!cands.length) {
+      // Fallback sang bài bụng năng động an toàn
+      for (const n of ['Dead bug', 'Crunch', 'Plank', 'Nâng chân co gối']) {
+        if (catalog[n] && isEligible(n, catalog[n], null, params, eqSet, excludedSet, blockIndex, false)) cands.push(n);
+      }
+    }
+    return cands.slice(0, 3);
+  }
+
+  function generateBlock(params, blockIndex, catalog, rules, logs, prevBlock, overrides) {
+    const rng = mulberry32((Number(params.seed) || 1) + blockIndex * 7919);
+    const eqSet = normalizeEquipment(params.equipment);
+    const excludedSet = new Set(Array.isArray(params.excluded) ? params.excluded : []);
+    const warnings = [];
+    const seenWarn = new Set();
+    const warn = msg => { if (msg && !seenWarn.has(msg)) { seenWarn.add(msg); warnings.push(msg); } };
+
+    const splitGroup = params.goal === 'glutes' ? 'glutes' : 'standard';
+    const dpw = String(params.daysPerWeek || 4);
+    const rawSessions = (rules.splits[splitGroup] && rules.splits[splitGroup][dpw]) || rules.splits.standard['4'];
+    const trainingDays = Array.isArray(params.trainingDays) && params.trainingDays.length === Number(dpw)
+      ? params.trainingDays
+      : (rules.defaultTrainingDays[dpw] || [1, 2, 4, 5]);
+
+    const { scheduleByDow, orderedSessions, orderedDays } = scheduleSessionsToDays(rawSessions, trainingDays, params.goal, rules);
+
+    const prevBlockUsed = new Set();
+    if (prevBlock && prevBlock.sessions) {
+      Object.values(prevBlock.sessions).forEach(arr => (arr || []).forEach(s => prevBlockUsed.add(s.name)));
+    }
+
+    const pushInfo = startingPushup(params, catalog);
+    if (pushInfo.warning && blockIndex === 0) warn(pushInfo.warning);
+    const pullInfo = startingPullup(params, catalog);
+    if (pullInfo.warning && blockIndex === 0) warn(pullInfo.warning);
+
+    const slotCount = (rules.slotCountsByMinutes && rules.slotCountsByMinutes[String(params.minutes || 45)]) || 5;
+    const baseFinisher = (rules.finisherMinutes && rules.finisherMinutes[params.goal] && rules.finisherMinutes[params.goal][String(params.minutes || 45)]) || 0;
+
+    const weekUsed = new Set();
+    const sessionsByKey = {};
+    const finishersByKey = {};
+    const blockOverrides = (overrides && overrides[blockIndex]) || {};
+
+    for (const sessionKey of orderedSessions) {
+      const tpl = (rules.templates && rules.templates[sessionKey]) || rules.templates['Toàn thân A'];
+      let targetSlots = tpl.slice(0, slotCount);
+      if (Number(params.minutes) === 30 && params.goal === 'fat_loss' && targetSlots.length >= 4 && sessionKey !== 'Cardio + Bụng') {
+        targetSlots = [...targetSlots.slice(0, 3), 'conditioning'];
+      }
+      const sessionUsed = new Set();
+      const rawPicked = [];
+      let usedVerticalFallback = false;
+
+      targetSlots.forEach((patSpec, idx) => {
+        const ovName = blockOverrides[sessionKey] && blockOverrides[sessionKey][idx];
+        let prefer = null;
+        if (ovName && catalog[ovName] && isEligible(ovName, catalog[ovName], null, params, eqSet, excludedSet, blockIndex, false)) {
+          prefer = ovName;
+        } else if (patSpec.split('|')[0] === 'horizontal_push' && blockIndex === 0 && pushInfo.chosenName && !eqSet.has('dumbbell') && !eqSet.has('dumbbell_pair')) {
+          prefer = pushInfo.chosenName;
+        } else if (prevBlock && prevBlock.sessions && prevBlock.sessions[sessionKey] && prevBlock.sessions[sessionKey][idx]) {
+          // Giữ bài chính compound qua các khối (mục 4.4) và kiểm tra lên trình bài tay không (mục 4.6)
+          const oldSlot = prevBlock.sessions[sessionKey][idx];
+          const oldEntry = catalog[oldSlot.name];
+          if (oldEntry && oldEntry.kind === 'compound') {
+            prefer = maybeProgressBW(oldSlot.name, catalog, logs, params, eqSet, excludedSet, blockIndex);
+          }
+        }
+        const picked = pickForPatternList(patSpec, params, catalog, rules, eqSet, excludedSet, blockIndex, sessionUsed, weekUsed, prevBlockUsed, rng, prefer);
+        if (!picked) {
+          const wanted = patSpec.split('|')[0];
+          if (LOWER_PATTERNS.has(wanted)) {
+            warn('Một số bài chân/mông tay không chưa sẵn sàng trong thư viện Đợt 1 — sẽ tự động đầy đủ ở Đợt 2.');
+          } else {
+            warn(`Không đủ bài phù hợp cho ô "${wanted}" với bộ dụng cụ/hạn chế hiện tại.`);
+          }
+          return;
+        }
+        if (picked.usedFallback && picked.wantedPattern === 'vertical_pull' && !usedVerticalFallback) {
+          usedVerticalFallback = true;
+          warn('Chưa có xà đơn (hoặc bài xà chưa sẵn sàng) nên đã thay kéo xà bằng bài kéo lưng hiện có.');
+        }
+        sessionUsed.add(picked.name);
+        weekUsed.add(picked.name);
+        const p = basePrescription(picked.name, params, catalog, rules);
+        rawPicked.push({
+          name: picked.name,
+          pattern: picked.pattern,
+          slotPattern: patSpec.split('|')[0],
+          sets: p.sets,
+          reps_min: p.reps_min,
+          reps_max: p.reps_max,
+          reps_mode: p.reps_mode,
+          restSec: p.restSec,
+          origIdx: idx,
+        });
+      });
+
+      sessionsByKey[sessionKey] = orderSessionSlots(rawPicked, catalog);
+      finishersByKey[sessionKey] = baseFinisher;
+    }
+
+    balanceBlock(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog, rules, eqSet, excludedSet, blockIndex, rng);
+
+    const picks = {};
+    for (const key of orderedSessions) {
+      picks[key] = (sessionsByKey[key] || []).map(s => s.name);
+    }
+
+    return {
+      fromWeek: blockIndex * 8 + 1,
+      scheduleByDow,
+      picks,
+      sessions: sessionsByKey,
+      finishers: finishersByKey,
+      finisherExercises: pickFinisherNameList(params, catalog, eqSet, excludedSet, blockIndex),
+      warnings,
+    };
+  }
+
+  // ===================== Tạo chương trình hoàn chỉnh =====================
+  function normalizeParams(raw = {}) {
+    const weeks = [4, 13, 26, 52].includes(Number(raw.weeks)) ? Number(raw.weeks) : 13;
+    const dpw = [3, 4, 5, 6].includes(Number(raw.daysPerWeek)) ? Number(raw.daysPerWeek) : 4;
+    const defaultDays = { 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] }[dpw];
+    let tDays = Array.isArray(raw.trainingDays) ? [...new Set(raw.trainingDays.map(Number).filter(n => n >= 0 && n <= 6))] : defaultDays;
+    if (tDays.length !== dpw) tDays = defaultDays;
+    const eq = [...new Set([...(Array.isArray(raw.equipment) ? raw.equipment : ['bodyweight', 'dumbbell', 'bench', 'mat']), 'bodyweight'])];
+    const lims = Array.isArray(raw.limitations) ? [...new Set(raw.limitations)] : [];
+    const focus = Array.isArray(raw.focus) ? [...new Set(raw.focus)].slice(0, 2) : [];
+    const excluded = Array.isArray(raw.excluded) ? [...new Set(raw.excluded)] : [];
+    return {
+      name: String(raw.name || `Lịch ${weeks === 4 ? '1 tháng' : weeks === 13 ? '3 tháng' : weeks === 26 ? '6 tháng' : '1 năm'}`).trim(),
+      startDate: snapToMonday(raw.startDate || '2027-02-08'),
+      weeks,
+      gender: raw.gender === 'female' ? 'female' : 'male',
+      weightKg: Number(raw.weightKg) || 65,
+      heightCm: Number(raw.heightCm) || 168,
+      level: ['beginner', 'novice', 'intermediate'].includes(raw.level) ? raw.level : 'beginner',
+      goal: ['fat_loss', 'muscle', 'fitness', 'glutes'].includes(raw.goal) ? raw.goal : 'fitness',
+      daysPerWeek: dpw,
+      trainingDays: tDays.sort((a, b) => a - b),
+      minutes: [30, 45, 60].includes(Number(raw.minutes)) ? Number(raw.minutes) : 45,
+      equipment: eq,
+      maxDumbbellKg: Number(raw.maxDumbbellKg) > 0 ? Number(raw.maxDumbbellKg) : 14.5,
+      age: (raw.age === null || raw.age === undefined || raw.age === '') ? null : Number(raw.age),
+      limitations: lims,
+      focus,
+      excluded,
+      seed: Number.isFinite(Number(raw.seed)) ? Number(raw.seed) : 20270208,
+    };
+  }
+
+  function createProgram(rawParams, catalog, rules, logs = {}, existingOverrides = {}) {
+    const params = normalizeParams(rawParams);
+    const warnings = [];
+    const seen = new Set();
+    const addW = m => { if (m && !seen.has(m)) { seen.add(m); warnings.push(m); } };
+
+    const bmi = calcBMI(params.weightKg, params.heightCm);
+    if (bmi < 18.5 && params.goal === 'fat_loss') {
+      addW('Với chỉ số cân/chiều cao hiện tại, nên cân nhắc mục tiêu "Tăng cơ, lên dáng" hoặc "Khỏe và giữ dáng" (bạn vẫn có thể giữ Giảm mỡ).');
+    }
+    if (params.limitations.length) {
+      const limLabels = (rules && rules.limitationLabels) || { knee: 'gối', lower_back: 'lưng dưới', shoulder: 'vai', wrist: 'cổ tay' };
+      const txt = params.limitations.map(l => limLabels[l] || l).join(', ');
+      addW(`Lịch đã tránh các bài nặng cho ${txt}. Đau tăng khi tập thì dừng bài đó và nên đi khám.`);
+    }
+    if (maxConsecutiveDays(params.trainingDays) >= 4) {
+      addW('Bạn đang chọn từ 4 ngày tập liên tiếp trở lên — nên xen 1 ngày nghỉ để cơ hồi phục tốt hơn.');
+    } else if (params.daysPerWeek === 3 && maxConsecutiveDays(params.trainingDays) === 3) {
+      addW('Bạn chọn 3 buổi liên tiếp — nên xen ngày nghỉ để cơ hồi phục (tạm giảm tải chân ở buổi giữa).');
+    }
+    if (params.age !== null && params.age >= 50) {
+      addW('Ưu tiên an toàn tuổi 50+: khởi động 12 phút, nghỉ giữa hiệp +15 giây, không xếp bài bật nhảy.');
+    }
+    if (params.age !== null && params.age < 18) {
+      addW('Dưới 18 tuổi: trình độ tối đa Dưới 1 năm, gợi ý tạ × 0,8 và bỏ tuần kiểm tra tối đa.');
+    }
+
+    const totalBlocks = Math.ceil(params.weeks / 8);
+    const blocks = [];
+    let prevBlock = null;
+    for (let bi = 0; bi < totalBlocks; bi++) {
+      const blk = generateBlock(params, bi, catalog, rules, logs, prevBlock, existingOverrides);
+      blk.warnings.forEach(addW);
+      blocks.push(blk);
+      prevBlock = blk;
+    }
+
+    return {
+      params,
+      blocks,
+      warnings,
+      endDate: endDateOf(params.startDate, params.weeks),
+      nutrition: nutritionTargets(params),
+      goalWeight: goalWeightTarget(params),
+      stepsTarget: stepsTargetFor(params, 1),
+    };
+  }
+
+  // ===================== Dựng một ngày giống plan.json =====================
+  function phaseForWeek(weeks, weekNum, rules) {
+    const list = (rules.phases && rules.phases[String(weeks)]) || [{ name: 'Chính', from: 1, to: weeks }];
+    const found = list.find(p => weekNum >= p.from && weekNum <= p.to);
+    return found ? found.name : list[list.length - 1].name;
+  }
+
+  function findAltVariant(name, targetTier, params, catalog, eqSet, excludedSet, blockIndex) {
+    const entry = catalog[name];
+    if (!entry) return name;
+    if (targetTier === 'full') {
+      if (entry.requires.includes('dumbbell_pair') || entry.requires.includes('barbell')) return name;
+      // Tìm bài cùng pattern có dumbbell_pair hoặc barbell
+      const alt = Object.entries(catalog).find(([k, e]) =>
+        k !== name && e.pattern === entry.pattern &&
+        (e.requires.includes('dumbbell_pair') || e.requires.includes('barbell')) &&
+        isEligible(k, e, entry.pattern, params, eqSet, excludedSet, blockIndex, false)
+      );
+      return alt ? alt[0] : name;
+    }
+    if (entry.requires.includes('dumbbell') || entry.requires.includes('bodyweight')) return name;
+    const alt = Object.entries(catalog).find(([k, e]) =>
+      k !== name && e.pattern === entry.pattern &&
+      (e.requires.includes('dumbbell') || e.requires.includes('bodyweight')) &&
+      isEligible(k, e, entry.pattern, params, eqSet, excludedSet, blockIndex, false)
+    );
+    return alt ? alt[0] : name;
+  }
+
+  function buildDay(program, date, catalog, rules, weights = null) {
+    if (!program || !program.params || !Array.isArray(program.blocks) || !program.blocks.length) return null;
+    const params = program.params;
+    const start = params.startDate;
+    const end = endDateOf(start, params.weeks);
+    if (date < start || date > end) return null;
+
+    const delta = diffDays(start, date);
+    const week = Math.floor(delta / 7) + 1;
+    const blockIdx = Math.min(program.blocks.length - 1, Math.floor((week - 1) / 8));
+    const blk = program.blocks[blockIdx];
+    const dow = dowOf(date);
+    const basePhase = phaseForWeek(params.weeks, week, rules);
+
+    const isDeload = (params.weeks > 4) && (week % 4 === 0) && (week < params.weeks);
+    const isTestWeek = (week === params.weeks) && !(params.age !== null && params.age < 18);
+    const phase = isDeload ? `${basePhase} · Giảm tải` : (isTestWeek ? `${basePhase} · Kiểm tra` : basePhase);
+
+    const stepsTarget = stepsTargetFor(params, week);
+    const habits = ['Đủ đạm', `${formatSteps(stepsTarget)} bước`, 'Ngủ 7 tiếng'];
+    const isMeasureDay = (delta % 28 === 0); // đầu mỗi chu kỳ 4 tuần
+    const isPhotoDay = (delta % 28 === 0) || date === end;
+
+    const schedMap = (program.scheduleChange && week >= program.scheduleChange.fromWeek && program.scheduleChange.scheduleByDow)
+      ? program.scheduleChange.scheduleByDow
+      : blk.scheduleByDow;
+    const sessionKey = schedMap && schedMap[dow];
+    if (!sessionKey || !blk.sessions[sessionKey]) {
+      return {
+        date,
+        week,
+        phase,
+        session: 'Nghỉ',
+        title: 'Nghỉ phục hồi',
+        sessionKey: null,
+        blockIndex: blockIdx,
+        measure: isMeasureDay,
+        photo: isPhotoDay,
+        habits,
+        notes: isMeasureDay ? ['Đầu chu kỳ 4 tuần: cân lại buổi sáng để cập nhật gợi ý tạ, đạm và nước.'] : [],
+        singleMode: true,
+        estimatedMinutes: 0,
+        blocks: [{ type: 'rest', text: 'Nghỉ ngơi, đi bộ nhẹ cho đủ bước chân và ngủ đủ giấc.' }],
+      };
+    }
+
+    const eqSet = normalizeEquipment(params.equipment);
+    const excludedSet = new Set(Array.isArray(params.excluded) ? params.excluded : []);
+    const hasTwoTiers = eqSet.has('dumbbell') && (eqSet.has('dumbbell_pair') || eqSet.has('barbell'));
+    const warmMin = (params.age !== null && params.age !== undefined && params.age !== '' && Number(params.age) >= 50) ? 12 : 8;
+
+    const blocks = [
+      {
+        type: 'warmup',
+        minutes: warmMin,
+        cue: 'Xoay khớp vai, hông, cổ tay, cổ chân 2 phút · đi bước đều tại chỗ · 10 squat nhẹ không tạ để làm nóng.',
+      },
+    ];
+
+    const notes = [];
+    if (isDeload) notes.push('Tuần giảm tải: mỗi bài bớt 1 hiệp, giữ nguyên mức tạ để cơ hồi phục.');
+    if (isTestWeek) notes.push('Tuần kiểm tra: ghi lại số lần tối đa sạch form ở hiệp cuối mỗi bài chính.');
+    if (isMeasureDay) notes.push('Đầu chu kỳ 4 tuần: cân lại để app cập nhật đạm, nước và gợi ý tạ cho bài chưa có log.');
+
+    const rawSlots = blk.sessions[sessionKey] || [];
+    rawSlots.forEach(s => {
+      let sets = Number(s.sets) || 3;
+      if (effectiveLevel(params) === 'beginner' && week <= 2 && sets > 2) sets -= 1;
+      if (isDeload && sets > 1) sets -= 1;
+
+      const oneName = hasTwoTiers ? findAltVariant(s.name, 'one', params, catalog, eqSet, excludedSet, blockIdx) : s.name;
+      const fullName = hasTwoTiers ? findAltVariant(s.name, 'full', params, catalog, eqSet, excludedSet, blockIdx) : s.name;
+      const oneE = catalog[oneName] || catalog[s.name] || {};
+      const fullE = catalog[fullName] || catalog[s.name] || {};
+
+      const hint = startWeightHint(oneName, params, catalog, weights);
+      const hintFull = fullName !== oneName ? startWeightHint(fullName, params, catalog, weights) : hint;
+
+      blocks.push({
+        type: 'exercise',
+        one_dumbbell: {
+          name: oneName,
+          per_side: !!oneE.per_side,
+          sets,
+          reps_min: s.reps_min,
+          reps_max: s.reps_max,
+          reps_mode: s.reps_mode,
+          rest: `${s.restSec}s`,
+          superset_with_next: false,
+          is_superset: false,
+        },
+        full_kit: {
+          name: fullName,
+          per_side: !!fullE.per_side,
+          sets,
+          reps_min: s.reps_min,
+          reps_max: s.reps_max,
+          reps_mode: s.reps_mode,
+          rest: `${s.restSec}s`,
+          superset_with_next: false,
+          is_superset: false,
+        },
+        cue: '',
+        leave_in_reserve: s.reps_mode === 'amrap_leave_in_reserve' ? '2' : null,
+        start_weight_hint_one_dumbbell: hint || '',
+        start_weight_hint_full_kit: hintFull || '',
+        pattern: s.slotPattern || s.pattern,
+      });
+    });
+
+    const finMin = isDeload ? 0 : ((blk.finishers && blk.finishers[sessionKey]) || 0);
+    if (finMin > 0) {
+      const fList = blk.finisherExercises && blk.finisherExercises.length ? blk.finisherExercises : ['Plank', 'Crunch'];
+      blocks.push({
+        type: 'cardio',
+        minutes: finMin,
+        text: `40/20 × ${fList.length} bài × ${Math.max(2, Math.round(finMin / Math.max(2, fList.length)))} vòng`,
+        cue: `Bài: ${fList.join(' → ')}. Làm sạch form, kiểm soát nhịp thở.`,
+      });
+    }
+
+    blocks.push({
+      type: 'cooldown',
+      minutes: 5,
+      cue: 'Giãn cơ tĩnh 30–40 giây mỗi nhóm đã tập, hít thở sâu để hạ nhịp tim.',
+    });
+
+    const estMin = estimateSessionMinutes(blocks, params, catalog);
+    const shortLbl = (rules.sessionShortLabel && rules.sessionShortLabel[sessionKey]) || sessionKey;
+
+    return {
+      date,
+      week,
+      phase,
+      session: shortLbl,
+      sessionKey,
+      blockIndex: blockIdx,
+      title: sessionKey,
+      measure: isMeasureDay,
+      photo: isPhotoDay,
+      habits,
+      notes,
+      singleMode: !hasTwoTiers,
+      isDeload,
+      isTestWeek,
+      estimatedMinutes: estMin,
+      blocks,
+    };
+  }
+
+  // ===================== Danh sách bài thay thế ("Đổi bài") =====================
+  function swapCandidates(program, blockIndex, sessionKey, slotIndex, catalog, rules, profile = {}) {
+    if (!program || !program.params || !program.blocks[blockIndex]) return [];
+    const params = program.params;
+    const blk = program.blocks[blockIndex];
+    const slots = blk.sessions[sessionKey] || [];
+    const curSlot = slots[slotIndex];
+    if (!curSlot) return [];
+    const targetPattern = curSlot.slotPattern || curSlot.pattern;
+    const eqSet = normalizeEquipment(params.equipment);
+    const excludedSet = new Set(Array.isArray(profile.excluded) ? profile.excluded : (params.excluded || []));
+    const inSession = new Set(slots.filter((_, i) => i !== slotIndex).map(s => s.name));
+
+    return Object.entries(catalog)
+      .filter(([name, entry]) => {
+        if (name === curSlot.name) return false;
+        if (inSession.has(name)) return false;
+        return isEligible(name, entry, targetPattern, params, eqSet, excludedSet, blockIndex, false);
+      })
+      .map(([name, entry]) => ({ name, level: entry.level, requires: entry.requires, pattern: entry.pattern }))
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  }
+
+  window.Generator = {
+    mulberry32,
+    snapToMonday,
+    endDateOf,
+    calcBMI,
+    nutritionTargets,
+    goalWeightTarget,
+    checkGoalWeightPace,
+    stepsTargetFor,
+    formatSteps,
+    startingPushup,
+    startingPullup,
+    startWeightHint,
+    estimateSessionMinutes,
+    scheduleSessionsToDays,
+    computeWeeklyVolume,
+    createProgram,
+    generateBlock,
+    buildDay,
+    swapCandidates,
+    normalizeParams,
+    maxConsecutiveDays,
+  };
+})();

@@ -15,13 +15,18 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v8`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh bài tập vào cache offline (`tap-den-tet-v9`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.4.2`**: tối ưu sao lưu trên iPhone & an toàn dữ liệu ảnh:
+- **Bản mới nhất — `v3.0.0` (Đợt 1)**: bộ tạo lịch tập tùy biến cá nhân hóa hoàn toàn offline (dùng 50 bài hiện có):
+  - **Trình tạo lịch 4 bước & Màn xem trước (`app/generator.js`)**: chọn giới tính, cân nặng, chiều cao, tuổi, trình độ, chỗ đang đau (`gối / lưng dưới / vai / cổ tay`), 4 mục tiêu (*Giảm mỡ, có cơ bụng · Tăng cơ, lên dáng · Khỏe và giữ dáng · Mông đùi săn chắc*), vùng ưu tiên, thời lượng **1 / 3 / 6 / 12 tháng**, số buổi **3–6 buổi/tuần** (chặn 7 ngày, cảnh báo khi chọn ≥3 ngày liên tiếp), thời gian **30 / 45 / 60 phút**, và dụng cụ đang có.
+  - **Phân bổ & cá nhân hóa sâu**: xếp buổi giãn đều vùng cơ, cân khối lượng tuần & tỉ lệ kéo ≥ đẩy, ước tính thời lượng buổi (`≈ XX phút`), gợi ý mức tạ theo cân (log thật luôn thắng gợi ý), gợi ý đạm/nước/bước chân, tránh khớp đau, lên trình bài tay không, cảnh báo tốc độ đổi cân và gợi ý bài khởi điểm theo BMI/cân.
+  - **Quản lý đa lịch & Lịch theo tháng**: mục *"Lịch của tôi"* trong *Thêm* (đổi tên, đổi ngày tập áp dụng từ tuần sau, đổi dụng cụ/ưu tiên, xóa lịch không mất log), nút **`Đổi bài`** và **`Không tập bài này nữa`**, lịch Tết giữ nguyên đến `06/02/2027`, `.ics` lặp đúng các thứ tập (`BYDAY`), chọn ảnh/video theo giới tính (có đường lùi về bản nam), nâng cache lên **`tap-den-tet-v9`**.
+  - **Kiểm thử tự động**: `node tools/test_generator.js` kiểm tra 784 lịch tập và các bất biến bắt buộc — đạt **0 lỗi**.
+- **`v2.4.2`**: tối ưu sao lưu trên iPhone & an toàn dữ liệu ảnh:
   - **Sao lưu 2 bước trên iOS**: khi trình duyệt từ chối mở menu chia sẻ sau bước đóng gói ảnh (`NotAllowedError`), app không tự tải nhầm bằng `<a download>` và không ghi `lastBackupAt`; thay bằng sheet *"File sao lưu đã sẵn sàng"* có nút **"Chia sẻ file sao lưu"** mở ngay trong lượt bấm mới.
   - **Nhập sao lưu an toàn**: giải mã toàn bộ ảnh trước khi xóa IndexedDB cũ, tự bỏ qua ảnh hỏng và báo số ảnh bị bỏ qua; lỗi ghi IndexedDB báo đúng nguyên nhân.
   - **Nhãn ngày nghỉ chủ động**: sửa phương án dời buổi tương lai hiển thị đúng thứ/ngày (ví dụ `T3 2/2`) thay vì chữ *"hôm nay"*; nâng cache lên **`tap-den-tet-v8`**.
@@ -53,14 +58,16 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
 | `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
 | `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |
-| `app/ics.js` | Xuất file lịch nhắc giờ tập hằng ngày (`.ics`, chuẩn RFC 5545) cho Lịch iPhone/Android. |
+| `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
+| `app/ics.js` | Xuất file lịch nhắc giờ tập (`.ics`, chuẩn RFC 5545, hỗ trợ `BYDAY` theo thứ tập) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
 | `app/img/exercises/` | Bộ 50 ảnh hướng dẫn động tác 3D định dạng `.webp` (`800×450`, tối ưu offline). |
 | `app/video/exercises/` | Bộ 50 video chuyển động 3D thật (`.mp4`, `720p`, `4 giây`, tổng `17.86 MB`) tạo từ Google Flow (`Veo 3.1 - Lite`). |
 | `app/data.js` | Giáo án & metadata ảnh/video/pose đã gộp từ `data/*.json`. **Không sửa tay.** |
 | `docs/KIEN_TRUC_MO_RONG.md` | Hướng dẫn thêm chương trình Gym (Nam/Nữ) và Yoga (Nam/Nữ). |
-| `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`). |
-| `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`. Chạy lại mỗi khi sửa `data/`. |
+| `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`), thẻ phân loại (`catalog.json`), luật tạo lịch (`program_rules.json`). |
+| `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`, tự tính `ready` / `ready_f` và kiểm tra khớp khóa catalog/media. |
+| `tools/test_generator.js` | Bộ kiểm thử tự động (784 tổ hợp lịch + các bất biến mục 9) cho `app/generator.js`. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
 | `tools/analyze_poses.py` | Phân tích 50 ảnh 2 tư thế, căn trục sàn, phát hiện mũi tên đỏ rời và ghi metadata `pose` vào `data/media.json`. |
 | `tools/export_flow_keyframes.py` | Xuất cặp keyframe Start/End `1280×720` sạch (theo lô hoặc từng bài) cho Google Flow. |

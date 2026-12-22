@@ -11,6 +11,9 @@
   const DAYS = PLAN.days;
   const WEIGHTS = DATA.weights;
   const MEDIA = DATA.media || {};
+  const CATALOG = DATA.catalog || {};
+  const RULES = DATA.program_rules || {};
+  const GEN = window.Generator;
   const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', renderPoseViewer: () => '', launchTetConfetti: () => {} };
   const POSE = window.APP_POSE || { mountAll: () => {}, sync: () => {}, setMode: () => {}, togglePlay: () => {}, cycleSpeed: () => {}, setScrub: () => {} };
   const ICS = window.APP_ICS || { downloadWorkoutICS: () => false };
@@ -25,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v8';
+  const CACHE_NAME = 'tap-den-tet-v9';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -74,7 +77,6 @@
   const wdShort = s => WD[parseISO(s).getDay()];
   const wdLong = s => WD_LONG[parseISO(s).getDay()];
   const mondayOf = s => { const wd = parseISO(s).getDay(); return addDays(s, wd === 0 ? -6 : 1 - wd); };
-  const inPlan = s => s >= PLAN_START && s <= PLAN_END;
 
   // ===================== Số & chữ =====================
   const parseNum = v => {
@@ -110,7 +112,12 @@
     skipped: {},      // date -> { reason, at }
     nutrition: {},    // date -> { protein, water, log: [{dp, dw, lbl}] }
     goals: { protein: 100, water: 2000, weight: null, waist: null },
-    profile: { programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' },
+    profile: {
+      programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00',
+      weightKg: null, heightCm: null, level: 'beginner', age: null,
+      limitations: [], focus: [], excluded: [], stepsTarget: null,
+    },
+    programs: { activeId: 'tet-2027', items: {} },
   });
   const normalizeState = st => {
     const base = defaultState();
@@ -118,7 +125,19 @@
     out.theme = (st && (st.theme === 'light' || st.theme === 'dark')) ? st.theme : 'auto';
     out.lastBackupAt = (st && st.lastBackupAt) || null;
     out.goals = Object.assign({ protein: 100, water: 2000, weight: null, waist: null }, (st && st.goals) || {});
-    out.profile = Object.assign({ programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00' }, (st && st.profile) || {});
+    out.profile = Object.assign({
+      programId: 'tet-2027', gender: 'male', equipment: null, reminderTime: '18:00',
+      weightKg: null, heightCm: null, level: 'beginner', age: null,
+      limitations: [], focus: [], excluded: [], stepsTarget: null,
+    }, (st && st.profile) || {});
+    if (!Array.isArray(out.profile.limitations)) out.profile.limitations = [];
+    if (!Array.isArray(out.profile.focus)) out.profile.focus = [];
+    if (!Array.isArray(out.profile.excluded)) out.profile.excluded = [];
+    out.programs = Object.assign({ activeId: 'tet-2027', items: {} }, (st && st.programs) || {});
+    if (!out.programs.items || typeof out.programs.items !== 'object') out.programs.items = {};
+    if (out.programs.activeId !== 'tet-2027' && !out.programs.items[out.programs.activeId]) {
+      out.programs.activeId = 'tet-2027';
+    }
     out.skipped = Object.assign({}, (st && st.skipped) || {});
     out.nutrition = Object.assign({}, (st && st.nutrition) || {});
     out.notes = Object.assign({}, (st && st.notes) || {});
@@ -154,10 +173,76 @@
   };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+  // ===================== Đa chương trình & getDay() =====================
+  const dayBuildCache = new Map();
+  function clearDayCache() { dayBuildCache.clear(); }
+
+  function activeProgram() {
+    const id = S.programs && S.programs.activeId;
+    if (!id || id === 'tet-2027') return null;
+    return (S.programs.items && S.programs.items[id]) || null;
+  }
+
+  function programRange(prog) {
+    if (!prog || !prog.params) return { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+    const end = prog.endDate || GEN.endDateOf(prog.params.startDate, prog.params.weeks);
+    return { start: prog.params.startDate, end, weeks: prog.params.weeks, isTet: false, prog };
+  }
+
+  function programForDate(date) {
+    const ap = activeProgram();
+    if (ap) {
+      const r = programRange(ap);
+      if (date >= r.start && date <= r.end) return ap;
+    }
+    if (date >= PLAN_START && date <= PLAN_END) return null; // lịch Tết
+    // Nếu không thuộc lịch Tết lẫn lịch đang chọn, kiểm tra lịch tự tạo khác
+    const items = (S.programs && S.programs.items) || {};
+    for (const p of Object.values(items)) {
+      const r = programRange(p);
+      if (date >= r.start && date <= r.end) return p;
+    }
+    return null;
+  }
+
+  function buildDayCached(prog, date) {
+    const key = `${prog.id}|${prog.updatedAt || prog.createdAt || 0}|${date}`;
+    if (dayBuildCache.has(key)) return dayBuildCache.get(key);
+    const d = GEN.buildDay(prog, date, CATALOG, RULES, WEIGHTS);
+    dayBuildCache.set(key, d);
+    return d;
+  }
+
+  function getDay(date) {
+    if (!date) return null;
+    const p = programForDate(date);
+    if (p && GEN) return buildDayCached(p, date);
+    return DAY_BY_DATE[date] || null;
+  }
+
+  function activeRange(refDate = curDate) {
+    const p = programForDate(refDate);
+    if (p) return programRange(p);
+    if (refDate >= PLAN_START && refDate <= PLAN_END) return { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+    const ap = activeProgram();
+    if (ap) return programRange(ap);
+    return { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+  }
+
+  function isNoTrainDate(date) {
+    return !programForDate(date) && NO_TRAIN_DATES.has(date);
+  }
+
+  const inPlanFor = (s, ref = s) => {
+    const r = activeRange(ref);
+    return s >= r.start && s <= r.end;
+  };
+  const inPlan = s => !!getDay(s);
+
   // ===================== Lịch & dời buổi =====================
   const srcOf = (date, moves = S.moves) => {
     if (Object.prototype.hasOwnProperty.call(moves, date)) return moves[date];
-    return DAY_BY_DATE[date] ? date : null;
+    return getDay(date) ? date : null;
   };
   // Buổi tập được xếp vào một ngày (sau khi đã dời)
   const sessionFor = (date, moves = S.moves) => {
@@ -166,7 +251,8 @@
     const src = log && log.src && logHasProgress(log) ? log.src : srcOf(date, moves);
     if (src === null) return null;
     if (src === 'rest') return { src: null, day: null, rest: true, moved: true };
-    const day = DAY_BY_DATE[src];
+    const day = getDay(src);
+    if (!day) return null;
     return { src, day, rest: day.session === 'Nghỉ', moved: src !== date };
   };
   const sessionName = s => !s ? '' : (s.rest ? 'Nghỉ' : s.day.session);
@@ -174,14 +260,15 @@
   // Dời buổi ở `date` lùi 1 ngày. Các buổi phía sau trong tuần đẩy theo,
   // ngày nghỉ gần nhất sẽ "hấp thụ" buổi bị đẩy. Không vượt qua Chủ nhật.
   function shiftOnce(moves, date) {
-    const end = (() => { const sun = addDays(mondayOf(date), 6); return sun > PLAN_END ? PLAN_END : sun; })();
+    const r = activeRange(date);
+    const end = (() => { const sun = addDays(mondayOf(date), 6); return sun > r.end ? r.end : sun; })();
     // Bỏ qua những ngày đã có dữ liệu tập: chúng đứng yên, các buổi khác "nhảy qua"
     const dates = [];
     for (let d = date; d <= end; d = addDays(d, 1)) {
-      if (d !== date && (logHasProgress(S.logs[d]) || NO_TRAIN_DATES.has(d))) continue;
+      if (d !== date && (logHasProgress(S.logs[d]) || isNoTrainDate(d))) continue;
       dates.push(d);
     }
-    let j = dates.findIndex((d, i) => i > 0 && sessionFor(d, moves).rest);
+    let j = dates.findIndex((d, i) => i > 0 && sessionFor(d, moves) && sessionFor(d, moves).rest);
     let dropped = null;
     if (j === -1) {
       j = dates.length - 1;
@@ -200,7 +287,8 @@
     for (let k = 0; k < steps; k++) {
       const r = shiftOnce(moves, cur);
       if (!r.ok) return { ok: false, moves, dropped };
-      if (r.dropped && r.dropped !== 'rest' && DAY_BY_DATE[r.dropped].session !== 'Nghỉ') dropped.push(r.dropped);
+      const dd = r.dropped && r.dropped !== 'rest' ? getDay(r.dropped) : null;
+      if (dd && dd.session !== 'Nghỉ') dropped.push(r.dropped);
       cur = addDays(cur, 1);
     }
     return { ok: true, moves, dropped };
@@ -210,11 +298,11 @@
 
   // ===================== Trợ lý bù buổi thông minh =====================
   function missedInWeek(refDate) {
-    return weekDates(refDate).filter(d => inPlan(d) && d < refDate && dayStatus(d) === 'missed');
+    return weekDates(refDate).filter(d => inPlanFor(d, refDate) && d < refDate && dayStatus(d) === 'missed');
   }
   function previewOfWeek(refDate, moves, skipped, highlightDate) {
     return weekDates(refDate).map(d => {
-      if (!inPlan(d)) return { d, empty: true };
+      if (!getDay(d)) return { d, empty: true };
       const log = S.logs[d];
       if (log && log.done) {
         const s = sessionFor(d, moves);
@@ -235,11 +323,12 @@
   function buildWeekPlan(missedDates, fromDate, mode, reason = 'ignored') {
     const mon = mondayOf(fromDate);
     const sun = addDays(mon, 6);
-    const end = sun > PLAN_END ? PLAN_END : sun;
+    const rangeEnd = activeRange(fromDate).end;
+    const end = sun > rangeEnd ? rangeEnd : sun;
     const missedSet = new Set(missedDates);
     const availDates = [];
     for (let d = fromDate; d <= end; d = addDays(d, 1)) {
-      if (!inPlan(d) || missedSet.has(d) || NO_TRAIN_DATES.has(d)) continue;
+      if (!inPlanFor(d, fromDate) || missedSet.has(d) || isNoTrainDate(d)) continue;
       if (logHasProgress(S.logs[d]) || (S.skipped && S.skipped[d])) continue;
       availDates.push(d);
     }
@@ -247,7 +336,8 @@
     const seenSrc = new Set();
     for (const d of [...missedDates, ...availDates]) {
       const src = srcOf(d, S.moves);
-      if (src && src !== 'rest' && DAY_BY_DATE[src] && DAY_BY_DATE[src].session !== 'Nghỉ' && !seenSrc.has(src)) {
+      const sd = src && src !== 'rest' ? getDay(src) : null;
+      if (sd && sd.session !== 'Nghỉ' && !seenSrc.has(src)) {
         seenSrc.add(src);
         pendingSrcs.push(src);
       }
@@ -261,8 +351,8 @@
       let orderedKept = pendingSrcs;
       if (mode === 'priority' && pendingSrcs.length > availDates.length) {
         const sorted = [...pendingSrcs].sort((a, b) => {
-          const pa = SESSION_PRIORITY[DAY_BY_DATE[a].session] || 0;
-          const pb = SESSION_PRIORITY[DAY_BY_DATE[b].session] || 0;
+          const pa = SESSION_PRIORITY[(getDay(a) || {}).session] || 0;
+          const pb = SESSION_PRIORITY[(getDay(b) || {}).session] || 0;
           return pb !== pa ? pb - pa : a.localeCompare(b);
         });
         const kept = new Set(sorted.slice(0, availDates.length));
@@ -272,11 +362,11 @@
       for (let k = 0; k < availDates.length; k++) {
         const d = availDates[k];
         if (k < orderedKept.length) moves[d] = orderedKept[k];
-        else if (DAY_BY_DATE[d] && DAY_BY_DATE[d].session === 'Nghỉ') delete moves[d];
+        else if (getDay(d) && getDay(d).session === 'Nghỉ') delete moves[d];
         else moves[d] = 'rest';
       }
       missedDates.forEach(d => {
-        if (DAY_BY_DATE[d] && DAY_BY_DATE[d].session === 'Nghỉ') delete moves[d];
+        if (getDay(d) && getDay(d).session === 'Nghỉ') delete moves[d];
         else moves[d] = 'rest';
         delete skipped[d];
       });
@@ -316,7 +406,7 @@
         });
       } else {
         const pr = buildWeekPlan(missedDates, fromDate, 'priority', reason);
-        const dropTxt = pr.dropped.map(s => DAY_BY_DATE[s].session).join(', ');
+        const dropTxt = pr.dropped.map(s => (getDay(s) || {}).session || s).join(', ');
         opts.push({
           mode: 'priority',
           best: true,
@@ -385,13 +475,17 @@
     const dates = Object.keys(S.logs).filter(d => d < beforeDate).sort().reverse();
     for (const d of dates) {
       const log = S.logs[d];
-      const day = DAY_BY_DATE[log.src];
-      if (!day) continue;
+      const day = getDay(log.src);
       for (const [i, e] of Object.entries(log.ex || {})) {
-        const b = day.blocks[i];
-        if (!b || b.type !== 'exercise' || b[mode].name !== name) continue;
-        const sets = e.sets.filter(x => x.ok && x.m === mode);
-        if (sets.length) return { date: d, sets, target: b[mode] };
+        const matchedName = e && e.name;
+        const b = day && day.blocks ? day.blocks[i] : null;
+        const bMatch = b && b.type === 'exercise' && ((b[mode] && b[mode].name === name) || (b.one_dumbbell && b.one_dumbbell.name === name) || (b.full_kit && b.full_kit.name === name));
+        if (!bMatch && matchedName !== name) continue;
+        const sets = (e.sets || []).filter(x => x.ok && (!x.m || x.m === mode || matchedName === name));
+        if (sets.length) {
+          const target = (b && b[mode]) || { sets: sets.length, reps_min: e.reps_min || 8, reps_max: e.reps_max || 12 };
+          return { date: d, sets, target };
+        }
       }
     }
     return null;
@@ -506,15 +600,28 @@
 
   const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
   const MEDIA_KEYS_DESC = Object.keys(MEDIA).sort((a, b) => b.length - a.length);
-  const getMedia = name => MEDIA[name] || MEDIA[MEDIA_BY_LOWER[String(name || '').toLowerCase()]] || null;
+  const getMedia = name => {
+    const raw = MEDIA[name] || MEDIA[MEDIA_BY_LOWER[String(name || '').toLowerCase()]] || null;
+    if (!raw) return null;
+    const isFemale = S.profile && S.profile.gender === 'female';
+    if (isFemale && (raw.img_f || raw.video_f)) {
+      return Object.assign({}, raw, {
+        img: raw.img_f || raw.img,
+        video: raw.video_f || raw.video,
+        pose: raw.pose_f || raw.pose,
+      });
+    }
+    return raw;
+  };
 
   function exerciseStats(name) {
     let last = null, maxW = null, maxR = 0;
     Object.keys(S.logs).sort().forEach(d => {
-      const log = S.logs[d]; const day = DAY_BY_DATE[log.src]; if (!day) return;
+      const log = S.logs[d]; const day = getDay(log.src);
       Object.entries(log.ex || {}).forEach(([i, e]) => {
-        const b = day.blocks[i]; if (!b || b.type !== 'exercise') return;
-        e.sets.filter(x => x.ok && x.m && b[x.m].name === name).forEach(x => {
+        const b = day && day.blocks ? day.blocks[i] : null;
+        const eName = e && e.name;
+        e.sets.filter(x => x.ok && ((b && b.type === 'exercise' && x.m && b[x.m] && b[x.m].name === name) || eName === name)).forEach(x => {
           const w = parseNum(x.w), r = parseNum(x.r) ?? 0;
           if (w !== null) { last = `${fmt(w)} kg × ${r} lần (${dm(d)})`; maxW = Math.max(maxW ?? 0, w); }
           else if (r) { last = `${r} lần (${dm(d)})`; }
@@ -866,11 +973,18 @@
   let baAngle = 'front';
   let baBefore = '';
   let baAfter = '';
+  let calMonth = null;       // 'YYYY-MM' khi xem lịch theo tháng (>8 tuần)
+  let calViewProgId = null;  // cho phép xem trước lịch khác trên tab Lịch
+  let wizStep = 0;           // 0 = không mở wizard, 1..4 = các bước, 5 = xem trước
+  let wizDraft = null;       // thông số đang chỉnh trong wizard
+  let wizPreview = null;     // kết quả Generator.createProgram() đang xem trước
+  let wizEditName = '';
   const expandedDoneBlocks = new Set();
   const extraMeasureDates = new Set();
 
   function go(t, date) {
     tab = t;
+    if (t !== 'more') wizStep = 0;
     if (date) curDate = date;
     document.querySelectorAll('.tabbar button').forEach(b => {
       if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -884,7 +998,7 @@
     else if (tab === 'calendar') view.innerHTML = renderCalendar();
     else if (tab === 'library') view.innerHTML = renderLibrary();
     else if (tab === 'progress') { view.innerHTML = renderProgress(); bindCharts(); hydrateBeforeAfter(); }
-    else view.innerHTML = renderMore();
+    else view.innerHTML = wizStep > 0 ? renderWizard() : renderMore();
     if (animate) {
       view.classList.remove('view-enter');
       void view.offsetWidth;
@@ -896,8 +1010,9 @@
   function rerender() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
 
   function calcStreak(t = todayISO()) {
+    const start = activeRange(t).start;
     let streak = 0;
-    for (let d = t; d >= PLAN_START; d = addDays(d, -1)) {
+    for (let d = t; d >= start; d = addDays(d, -1)) {
       const st = dayStatus(d);
       if (st === 'done' || st === 'rest') streak++;
       else if (d === t) continue;
@@ -974,7 +1089,7 @@
   function updateBlock(date, i) {
     const el = document.getElementById(`blk-${i}`);
     const s = sessionFor(date);
-    const cal = DAY_BY_DATE[date];
+    const cal = getDay(date);
     if (!el || !s || !s.day || !cal) return;
     const b = s.day.blocks[i];
     const renderer = b && BLOCK_RENDERERS[b.type];
@@ -998,7 +1113,9 @@
   function renderToday(date) {
     const s = sessionFor(date);
     const isToday = date === todayISO();
-    const cal = DAY_BY_DATE[date];
+    const cal = getDay(date);
+    const range = activeRange(date);
+    const progAtDate = programForDate(date);
     let h = `
       <div class="datenav">
         <button class="navbtn" data-action="day-prev" aria-label="Ngày trước">‹</button>
@@ -1007,15 +1124,18 @@
       </div>`;
     if (!isToday) h += `<div style="text-align:center"><button class="link" data-action="day-today">Về hôm nay</button></div>`;
 
-    if (!s) {
-      const before = date < PLAN_START;
+    if (!s || !cal) {
+      const before = date < range.start;
       h += `<div class="card"><h1>${before ? 'Chưa đến lịch mới' : 'Đã hết giáo án'}</h1>
-        <p class="muted">${before ? `Lịch bắt đầu từ Thứ 2 ${dm(PLAN_START)}.` : 'Chúc mừng năm mới! 🎉'}</p>
-        <button class="btn primary" data-action="goto-date" data-date="${before ? PLAN_START : PLAN_END}">Xem ngày ${dm(before ? PLAN_START : PLAN_END)}</button></div>`;
+        <p class="muted">${before ? `Lịch bắt đầu từ Thứ 2 ${dm(range.start)}.` : (date >= '2027-02-07' ? 'Chúc mừng năm mới! Bạn đã sẵn sàng cho lịch tập tiếp theo.' : 'Ngày này chưa nằm trong lịch tập nào.')}</p>
+        <div style="display:grid;gap:8px;margin-top:10px">
+          <button class="btn primary" data-action="open-wizard">✨ Tạo lịch tiếp theo</button>
+          <button class="btn" data-action="goto-date" data-date="${before ? range.start : range.end}">Xem ngày ${dm(before ? range.start : range.end)}</button>
+        </div></div>`;
       return h;
     }
 
-    const mode = modeFor(date);
+    const mode = progAtDate && cal.singleMode ? 'one_dumbbell' : modeFor(date);
     const day = s.day;
     const phase = cal.phase;
     const daysLeft = diffDays(date, TET);
@@ -1023,21 +1143,31 @@
     const log = getLog(date, false);
     const isSkippedDay = !!(skippedInfo && !logHasProgress(log));
     const isRestDay = s.rest || isSkippedDay;
+    const estBadge = (!isRestDay && progAtDate && day.estimatedMinutes) ? `<span class="badge">≈ ${day.estimatedMinutes} phút</span>` : '';
+    const rightBadge = range.isTet
+      ? (daysLeft > 0 ? `<span class="badge gold">Còn ${daysLeft} ngày đến Tết</span>` : `<span class="badge gold">Mùng 1 Tết 🧧</span>`)
+      : `<span class="badge gold">${esc(progAtDate.name)}</span>`;
     h += `<div class="today-hero">
       <div class="head-meta" style="margin:0">
-        <span class="badge">Tuần ${cal.week}</span>
+        <span class="badge">Tuần ${cal.week}${range.isTet ? '' : `/${range.weeks}`}</span>
         <span class="badge accent">${esc(phase)}</span>
-        ${daysLeft > 0 ? `<span class="badge gold">Còn ${daysLeft} ngày đến Tết</span>` : `<span class="badge gold">Mùng 1 Tết 🧧</span>`}
+        ${estBadge}
+        ${rightBadge}
       </div>
       <h1>${isSkippedDay ? 'Nghỉ chủ động' : (s.rest ? (s.moved ? 'Nghỉ (buổi đã dời)' : esc(day.title)) : esc(day.title))}</h1>
       ${s.moved && !isRestDay ? `<div class="muted small">Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}</div>` : ''}
     </div>`;
+    if (isToday && date >= '2027-02-07' && !activeProgram()) {
+      h += `<div class="missed-banner"><div class="mb-title">🎉 Sẵn sàng cho lịch tập tiếp theo?</div>
+        <div class="mb-sub">Tạo lịch 1 / 3 / 6 / 12 tháng cá nhân hóa theo cân nặng, chiều cao và dụng cụ của bạn.</div>
+        <div class="mb-actions"><button type="button" class="btn primary sm" data-action="open-wizard">Tạo lịch tiếp theo</button></div></div>`;
+    }
     if (isToday) h += renderMissedBanner(date);
 
     // Ghi chú
     const notes = [];
     if (day && day.session !== 'Nghỉ') notes.push(...day.notes);
-    if (cal.notes && (!day || cal.date !== day.date)) notes.push(...cal.notes.filter(n => /ảnh/i.test(n)));
+    if (cal.notes && (!day || cal.date !== day.date)) notes.push(...cal.notes.filter(n => /ảnh|cân/i.test(n)));
     if (s.rest && day) notes.push(...day.notes);
     [...new Set(notes)].forEach(n => { h += `<div class="note">📌 ${esc(n)}</div>`; });
 
@@ -1048,10 +1178,11 @@
     if (!isRestDay) {
       h += renderSessionBar(date, day, mode, log);
       h += `<div class="zone-head">Buổi tập hôm nay</div>`;
+      const showModeToggle = !progAtDate || !day.singleMode;
       h += `<div class="row" style="margin:6px 0 8px">
-          <div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
+          ${showModeToggle ? `<div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
             ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
-          </div>
+          </div>` : `<div class="muted small" style="flex:1">${day.estimatedMinutes ? `Ước tính ≈ ${day.estimatedMinutes} phút` : ''}</div>`}
           ${!(log && log.done) ? `<button type="button" class="btn sm ghost" data-action="skip-today-sheet" data-date="${date}">Không tập?</button>` : ''}
         </div>`;
       const blocks = day.blocks;
@@ -1207,8 +1338,18 @@
         <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="1" ${wu[1] ? 'checked' : ''}> 5 lần × <span id="wu-w75-${i}">${w75 ? fmt(w75) + ' kg' : '~75% tạ'}</span> <span class="muted small">(~75%)</span></label>
       </div>`;
     }
-    const thumb = m ? `<button type="button" class="ex-thumb" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem ảnh 3D ${esc(v.name)}"><img src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy"></button>` : '';
+    const thumb = m ? `<button type="button" class="ex-thumb" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem hướng dẫn ${esc(v.name)}"><img src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy"></button>` : '';
     const collapseBtn = isDone ? `<button type="button" class="link small" data-action="toggle-collapse" data-block="${i}">Thu gọn</button>` : '';
+    const dayObj = getDay(date);
+    const progAtDate = programForDate(date);
+    let swapRow = '';
+    if (progAtDate && dayObj && dayObj.sessionKey) {
+      const slotIdx = dayObj.blocks.slice(0, i).filter(x => x.type === 'exercise').length;
+      swapRow = `<div class="ex-tool-row">
+        <button type="button" class="link small" data-action="swap-ex-sheet" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}">↻ Đổi bài</button>
+        <button type="button" class="link small" style="color:var(--text-2)" data-action="exclude-ex" data-name="${esc(v.name)}" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}">Không tập bài này nữa</button>
+      </div>`;
+    }
     return `<div class="card ${isDone ? 'done' : ''}" id="blk-${i}">
         ${v.is_superset ? '<div class="superset-tag">Superset</div>' : ''}
         <div class="blk-head"><div class="t">
@@ -1216,6 +1357,7 @@
           <div class="blk-sub">${target}${rest ? ' · ' + rest : ''} ${collapseBtn}</div>
         </div>${thumb}<span class="badge ${isDone ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
         ${cueToggle(`cue-${i}`, m ? m.cue : b.cue, v.name)}
+        ${swapRow}
         ${sugHtml}${tempoBtn}${warm}
         <div class="sets">${rows}</div>
       </div>`;
@@ -1369,7 +1511,7 @@
   }
 
   function renderHabits(date) {
-    const cal = DAY_BY_DATE[date];
+    const cal = getDay(date);
     const names = (cal && cal.habits) || ['Đủ đạm', '8.000 bước', 'Ngủ 7 tiếng'];
     const hv = S.habits[date] || [];
     const sc = dayScore(date);
@@ -1414,7 +1556,7 @@
     let fromDate = date;
     let opts;
     if (isPast) {
-      if (sameWeekAsToday && inPlan(today)) {
+      if (sameWeekAsToday && inPlanFor(today, today)) {
         fromDate = today;
         opts = buildRecoveryOptions([date], today, false, skipReason);
       } else {
@@ -1428,7 +1570,7 @@
       }
     } else {
       const nextDate = addDays(date, 1);
-      const canNext = inPlan(nextDate) && mondayOf(date) === mondayOf(nextDate);
+      const canNext = inPlanFor(nextDate, date) && mondayOf(date) === mondayOf(nextDate);
       fromDate = canNext ? nextDate : date;
       opts = canNext
         ? buildRecoveryOptions([date], nextDate, true, skipReason)
@@ -1462,28 +1604,107 @@
   function shiftSheet(date) { skipTodaySheet(date); }
 
   // ===================== Màn Lịch =====================
+  function monthKeyOf(isoDate) { return String(isoDate || '').slice(0, 7); }
+  function shiftMonth(ym, delta) {
+    const [y, m] = ym.split('-').map(Number);
+    const dt = new Date(y, m - 1 + delta, 1);
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`;
+  }
   function renderCalendar() {
     const t = todayISO();
-    const sessions = DAYS.filter(d => d.session !== 'Nghỉ').length;
-    const done = Object.keys(S.logs).filter(d => S.logs[d].done && sessionFor(d) && !sessionFor(d).rest).length;
-    let h = `<h1>Lịch 8 tuần</h1><div class="muted small">Đã tập ${done}/${sessions} buổi · Bấm vào một ngày để mở hoặc dời buổi.</div>
-      <div class="legend">
-        <span><i style="background:var(--good-soft);border:1px solid var(--good)"></i>Đã tập</span>
-        <span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Tập dở</span>
-        <span><i style="background:var(--miss-soft);border:1px solid var(--miss)"></i>Bỏ lỡ</span>
-        <span><i style="background:color-mix(in srgb, var(--text-2) 14%, var(--surface-2));border:1px solid var(--line)"></i>Nghỉ chủ động</span>
-        <span>↷ đã dời · ⚖️ đo · 📷 ảnh · 📝 ghi chú</span>
-      </div>`;
-    for (let mon = mondayOf(PLAN_START); mon <= PLAN_END; mon = addDays(mon, 7)) {
-      const first = DAY_BY_DATE[mon] || DAY_BY_DATE[addDays(mon, 1)];
-      const phases = [...new Set(weekDates(mon).filter(d => DAY_BY_DATE[d]).map(d => DAY_BY_DATE[d].phase))].join(' → ');
+    const ap = activeProgram();
+    const customList = Object.values((S.programs && S.programs.items) || {});
+    let viewProg = null;
+    if (calViewProgId === 'tet-2027') viewProg = null;
+    else if (calViewProgId && S.programs.items[calViewProgId]) viewProg = S.programs.items[calViewProgId];
+    else if (ap && t >= ap.params.startDate) viewProg = ap;
+
+    const range = viewProg ? programRange(viewProg) : { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+    const switchHtml = customList.length ? `<div class="chips" style="margin-bottom:6px">
+      <button type="button" class="chip" data-action="cal-prog" data-prog="tet-2027" aria-pressed="${!viewProg}">Lịch Tết</button>
+      ${customList.map(p => `<button type="button" class="chip" data-action="cal-prog" data-prog="${esc(p.id)}" aria-pressed="${!!(viewProg && viewProg.id === p.id)}">${esc(p.name)}</button>`).join('')}
+    </div>` : '';
+
+    let sessions = 0, done = 0;
+    for (let d = range.start; d <= range.end; d = addDays(d, 1)) {
+      const dd = viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d];
+      if (dd && dd.session !== 'Nghỉ') {
+        sessions++;
+        const s = sessionFor(d);
+        if (S.logs[d] && S.logs[d].done && s && !s.rest) done++;
+      }
+    }
+
+    const legend = `<div class="legend">
+      <span><i style="background:var(--good-soft);border:1px solid var(--good)"></i>Đã tập</span>
+      <span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Tập dở</span>
+      <span><i style="background:var(--miss-soft);border:1px solid var(--miss)"></i>Bỏ lỡ</span>
+      <span><i style="background:color-mix(in srgb, var(--text-2) 14%, var(--surface-2));border:1px solid var(--line)"></i>Nghỉ chủ động</span>
+      <span>↷ đã dời · ⚖️ đo · 📷 ảnh · 📝 ghi chú</span>
+    </div>`;
+
+    if (range.weeks > 8) {
+      const minYM = monthKeyOf(range.start);
+      const maxYM = monthKeyOf(range.end);
+      if (!calMonth || calMonth < minYM || calMonth > maxYM) {
+        calMonth = (t >= range.start && t <= range.end) ? monthKeyOf(t) : minYM;
+      }
+      const [cy, cm] = calMonth.split('-').map(Number);
+      const firstOfMonth = `${calMonth}-01`;
+      const lastDay = new Date(cy, cm, 0).getDate();
+      const lastOfMonth = `${calMonth}-${pad(lastDay)}`;
+      const phasesInMonth = [];
+      for (let d = firstOfMonth; d <= lastOfMonth; d = addDays(d, 1)) {
+        if (d < range.start || d > range.end) continue;
+        const dd = viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d];
+        if (dd && dd.phase && !phasesInMonth.includes(dd.phase)) phasesInMonth.push(dd.phase);
+      }
+      let h = `<h1>${esc(viewProg ? viewProg.name : 'Lịch tập')}</h1>
+        ${switchHtml}
+        <div class="muted small">Đã tập ${done}/${sessions} buổi (${range.weeks} tuần) · Bấm vào một ngày để mở hoặc dời buổi.</div>
+        ${legend}
+        <div class="month-nav">
+          <button type="button" class="navbtn" data-action="cal-month-prev" ${calMonth <= minYM ? 'disabled' : ''} aria-label="Tháng trước">‹</button>
+          <div class="mtitle">Tháng ${cm}/${cy}</div>
+          <button type="button" class="navbtn" data-action="cal-month-next" ${calMonth >= maxYM ? 'disabled' : ''} aria-label="Tháng sau">›</button>
+        </div>
+        ${phasesInMonth.length ? `<div class="muted small" style="text-align:center;margin-bottom:8px">${esc(phasesInMonth.join(' · '))}</div>` : ''}
+        <div class="card"><div class="grid7">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(w => `<div class="wdh">${w}</div>`).join('')}`;
+      for (let mon = mondayOf(firstOfMonth); mon <= lastOfMonth; mon = addDays(mon, 7)) {
+        weekDates(mon).forEach(d => {
+          if (monthKeyOf(d) !== calMonth || d < range.start || d > range.end) {
+            h += `<div class="cell empty"></div>`; return;
+          }
+          const cal = viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d];
+          const s = sessionFor(d) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
+          const st = dayStatus(d);
+          const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
+          const icons = `${cal.measure ? '⚖️' : ''}${cal.photo ? '📷' : ''}${hasNote ? '📝' : ''}${st === 'done' ? '✓' : ''}`;
+          h += `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="cal-day" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
+              <span class="dnum">${parseISO(d).getDate()}</span>
+              <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
+              <span class="icons">${icons}</span></button>`;
+        });
+      }
+      h += `</div></div>`;
+      return h;
+    }
+
+    let h = `<h1>${viewProg ? esc(viewProg.name) : 'Lịch 8 tuần'}</h1>
+      ${switchHtml}
+      <div class="muted small">Đã tập ${done}/${sessions} buổi · Bấm vào một ngày để mở hoặc dời buổi.</div>
+      ${legend}`;
+    for (let mon = mondayOf(range.start); mon <= range.end; mon = addDays(mon, 7)) {
+      const getCal = d => (viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d]);
+      const first = getCal(mon) || getCal(addDays(mon, 1));
+      const phases = [...new Set(weekDates(mon).filter(d => getCal(d)).map(d => getCal(d).phase))].join(' → ');
       h += `<div class="week"><div class="week-head"><b>Tuần ${first ? first.week : ''}</b><span class="muted small">${dm(mon)}–${dm(addDays(mon, 6))} · ${esc(phases)}</span>
         ${weekHasMoves(mon) ? `<span class="spacer"></span><button class="link small" data-action="reset-week" data-date="${mon}">Khôi phục</button>` : ''}</div>
         <div class="grid7">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(w => `<div class="wdh">${w}</div>`).join('')}`;
       weekDates(mon).forEach(d => {
-        const cal = DAY_BY_DATE[d];
+        const cal = getCal(d);
         if (!cal) { h += `<div class="cell empty"></div>`; return; }
-        const s = sessionFor(d);
+        const s = sessionFor(d) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
         const st = dayStatus(d);
         const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
         const icons = `${cal.measure ? '⚖️' : ''}${cal.photo ? '📷' : ''}${hasNote ? '📝' : ''}${st === 'done' ? '✓' : ''}`;
@@ -1527,7 +1748,12 @@
     const q = stripAccents(libQuery.trim());
     return Object.entries(MEDIA).filter(([name, m]) => {
       if (libGroup !== 'Tất cả' && m.group !== libGroup) return false;
-      if (libEquip !== 'Tất cả' && m.equipment !== libEquip) return false;
+      if (libEquip !== 'Tất cả') {
+        const cat = CATALOG[name];
+        if (libEquip === 'Dây') { if (!cat || !cat.requires.includes('band')) return false; }
+        else if (libEquip === 'Xà đơn') { if (!cat || !cat.requires.includes('pullup_bar')) return false; }
+        else if (m.equipment !== libEquip) return false;
+      }
       if (q) {
         const hay = stripAccents(`${name} ${(m.muscles || []).join(' ')} ${m.group} ${m.equipment}`);
         if (!hay.includes(q)) return false;
@@ -1538,20 +1764,24 @@
   function renderLibraryCards() {
     const list = filterLibraryList();
     if (!list.length) return `<div class="card muted small">Không tìm thấy động tác phù hợp.</div>`;
-    return `<div class="lib-grid">${list.map(([name, m]) => `<button type="button" class="lib-card" data-action="open-ex" data-name="${esc(name)}">
-      <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async" loading="lazy">
-      <div class="lc-body">
-        <div class="lc-name">${esc(name)}</div>
-        <div class="lc-meta">${esc(m.group)} · ${esc(m.equipment)}</div>
-      </div>
-    </button>`).join('')}</div>`;
+    return `<div class="lib-grid">${list.map(([name]) => {
+      const m = getMedia(name);
+      const isNew = !!(m && m.isNew);
+      return `<button type="button" class="lib-card" data-action="open-ex" data-name="${esc(name)}">
+        <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async" loading="lazy">
+        <div class="lc-body">
+          <div class="lc-name">${esc(name)}${isNew ? '<span class="new-pill">Mới</span>' : ''}</div>
+          <div class="lc-meta">${esc(m.group)} · ${esc(m.equipment)}</div>
+        </div>
+      </button>`;
+    }).join('')}</div>`;
   }
   function renderLibrary() {
     const groups = ['Tất cả', 'Đẩy', 'Chân', 'Kéo', 'Tay', 'Circuit', 'Bụng'];
-    const equips = ['Tất cả', '1 quả tạ', 'Đủ dụng cụ', 'Tay không'];
+    const equips = ['Tất cả', 'Tay không', '1 quả tạ', 'Đủ dụng cụ', 'Dây', 'Xà đơn'];
     const count = filterLibraryList().length;
-    return `<h1>Thư viện động tác 3D</h1>
-      <div class="muted small">Chạm từng bài để xem hình 3D cỡ lớn, nhóm cơ và lỗi hay gặp (${Object.keys(MEDIA).length} bài).</div>
+    return `<h1>Thư viện động tác</h1>
+      <div class="muted small">Chạm từng bài để xem hướng dẫn cỡ lớn, nhóm cơ và lỗi hay gặp (${Object.keys(MEDIA).length} bài).</div>
       <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="Tìm bài tập hoặc nhóm cơ (vd: ngực, xô, plank)...">
       <div class="chips">${groups.map(g => `<button type="button" class="chip" data-action="lib-group" data-val="${esc(g)}" aria-pressed="${libGroup === g}">${esc(g)}</button>`).join('')}</div>
       <div class="chips">${equips.map(e => `<button type="button" class="chip" data-action="lib-equip" data-val="${esc(e)}" aria-pressed="${libEquip === e}">${esc(e)}</button>`).join('')}</div>
@@ -1565,12 +1795,15 @@
       .map(d => ({ d, y: parseNum(S.measures[d][key]) }))
       .filter(p => p.y !== null);
   }
-  function lineChart(id, pts, unit, target = null) {
+  function lineChart(id, pts, unit, target = null, range = null) {
+    const r = range || activeRange(todayISO());
+    const endMark = r.isTet ? TET : r.end;
+    const midDate = addDays(r.start, Math.floor(diffDays(r.start, endMark) / 2));
     const goalVal = parseNum(target);
     const hasGoal = goalVal !== null && goalVal > 0;
     if (pts.length === 0) return `<div class="muted small">Chưa có số liệu. Nhập vào sáng thứ 2 ở màn Hôm nay hoặc thêm ngày đo bên dưới.${hasGoal ? ` Mục tiêu: <b>${fmt(goalVal)} ${unit}</b>.` : ''}</div>`;
     const W = 340, H = 150, L = 34, R = 10, T = 10, B = 22;
-    const x0 = parseISO(PLAN_START).getTime(), x1 = parseISO(TET).getTime();
+    const x0 = parseISO(r.start).getTime(), x1 = Math.max(x0 + 86400000, parseISO(endMark).getTime());
     const ys = pts.map(p => p.y);
     if (hasGoal) ys.push(goalVal);
     let lo = Math.min(...ys), hi = Math.max(...ys);
@@ -1584,7 +1817,7 @@
       ? `<line class="goal-ln" x1="${L}" x2="${W - R}" y1="${Y(goalVal).toFixed(1)}" y2="${Y(goalVal).toFixed(1)}"/>
          <text class="goal-lbl" x="${W - R - 2}" y="${Math.max(T + 10, Y(goalVal) - 4).toFixed(1)}" text-anchor="end">Mục tiêu ${fmt(goalVal)}</text>`
       : '';
-    const xl = [[PLAN_START, 'start'], ['2027-01-01', 'middle'], [TET, 'end']]
+    const xl = [[r.start, 'start'], [r.isTet ? '2027-01-01' : midDate, 'middle'], [endMark, 'end']]
       .map(([d, a]) => `<text class="axis" x="${X(d)}" y="${H - 6}" text-anchor="${a}">${dm(d)}</text>`).join('');
     const path = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.d).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
     const dots = pts.map((p, k) => `<circle class="pt" data-k="${k}" cx="${X(p.d)}" cy="${Y(p.y)}" r="4"/>`).join('');
@@ -1622,7 +1855,7 @@
   }
 
   function renderWeeklyReview(t) {
-    const wd = weekDates(t).filter(inPlan);
+    const wd = weekDates(t).filter(d => inPlanFor(d, t));
     const planWorkouts = wd.filter(d => { const s = sessionFor(d); return s && !s.rest && !(S.skipped && S.skipped[d] && !logHasProgress(S.logs[d])); }).length;
     const doneWorkouts = wd.filter(d => S.logs[d] && S.logs[d].done && sessionFor(d) && !sessionFor(d).rest).length;
     const totalVol = Math.round(wd.reduce((sum, d) => sum + sessionVolume(d).volumeKg, 0) * 10) / 10;
@@ -1640,42 +1873,70 @@
     </div>`;
   }
 
+  function latestMeasuredWeight() {
+    const arr = measureSeries('weight');
+    return arr.length ? arr[arr.length - 1].y : (parseNum(S.profile && S.profile.weightKg) || null);
+  }
+
   function renderProgress() {
     const t = todayISO();
-    const daysLeft = Math.max(0, diffDays(t, TET));
-    const totalSpan = Math.max(1, diffDays(PLAN_START, TET));
+    const range = activeRange(t);
+    const endTarget = range.isTet ? TET : range.end;
+    const daysLeft = Math.max(0, diffDays(t, endTarget));
+    const totalSpan = Math.max(1, diffDays(range.start, endTarget));
     const elapsed = Math.max(0, Math.min(totalSpan, totalSpan - daysLeft));
-    const pctTet = Math.round((elapsed / totalSpan) * 100);
-    const pastSessions = DAYS.filter(d => d.date <= t).map(d => d.date).filter(d => { const s = sessionFor(d); return s && !s.rest; });
+    const pct = Math.round((elapsed / totalSpan) * 100);
+
+    const pastSessions = [];
+    for (let d = range.start; d <= (t < range.end ? t : range.end); d = addDays(d, 1)) {
+      const s = sessionFor(d);
+      if (s && !s.rest) pastSessions.push(d);
+    }
     const doneSessions = pastSessions.filter(d => S.logs[d] && S.logs[d].done).length;
     const streak = calcStreak(t);
-    const weekScores = weekDates(t).filter(d => inPlan(d) && d <= t).map(dayScore);
+    const weekScores = weekDates(t).filter(d => inPlanFor(d, t) && d <= t).map(dayScore);
     const avg = weekScores.length ? (weekScores.reduce((a, b) => a + b, 0) / weekScores.length) : 0;
     const goals = S.goals || {};
+    const curW = latestMeasuredWeight();
+    const goalParams = range.prog ? Object.assign({}, range.prog.params, curW ? { weightKg: curW } : {}) : { weightKg: curW, goal: 'fat_loss', weeks: 8 };
+    const suggestedGoalW = (GEN && curW) ? GEN.goalWeightTarget(goalParams) : null;
+    const weightPh = suggestedGoalW ? `vd: ${fmt(suggestedGoalW)}` : 'nhập cân';
+    const paceCheck = (GEN && curW && parseNum(goals.weight)) ? GEN.checkGoalWeightPace(goalParams, parseNum(goals.weight)) : { ok: true, message: '' };
+
+    const plannedPhotoDates = [];
+    const plannedMeasureDates = [];
+    for (let d = range.start; d <= range.end; d = addDays(d, 1)) {
+      const dd = getDay(d);
+      if (dd && dd.photo) plannedPhotoDates.push(d);
+      if (dd && dd.measure) plannedMeasureDates.push(d);
+    }
 
     let h = `<div class="card hero">
-        ${UI.renderProgressRing(pctTet, { size: 112, stroke: 10, label: daysLeft, sub: 'ngày nữa' })}
-        <div class="muted">đến Mùng 1 Tết (${dm(TET)}) · chặng ${elapsed}/${totalSpan} ngày</div>
+        ${range.isTet
+          ? `${UI.renderProgressRing(pct, { size: 112, stroke: 10, label: daysLeft, sub: 'ngày nữa' })}
+             <div class="muted">đến Mùng 1 Tết (${dm(TET)}) · chặng ${elapsed}/${totalSpan} ngày</div>`
+          : `${UI.renderProgressRing(pct, { size: 112, stroke: 10, label: `${pct}%`, sub: 'tiến độ' })}
+             <div class="muted">${esc(range.prog.name)} · ${dm(range.start)}–${dm(range.end)} (còn ${daysLeft} ngày)</div>`}
       </div>
       <div class="tiles">
         <div class="tile"><div class="v">${doneSessions}/${pastSessions.length}</div><div class="k">Buổi đã tập (tính đến hôm nay)</div></div>
         <div class="tile"><div class="v">${streak}</div><div class="k">Ngày liên tiếp không bỏ buổi</div></div>
         <div class="tile"><div class="v">${fmt(Math.round(avg * 10) / 10)}/4</div><div class="k">Điểm ngày TB tuần này</div></div>
-        <div class="tile"><div class="v">${Object.keys(S.photos).filter(d => S.photos[d]).length}/5</div><div class="k">Lần chụp ảnh</div></div>
+        <div class="tile"><div class="v">${Object.keys(S.photos).filter(d => S.photos[d]).length}/${Math.max(1, plannedPhotoDates.length)}</div><div class="k">Lần chụp ảnh</div></div>
       </div>`;
 
     h += renderWeeklyReview(t);
-    h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg', goals.weight)}</div>`;
-    h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist)}</div>`;
+    h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg', goals.weight, range)}</div>`;
+    h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist, range)}</div>`;
 
-    // Bảng số đo (cũng là bản dạng bảng của biểu đồ) + mục tiêu trước Tết & ngày đo bất kỳ
-    const mDates = [...new Set([...DAYS.filter(d => d.measure).map(d => d.date), ...Object.keys(S.measures), ...extraMeasureDates])].sort();
+    const mDates = [...new Set([...plannedMeasureDates, ...Object.keys(S.measures), ...extraMeasureDates])].sort();
     h += `<h2>Bảng số đo & Mục tiêu</h2><div class="card">
-      <div class="muted small">Đặt mục tiêu trước Tết để hiện đường đứt nét trên biểu đồ.</div>
+      <div class="muted small">Đặt mục tiêu để hiện đường đứt nét trên biểu đồ.</div>
       <div class="inline-inputs" style="margin-bottom:10px">
-        <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="vd: 54" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
-        <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="vd: 70" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
+        <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="${esc(weightPh)}" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
+        <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="nhập cm" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
       </div>
+      ${!paceCheck.ok ? `<div class="pace-warn">⚠️ ${esc(paceCheck.message)}</div>` : ''}
       <table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
       ${mDates.map(d => { const m = S.measures[d] || {}; return `<tr><td>${wdShort(d)} ${dm(d)}</td>
         <td><input inputmode="decimal" data-measure="weight" data-date="${d}" value="${esc(m.weight ?? '')}" aria-label="Cân ngày ${dm(d)}"></td>
@@ -1688,31 +1949,31 @@
       </div>
     </div>`;
 
-    // Lịch chụp ảnh + So sánh Before/After
-    const photoDates = DAYS.filter(d => d.photo).map(d => d.date);
     h += `<h2>Chụp ảnh & So sánh Before/After</h2><div class="card"><div class="habits">
-      ${photoDates.map(d => `<label class="habit"><input type="checkbox" class="check" data-action="photo" data-date="${d}" ${S.photos[d] ? 'checked' : ''}> ${wdShort(d)} ${dm(d)}${d === '2027-02-05' ? ' · ảnh "after"' : ''}${d < t && !S.photos[d] ? ' <span class="muted small">(chưa chụp)</span>' : ''}</label>`).join('')}
+      ${plannedPhotoDates.slice(0, 8).map(d => `<label class="habit"><input type="checkbox" class="check" data-action="photo" data-date="${d}" ${S.photos[d] ? 'checked' : ''}> ${wdShort(d)} ${dm(d)}${d === '2027-02-05' ? ' · ảnh "after"' : ''}${d < t && !S.photos[d] ? ' <span class="muted small">(chưa chụp)</span>' : ''}</label>`).join('')}
       </div><div id="ba-container" style="margin-top:12px"><div class="muted small">Đang kiểm tra ảnh lưu trên máy...</div></div></div>`;
 
-    // Heatmap điểm ngày
+    const heatEnd = range.weeks > 13 ? addDays(range.start, 13 * 7 - 1) : range.end;
     h += `<h2>Điểm ngày</h2><div class="card"><div class="muted small" style="margin-bottom:8px">Mỗi ô là 1 ngày (T2→CN). Đậm hơn = điểm cao hơn (0–4).</div>
       <div class="heat">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(w => `<span class="wdh">${w}</span>`).join('')}`;
-    for (let d = mondayOf(PLAN_START); d <= PLAN_END; d = addDays(d, 1)) {
-      if (!inPlan(d)) { h += `<div style="visibility:hidden"></div>`; continue; }
+    for (let d = mondayOf(range.start); d <= heatEnd; d = addDays(d, 1)) {
+      if (d < range.start || d > range.end) { h += `<div style="visibility:hidden"></div>`; continue; }
       const sc = d <= t ? dayScore(d) : 0;
       h += `<div class="s${sc} ${d > t ? 'future' : ''} ${d === t ? 'today' : ''}" title="${dm(d)}: ${sc}/4"></div>`;
     }
     h += `</div><div class="legend" style="margin-top:8px"><span>Ít</span>${[0, 1, 2, 3, 4].map(k => `<span class="heat" style="display:inline-grid;grid-template-columns:14px"><div class="s${k}" style="width:14px"></div></span>`).join('')}<span>Nhiều</span></div></div>`;
 
-    // Tạ theo từng bài
     const best = {};
     Object.keys(S.logs).sort().forEach(d => {
-      const log = S.logs[d]; const day = DAY_BY_DATE[log.src]; if (!day) return;
+      const log = S.logs[d]; const day = getDay(log.src);
       Object.entries(log.ex || {}).forEach(([i, e]) => {
-        const b = day.blocks[i]; if (!b || b.type !== 'exercise') return;
-        e.sets.filter(x => x.ok && x.m).forEach(x => {
-          const v = b[x.m]; const w = parseNum(x.w);
-          const key = `${v.name} · ${MODES[x.m]}`;
+        const b = day && day.blocks ? day.blocks[i] : null;
+        const eName = e && e.name;
+        e.sets.filter(x => x.ok && (x.m || eName)).forEach(x => {
+          const v = (b && b.type === 'exercise' && b[x.m]) ? b[x.m] : (eName ? { name: eName, reps_mode: e.reps_mode || 'reps' } : null);
+          if (!v) return;
+          const w = parseNum(x.w);
+          const key = `${v.name}${x.m && MODES[x.m] ? ' · ' + MODES[x.m] : ''}`;
           const cur = best[key] || (best[key] = { last: null, lastD: null, max: null, bw: v.reps_mode !== 'reps', reps: 0 });
           if (w !== null) { cur.last = w; cur.lastD = d; cur.max = Math.max(cur.max ?? 0, w); }
           cur.reps = Math.max(cur.reps, parseNum(x.r) ?? 0);
@@ -1765,7 +2026,226 @@
     }
   }
 
-  // ===================== Màn Thêm =====================
+  // ===================== Màn Thêm, Lịch của tôi & Bộ tạo lịch 4 bước =====================
+  const WIZ_EQUIPMENT = [
+    { id: 'bodyweight', label: 'Tay không (luôn có)', locked: true },
+    { id: 'mat', label: 'Thảm tập' },
+    { id: 'dumbbell', label: '1 quả tạ đơn' },
+    { id: 'dumbbell_pair', label: '2 quả tạ đơn' },
+    { id: 'barbell', label: 'Tạ đòn' },
+    { id: 'bench', label: 'Ghế / sofa chắc' },
+    { id: 'band', label: 'Dây kháng lực' },
+    { id: 'pullup_bar', label: 'Xà đơn' },
+  ];
+  const WIZ_GOALS = [
+    { id: 'fat_loss', title: 'Giảm mỡ, có cơ bụng', sub: 'Ưu tiên đốt năng lượng, giữ cơ' },
+    { id: 'muscle', title: 'Tăng cơ, lên dáng', sub: 'Thêm hiệp nhiều khớp, tăng tạ dần' },
+    { id: 'fitness', title: 'Khỏe và giữ dáng', sub: 'Cân bằng sức mạnh, tim mạch, lõi' },
+    { id: 'glutes', title: 'Mông đùi săn chắc', sub: 'Tăng tần suất mông & đùi sau' },
+  ];
+  const WIZ_LIMITS = [
+    { id: 'knee', label: 'Gối' },
+    { id: 'lower_back', label: 'Lưng dưới' },
+    { id: 'shoulder', label: 'Vai' },
+    { id: 'wrist', label: 'Cổ tay' },
+  ];
+  const WIZ_FOCUS = [
+    { id: 'abs', label: 'Bụng' },
+    { id: 'chest', label: 'Ngực' },
+    { id: 'back', label: 'Lưng' },
+    { id: 'shoulders', label: 'Vai' },
+    { id: 'arms', label: 'Tay' },
+    { id: 'glutes', label: 'Mông' },
+    { id: 'legs', label: 'Đùi' },
+  ];
+  const WIZ_DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  const WIZ_DOW_LBL = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' };
+
+  function openWizard() {
+    const prof = S.profile || {};
+    const curW = latestMeasuredWeight();
+    const defaultStart = todayISO() > PLAN_END ? GEN.snapToMonday(todayISO()) : '2027-02-08';
+    wizDraft = {
+      name: '',
+      startDate: defaultStart,
+      weeks: 13,
+      gender: prof.gender === 'female' ? 'female' : 'male',
+      weightKg: curW || 65,
+      heightCm: parseNum(prof.heightCm) || 168,
+      age: prof.age !== null && prof.age !== undefined ? prof.age : '',
+      level: prof.level || 'beginner',
+      goal: 'fitness',
+      daysPerWeek: 4,
+      trainingDays: [1, 2, 4, 5],
+      minutes: 45,
+      equipment: Array.isArray(prof.equipment) && prof.equipment.length
+        ? [...new Set([...prof.equipment, 'bodyweight'])]
+        : ['bodyweight', 'mat', 'dumbbell', 'bench'],
+      maxDumbbellKg: 14.5,
+      limitations: Array.isArray(prof.limitations) ? [...prof.limitations] : [],
+      focus: Array.isArray(prof.focus) ? [...prof.focus].slice(0, 2) : [],
+      excluded: Array.isArray(prof.excluded) ? [...prof.excluded] : [],
+      seed: Math.floor(Date.now() % 1000000),
+    };
+    wizPreview = null;
+    wizEditName = '';
+    wizStep = 1;
+    tab = 'more';
+    document.querySelectorAll('.tabbar button').forEach(b => {
+      if (b.dataset.tab === 'more') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    render(true);
+    window.scrollTo(0, 0);
+  }
+
+  function buildWizardPreview() {
+    const d = wizDraft;
+    const durLbl = d.weeks === 4 ? '1 tháng' : (d.weeks === 13 ? '3 tháng' : (d.weeks === 26 ? '6 tháng' : '1 năm'));
+    const goalLbl = (RULES.goalLabels && RULES.goalLabels[d.goal]) || d.goal;
+    if (!wizEditName) wizEditName = `${goalLbl} · ${durLbl}`;
+    const raw = Object.assign({}, d, {
+      name: wizEditName,
+      startDate: GEN.snapToMonday(d.startDate || '2027-02-08'),
+      excluded: (S.profile && S.profile.excluded) || [],
+    });
+    wizPreview = GEN.createProgram(raw, CATALOG, RULES, S.logs, {});
+    wizPreview.id = 'preview';
+    wizPreview.overrides = {};
+    wizStep = 5;
+  }
+
+  function renderWizard() {
+    const d = wizDraft;
+    if (!d) { wizStep = 0; return renderMore(); }
+    const bar = `<div class="wiz-steps" aria-label="Tiến độ tạo lịch">${[1, 2, 3, 4, 5].map(n => `<i class="wiz-step ${n <= wizStep ? 'on' : ''}"></i>`).join('')}</div>`;
+    let h = `<div class="row" style="margin-bottom:4px">
+      <button type="button" class="link" data-action="wiz-back">‹ ${wizStep === 1 ? 'Quay lại Thêm' : 'Bước trước'}</button>
+      <span class="spacer"></span>
+      <span class="muted small">${wizStep <= 4 ? `Bước ${wizStep}/4` : 'Xem trước'}</span>
+    </div>${bar}`;
+
+    if (wizStep === 1) {
+      h += `<h1>Về bạn</h1><div class="card">
+        <div class="wiz-field"><span>Giới tính</span>
+          <div class="seg"><button type="button" data-action="wiz-gender" data-val="male" aria-pressed="${d.gender === 'male'}">Nam</button>
+          <button type="button" data-action="wiz-gender" data-val="female" aria-pressed="${d.gender === 'female'}">Nữ</button></div>
+        </div>
+        <div class="wiz-row2">
+          <label class="wiz-field"><span>Cân nặng (kg)</span><input type="number" step="0.5" min="30" max="200" class="wiz-input" data-wiz="weightKg" value="${esc(d.weightKg)}"></label>
+          <label class="wiz-field"><span>Chiều cao (cm)</span><input type="number" min="120" max="230" class="wiz-input" data-wiz="heightCm" value="${esc(d.heightCm)}"></label>
+        </div>
+        <label class="wiz-field"><span>Tuổi (không bắt buộc)</span><input type="number" min="12" max="95" class="wiz-input" data-wiz="age" placeholder="vd: 28" value="${esc(d.age)}"></label>
+        <div class="wiz-field"><span>Trình độ tập luyện</span>
+          <div class="seg">
+            <button type="button" data-action="wiz-level" data-val="beginner" aria-pressed="${d.level === 'beginner'}">Mới tập</button>
+            <button type="button" data-action="wiz-level" data-val="novice" aria-pressed="${d.level === 'novice'}">&lt; 1 năm</button>
+            <button type="button" data-action="wiz-level" data-val="intermediate" aria-pressed="${d.level === 'intermediate'}">&gt; 1 năm</button>
+          </div>
+        </div>
+        <div class="wiz-field"><span>Chỗ đang đau (nếu có)</span>
+          <div class="chip-wrap">${WIZ_LIMITS.map(l => `<button type="button" class="chip" data-action="wiz-limit" data-val="${l.id}" aria-pressed="${d.limitations.includes(l.id)}">${esc(l.label)}</button>`).join('')}</div>
+        </div>
+      </div>
+      <div class="wiz-nav"><button type="button" class="btn primary" data-action="wiz-next">Tiếp theo ›</button></div>`;
+    } else if (wizStep === 2) {
+      h += `<h1>Mục tiêu của bạn</h1><div class="card">
+        <div class="goal-grid">${WIZ_GOALS.map(g => `<button type="button" class="goal-card" data-action="wiz-goal" data-val="${g.id}" aria-pressed="${d.goal === g.id}"><b>${esc(g.title)}</b><span>${esc(g.sub)}</span></button>`).join('')}</div>
+        <div class="wiz-field"><span>Vùng muốn ưu tiên (tối đa 2)</span>
+          <div class="chip-wrap">${WIZ_FOCUS.map(f => `<button type="button" class="chip" data-action="wiz-focus" data-val="${f.id}" aria-pressed="${d.focus.includes(f.id)}">${esc(f.label)}</button>`).join('')}</div>
+        </div>
+        <div class="wiz-field"><span>Thời lượng lịch</span>
+          <div class="seg">${[[4, '1 tháng'], [13, '3 tháng'], [26, '6 tháng'], [52, '1 năm']].map(([w, lbl]) => `<button type="button" data-action="wiz-weeks" data-val="${w}" aria-pressed="${d.weeks === w}">${lbl}</button>`).join('')}</div>
+        </div>
+        <label class="wiz-field"><span>Ngày bắt đầu (tự chỉnh về Thứ 2 gần nhất)</span>
+          <input type="date" class="wiz-input" data-wiz="startDate" value="${esc(d.startDate)}">
+        </label>
+      </div>
+      <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="wiz-next">Tiếp theo ›</button></div>`;
+    } else if (wizStep === 3) {
+      const consec = GEN.maxConsecutiveDays(d.trainingDays);
+      const countOk = d.trainingDays.length === d.daysPerWeek && d.trainingDays.length <= 6;
+      const suggestedDays = (RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(d.daysPerWeek)]) || [1, 2, 4, 5];
+      h += `<h1>Lịch trong tuần</h1><div class="card">
+        <div class="wiz-field"><span>Số buổi mỗi tuần (không chọn 7 ngày)</span>
+          <div class="seg">${[3, 4, 5, 6].map(n => `<button type="button" data-action="wiz-dpw" data-val="${n}" aria-pressed="${d.daysPerWeek === n}">${n} buổi</button>`).join('')}</div>
+        </div>
+        <div class="wiz-field"><span>Chọn đúng ${d.daysPerWeek} thứ tập (đang chọn ${d.trainingDays.length})</span>
+          <div class="dow-grid">${WIZ_DOW_ORDER.map(dow => `<button type="button" class="dow-btn" data-action="wiz-dow" data-val="${dow}" aria-pressed="${d.trainingDays.includes(dow)}">${WIZ_DOW_LBL[dow]}</button>`).join('')}</div>
+        </div>
+        ${consec >= 3 ? `<div class="warn-box">⚠️ Bạn đang chọn ${consec} ngày liên tiếp — nên xen ngày nghỉ để cơ hồi phục.
+          <div style="margin-top:6px"><button type="button" class="btn sm" data-action="wiz-suggest-days">Gợi ý bộ ngày giãn đều (${suggestedDays.map(x => WIZ_DOW_LBL[x]).join(', ')})</button></div></div>` : ''}
+        <div class="wiz-field"><span>Thời lượng mỗi buổi</span>
+          <div class="seg">${[30, 45, 60].map(m => `<button type="button" data-action="wiz-min" data-val="${m}" aria-pressed="${d.minutes === m}">${m} phút</button>`).join('')}</div>
+        </div>
+      </div>
+      <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="wiz-next" ${countOk ? '' : 'disabled'}>Tiếp theo ›</button></div>`;
+    } else if (wizStep === 4) {
+      h += `<h1>Dụng cụ bạn có</h1><div class="card">
+        <div class="eq-grid">${WIZ_EQUIPMENT.map(eq => `<label class="eq-item"><input type="checkbox" data-wiz-eq="${eq.id}" ${d.equipment.includes(eq.id) || eq.locked ? 'checked' : ''} ${eq.locked ? 'disabled' : ''}><span>${esc(eq.label)}</span></label>`).join('')}</div>
+        <label class="wiz-field"><span>Tạ đơn nặng nhất đang có (kg)</span>
+          <input type="number" step="0.5" min="2.5" max="60" class="wiz-input" data-wiz="maxDumbbellKg" value="${esc(d.maxDumbbellKg)}">
+        </label>
+      </div>
+      <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="wiz-preview">Xem trước lịch ›</button></div>`;
+    } else if (wizStep === 5 && wizPreview) {
+      const p = wizPreview;
+      const phases = (RULES.phases && RULES.phases[String(p.params.weeks)]) || [];
+      const w1Days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(p.params.startDate, k));
+      const w1Cells = w1Days.map(dt => {
+        const dd = GEN.buildDay(p, dt, CATALOG, RULES, WEIGHTS);
+        return dd.session === 'Nghỉ'
+          ? { d: dt, label: 'Nghỉ', cls: 'rest' }
+          : { d: dt, label: dd.session, cls: 'hi' };
+      });
+      const blk0 = p.blocks[0];
+      const sessKeys = Object.keys(blk0.sessions || {});
+      h += `<h1>Xem trước lịch tập</h1>
+      <div class="card">
+        <label class="wiz-field" style="margin-top:0"><span>Tên lịch (sửa được)</span>
+          <input type="text" class="wiz-input" data-wiz-name="1" value="${esc(wizEditName)}">
+        </label>
+        <div class="head-meta" style="margin-top:10px">
+          <span class="badge accent">${p.params.weeks} tuần</span>
+          <span class="badge">${dm(p.params.startDate)} → ${dm(p.endDate)}</span>
+          <span class="badge">${p.params.daysPerWeek} buổi/tuần · ${p.params.minutes}p</span>
+        </div>
+        <div class="muted small" style="margin-top:6px"><b>Giai đoạn:</b> ${phases.map(ph => `${esc(ph.name)} (T${ph.from}–${ph.to})`).join(' · ')}</div>
+        <div class="muted small" style="margin-top:4px"><b>Gợi ý hằng ngày:</b> Đạm <b>${p.nutrition.proteinG}g</b> · Nước <b>${p.nutrition.waterMl}ml</b> · Bước chân <b>${GEN.formatSteps(p.stepsTarget)}</b></div>
+        ${p.params.weeks > 4 ? '<div class="muted small" style="margin-top:4px">Tuần 4, 8, 12… là tuần giảm tải; tuần cuối là tuần kiểm tra.</div>' : `<div class="muted small" style="margin-top:4px">Lịch 1 tháng: không giảm tải; tuần 4 là ${p.params.age !== null && p.params.age < 18 ? 'tuần hoàn thiện' : 'tuần kiểm tra'}.</div>`}
+        <div style="margin-top:8px"><div class="small" style="font-weight:700">Tuần 1 mẫu</div>${renderWeekPreview(w1Cells)}</div>
+      </div>`;
+
+      if (p.warnings && p.warnings.length) {
+        h += `<div class="warn-box">${p.warnings.map(w => `<div>• ${esc(w)}</div>`).join('')}</div>`;
+      }
+
+      h += `<h2>Các buổi tập (Khối 1)</h2><div class="prev-sess-list">${sessKeys.map(sk => {
+        const slots = blk0.sessions[sk] || [];
+        const dowMatch = Object.entries(blk0.scheduleByDow).find(([, v]) => v === sk);
+        const sampleDate = dowMatch ? w1Days.find(dt => parseISO(dt).getDay() === Number(dowMatch[0])) : p.params.startDate;
+        const sampleDay = sampleDate ? GEN.buildDay(p, sampleDate, CATALOG, RULES, WEIGHTS) : null;
+        return `<div class="prev-sess">
+          <div class="prev-sess-head"><span>${esc(sk)}</span><span class="badge">≈ ${sampleDay ? sampleDay.estimatedMinutes : p.params.minutes} phút</span></div>
+          ${slots.map((sl, si) => {
+            const m = getMedia(sl.name);
+            const thumb = m ? `<img src="${esc(m.img)}" alt="${esc(sl.name)}" width="48" height="27">` : '';
+            const cands = GEN.swapCandidates(p, 0, sk, si, CATALOG, RULES, S.profile || {});
+            return `<div class="prev-ex-row">${thumb}
+              <div class="prev-ex-info"><b>${esc(sl.name)}</b><span>${sl.sets} hiệp · ${sl.reps_mode === 'hold_sec' ? `${sl.reps_max}s` : (sl.reps_mode === 'amrap_leave_in_reserve' ? 'chừa 2 lần' : `${sl.reps_min}–${sl.reps_max} lần`)}</span></div>
+              ${cands.length ? `<button type="button" class="link small" data-action="swap-ex-sheet" data-prog="preview" data-block-idx="0" data-sess="${esc(sk)}" data-slot="${si}">Đổi bài</button>` : ''}
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('')}</div>`;
+
+      h += `<div style="display:grid;gap:8px;margin-top:14px">
+        <button type="button" class="btn primary block" data-action="wiz-commit">Bắt đầu lịch này</button>
+        <button type="button" class="btn block" data-action="wiz-reroll">↻ Đổi bài khác</button>
+      </div>`;
+    }
+    return h;
+  }
+
   function renderMore() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -1776,7 +2256,44 @@
       ? `Sao lưu gần nhất: <b>${backupDays === 0 ? 'hôm nay' : `${backupDays} ngày trước`}</b> (${dm(iso(new Date(S.lastBackupAt)))})`
       : 'Chưa từng xuất file sao lưu trên máy này.';
     const reminderTime = (S.profile && S.profile.reminderTime) || '18:00';
+    const activeId = (S.programs && S.programs.activeId) || 'tet-2027';
+    const customProgs = Object.values((S.programs && S.programs.items) || {});
+    const ap = activeProgram();
+    const range = activeRange(todayISO());
+    const icsDesc = ap
+      ? `Nhắc tập vào ${ap.params.trainingDays.map(d => WIZ_DOW_LBL[d]).join(', ')} đến ${dm(ap.endDate)} (báo trước 10 phút).`
+      : `Tạo lịch lặp hằng ngày đến ${dm(TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.`;
+
     return `<h1>Thêm</h1>
+      <h2>Lịch của tôi</h2>
+      <div class="card">
+        <button type="button" class="btn primary block" data-action="open-wizard" style="margin-bottom:10px">+ Tạo lịch tập mới</button>
+        <div class="roadmap-list">
+          <div class="prog-card ${activeId === 'tet-2027' ? 'active' : ''}">
+            <div class="prog-card-head">
+              <span>Tập đến Tết 2027</span>
+              ${activeId === 'tet-2027' ? '<span class="badge good">Đang dùng</span>' : ''}
+            </div>
+            <div class="muted small">55 ngày · ${dm(PLAN_START)}–${dm(PLAN_END)} · lịch gốc</div>
+            ${activeId !== 'tet-2027' ? `<div class="prog-actions"><button type="button" class="btn sm" data-action="prog-activate" data-prog="tet-2027">Dùng lịch này</button></div>` : ''}
+          </div>
+          ${customProgs.map(p => `<div class="prog-card ${activeId === p.id ? 'active' : ''}">
+            <div class="prog-card-head">
+              <span>${esc(p.name)}</span>
+              ${activeId === p.id ? '<span class="badge good">Đang dùng</span>' : ''}
+            </div>
+            <div class="muted small">${p.params.weeks} tuần · ${dm(p.params.startDate)}–${dm(p.endDate || GEN.endDateOf(p.params.startDate, p.params.weeks))} · ${p.params.daysPerWeek} buổi/tuần (${p.params.trainingDays.map(x => WIZ_DOW_LBL[x]).join(', ')}) · ${p.params.minutes}p</div>
+            <div class="prog-actions">
+              ${activeId !== p.id ? `<button type="button" class="btn sm primary" data-action="prog-activate" data-prog="${esc(p.id)}">Dùng lịch này</button>` : ''}
+              <button type="button" class="btn sm" data-action="prog-rename" data-prog="${esc(p.id)}">Đổi tên</button>
+              <button type="button" class="btn sm" data-action="prog-days-sheet" data-prog="${esc(p.id)}">Đổi ngày tập</button>
+              <button type="button" class="btn sm" data-action="prog-eq-sheet" data-prog="${esc(p.id)}">Đổi dụng cụ/ưu tiên</button>
+              <button type="button" class="btn sm ghost" style="color:var(--miss)" data-action="prog-delete" data-prog="${esc(p.id)}">Xóa</button>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>
+
       <h2>Giao diện</h2>
       <div class="seg" role="group" aria-label="Giao diện sáng tối">
         <button type="button" data-action="theme" data-theme="auto" aria-pressed="${S.theme === 'auto'}">Theo máy</button>
@@ -1786,7 +2303,7 @@
 
       <h2>Nhắc giờ tập trên điện thoại</h2>
       <div class="card">
-        <div class="muted small">Tạo lịch lặp hằng ngày đến ${dm(TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.</div>
+        <div class="muted small">${esc(icsDesc)}</div>
         <div class="measure-tools">
           <input type="time" class="time-input" data-reminder-time="1" value="${esc(reminderTime)}" aria-label="Giờ tập hằng ngày">
           <button type="button" class="btn primary sm" data-action="export-ics">${UI.icon('bell')} Tải lịch nhắc (.ics)</button>
@@ -1799,7 +2316,7 @@
         <div class="roadmap-list">${PROGRAMS.map(p => `<div class="roadmap-card ${p.status === 'active' ? 'active' : ''}">
           <div class="roadmap-head">
             <span>${esc(p.title)}</span>
-            <span class="badge ${p.status === 'active' ? 'good' : ''}">${p.status === 'active' ? 'Đang tập' : 'Sắp mở'}</span>
+            <span class="badge ${p.status === 'active' ? 'good' : ''}">${p.status === 'active' ? 'Đang mở' : 'Sắp mở'}</span>
           </div>
           <div class="muted small" style="margin-top:2px">${esc(p.subtitle)}</div>
           <div class="roadmap-eq">${p.equipmentPool.map(eq => `<span>${esc(eq.label)}</span>`).join('')}</div>
@@ -1829,10 +2346,10 @@
         </div>
       </div>
 
-      <h2>Ảnh hướng dẫn 3D offline</h2>
+      <h2>Ảnh bài tập offline</h2>
       <div class="card">
-        <div class="muted small" id="precache-status">Tải trước toàn bộ ${Object.keys(MEDIA).length} hình ảnh 3D vào bộ nhớ đệm để xem mượt kể cả khi tắt mạng.</div>
-        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ${Object.keys(MEDIA).length} ảnh 3D về máy</button>
+        <div class="muted small" id="precache-status">Tải trước toàn bộ ${Object.keys(MEDIA).length} ảnh bài tập (${S.profile && S.profile.gender === 'female' ? 'ưu tiên bản nữ' : 'bản nam'}) vào bộ nhớ đệm để xem mượt kể cả khi tắt mạng.</div>
+        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ${Object.keys(MEDIA).length} ảnh bài tập về máy</button>
       </div>
 
       ${standalone ? '' : `<h2>Cài lên màn hình chính</h2><div class="card"><ol class="steps">
@@ -1856,7 +2373,66 @@
 
       <h2>Khác</h2>
       <button class="btn block" data-action="reset-all" style="color:var(--miss)">Xóa toàn bộ dữ liệu</button>
-      <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · giáo án ${dm(PLAN_START)}–${dm(PLAN_END)}</div>`;
+      <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · lịch hiện tại ${dm(range.start)}–${dm(range.end)}</div>`;
+  }
+
+  function openSwapSheet(progId, blockIdx, sessKey, slotIdx) {
+    const prog = progId === 'preview' ? wizPreview : (S.programs.items && S.programs.items[progId]);
+    if (!prog) return;
+    const cands = GEN.swapCandidates(prog, blockIdx, sessKey, slotIdx, CATALOG, RULES, S.profile || {});
+    const curSlot = prog.blocks[blockIdx] && prog.blocks[blockIdx].sessions[sessKey] && prog.blocks[blockIdx].sessions[sessKey][slotIdx];
+    let html = `<h3>Đổi bài thay cho "${esc(curSlot ? curSlot.name : '')}"</h3>
+      <div class="muted small">Chỉ hiện bài cùng kiểu động tác, đủ dụng cụ và hợp chỗ đau. Áp dụng cho các tuần còn lại của khối này.</div>`;
+    if (!cands.length) {
+      html += `<div class="warn-box">Hiện chưa có bài thay thế khác phù hợp với bộ dụng cụ/hạn chế đang chọn.</div>`;
+    } else {
+      html += `<div class="prev-sess-list">${cands.map(c => {
+        const m = getMedia(c.name);
+        return `<div class="prev-ex-row">
+          ${m ? `<img src="${esc(m.img)}" alt="${esc(c.name)}" width="48" height="27">` : ''}
+          <div class="prev-ex-info"><b>${esc(c.name)}</b><span>Mức ${c.level} · ${(m && m.equipment) || ''}</span></div>
+          <button type="button" class="btn sm primary" data-action="apply-swap" data-prog="${esc(progId)}" data-block-idx="${blockIdx}" data-sess="${esc(sessKey)}" data-slot="${slotIdx}" data-name="${esc(c.name)}">Chọn</button>
+        </div>`;
+      }).join('')}</div>`;
+    }
+    html += `<button type="button" class="btn ghost block" style="margin-top:10px" data-action="close-sheet">Đóng</button>`;
+    openSheet(html);
+  }
+
+  let editDaysBuf = [];
+  function openEditDaysSheet(progId) {
+    const prog = S.programs.items && S.programs.items[progId];
+    if (!prog) return;
+    editDaysBuf = [...prog.params.trainingDays];
+    const renderBody = () => {
+      const need = prog.params.daysPerWeek;
+      const ok = editDaysBuf.length === need;
+      openSheet(`<h3>Đổi ngày tập · ${esc(prog.name)}</h3>
+        <div class="muted small">Chọn đúng ${need} ngày (áp dụng từ tuần sau, log cũ giữ nguyên).</div>
+        <div class="dow-grid">${WIZ_DOW_ORDER.map(dow => `<button type="button" class="dow-btn" data-action="edit-days-toggle" data-prog="${esc(progId)}" data-val="${dow}" aria-pressed="${editDaysBuf.includes(dow)}">${WIZ_DOW_LBL[dow]}</button>`).join('')}</div>
+        <div class="wiz-nav">
+          <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button>
+          <button type="button" class="btn primary" data-action="save-edit-days" data-prog="${esc(progId)}" ${ok ? '' : 'disabled'}>Lưu từ tuần sau</button>
+        </div>`);
+    };
+    renderBody();
+  }
+
+  function openEditEqSheet(progId) {
+    const prog = S.programs.items && S.programs.items[progId];
+    if (!prog) return;
+    const eq = new Set(prog.params.equipment || ['bodyweight']);
+    const foc = new Set(prog.params.focus || []);
+    openSheet(`<h3>Đổi dụng cụ / ưu tiên</h3>
+      <div class="muted small">Áp dụng cho khối kế tiếp, hoặc bấm "Áp dụng từ tuần sau" để dựng lại các khối chưa tới.</div>
+      <div class="eq-grid">${WIZ_EQUIPMENT.map(item => `<label class="eq-item"><input type="checkbox" data-edit-eq="${item.id}" ${eq.has(item.id) || item.locked ? 'checked' : ''} ${item.locked ? 'disabled' : ''}><span>${esc(item.label)}</span></label>`).join('')}</div>
+      <div class="wiz-field"><span>Vùng ưu tiên (tối đa 2)</span>
+        <div class="chip-wrap">${WIZ_FOCUS.map(f => `<button type="button" class="chip" data-action="edit-focus-toggle" data-val="${f.id}" aria-pressed="${foc.has(f.id)}">${esc(f.label)}</button>`).join('')}</div>
+      </div>
+      <div class="wiz-nav">
+        <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button>
+        <button type="button" class="btn primary" data-action="save-edit-eq" data-prog="${esc(progId)}">Áp dụng từ tuần sau</button>
+      </div>`);
   }
 
   function sessionVolume(date) {
@@ -1989,8 +2565,23 @@
       }
       case 'export-ics': {
         const tStr = (S.profile && S.profile.reminderTime) || '18:00';
-        Promise.resolve(ICS.downloadWorkoutICS({ timeStr: tStr, startDate: todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: TET }))
-          .then(ok => { if (ok) toast(`Đã tải lịch nhắc ${tStr} hằng ngày (.ics)`); });
+        const ap = activeProgram();
+        if (ap) {
+          const startD = todayISO() > ap.params.startDate ? todayISO() : ap.params.startDate;
+          const endD = ap.endDate || GEN.endDateOf(ap.params.startDate, ap.params.weeks);
+          Promise.resolve(ICS.downloadWorkoutICS({
+            timeStr: tStr,
+            startDate: startD,
+            endDate: endD,
+            byDays: ap.params.trainingDays,
+            minutes: ap.params.minutes,
+            title: ap.name,
+            filename: 'nhac-tap-lich-moi.ics',
+          })).then(ok => { if (ok) toast(`Đã tải lịch nhắc ${tStr} theo thứ tập (.ics)`); });
+        } else {
+          Promise.resolve(ICS.downloadWorkoutICS({ timeStr: tStr, startDate: todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: TET }))
+            .then(ok => { if (ok) toast(`Đã tải lịch nhắc ${tStr} hằng ngày (.ics)`); });
+        }
         break;
       }
       case 'cue': {
@@ -2175,7 +2766,7 @@
         S.skipped = plan.skipped;
         save(); closeSheet(); rerender();
         toast(plan.dropped.length
-          ? `Đã xếp lại lịch (cắt ${plan.dropped.map(d => DAY_BY_DATE[d].session).join(', ')})`
+          ? `Đã xếp lại lịch (cắt ${plan.dropped.map(d => (getDay(d) || {}).session || '').join(', ')})`
           : (plan.mode === 'ignore' ? 'Đã đánh dấu nghỉ chủ động buổi trước' : `Đã xếp bù buổi vào hôm nay (${plan.firstDaySess})`));
         break;
       }
@@ -2200,12 +2791,273 @@
         if (!sim.ok) { toast('Không dời được'); break; }
         S.moves = sim.moves;
         save(); closeSheet(); rerender();
-        toast(sim.dropped.length ? `Đã dời lịch. Bỏ buổi ${sim.dropped.map(d => DAY_BY_DATE[d].session).join(', ')} của tuần này.` : 'Đã dời lịch');
+        toast(sim.dropped.length ? `Đã dời lịch. Bỏ buổi ${sim.dropped.map(d => (getDay(d) || {}).session || '').join(', ')} của tuần này.` : 'Đã dời lịch');
         break;
       }
       case 'reset-week': {
         weekDates(date).forEach(d => { delete S.moves[d]; if (S.skipped) delete S.skipped[d]; });
         save(); closeSheet(); rerender(); toast('Đã khôi phục lịch gốc của tuần');
+        break;
+      }
+      case 'cal-prog':
+        calViewProgId = el.dataset.prog;
+        calMonth = null;
+        rerender();
+        break;
+      case 'cal-month-prev':
+        if (calMonth) { calMonth = shiftMonth(calMonth, -1); rerender(); }
+        break;
+      case 'cal-month-next':
+        if (calMonth) { calMonth = shiftMonth(calMonth, 1); rerender(); }
+        break;
+      case 'open-wizard': openWizard(); break;
+      case 'wiz-back':
+        if (wizStep <= 1) { wizStep = 0; wizDraft = null; wizPreview = null; }
+        else wizStep -= 1;
+        render(true); window.scrollTo(0, 0);
+        break;
+      case 'wiz-next':
+        if (wizStep === 3 && (!wizDraft || wizDraft.trainingDays.length !== wizDraft.daysPerWeek)) {
+          toast(`Vui lòng chọn đúng ${wizDraft.daysPerWeek} ngày tập`);
+          break;
+        }
+        if (wizStep < 4) { wizStep += 1; render(true); window.scrollTo(0, 0); }
+        break;
+      case 'wiz-gender': if (wizDraft) { wizDraft.gender = el.dataset.val; rerender(); } break;
+      case 'wiz-level': if (wizDraft) { wizDraft.level = el.dataset.val; rerender(); } break;
+      case 'wiz-limit':
+        if (wizDraft) {
+          const val = el.dataset.val;
+          if (wizDraft.limitations.includes(val)) wizDraft.limitations = wizDraft.limitations.filter(x => x !== val);
+          else wizDraft.limitations.push(val);
+          rerender();
+        }
+        break;
+      case 'wiz-goal': if (wizDraft) { wizDraft.goal = el.dataset.val; wizEditName = ''; rerender(); } break;
+      case 'wiz-focus':
+        if (wizDraft) {
+          const val = el.dataset.val;
+          if (wizDraft.focus.includes(val)) wizDraft.focus = wizDraft.focus.filter(x => x !== val);
+          else if (wizDraft.focus.length < 2) wizDraft.focus.push(val);
+          else toast('Chỉ chọn tối đa 2 vùng ưu tiên');
+          rerender();
+        }
+        break;
+      case 'wiz-weeks': if (wizDraft) { wizDraft.weeks = +el.dataset.val; wizEditName = ''; rerender(); } break;
+      case 'wiz-dpw':
+        if (wizDraft) {
+          const n = +el.dataset.val;
+          wizDraft.daysPerWeek = n;
+          wizDraft.trainingDays = [...((RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(n)]) || [1, 3, 5])];
+          rerender();
+        }
+        break;
+      case 'wiz-dow':
+        if (wizDraft) {
+          const dow = +el.dataset.val;
+          if (wizDraft.trainingDays.includes(dow)) {
+            wizDraft.trainingDays = wizDraft.trainingDays.filter(x => x !== dow);
+          } else if (wizDraft.trainingDays.length >= 6) {
+            toast('Không chọn cả 7 ngày — cần tối thiểu 1 ngày nghỉ mỗi tuần');
+          } else if (wizDraft.trainingDays.length >= wizDraft.daysPerWeek) {
+            toast(`Bạn đã chọn đủ ${wizDraft.daysPerWeek} ngày — bỏ bớt 1 ngày trước khi chọn ngày mới`);
+          } else {
+            wizDraft.trainingDays.push(dow);
+            wizDraft.trainingDays.sort((a, b) => a - b);
+          }
+          rerender();
+        }
+        break;
+      case 'wiz-suggest-days':
+        if (wizDraft) {
+          wizDraft.trainingDays = [...((RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(wizDraft.daysPerWeek)]) || [1, 3, 5])];
+          rerender();
+        }
+        break;
+      case 'wiz-min': if (wizDraft) { wizDraft.minutes = +el.dataset.val; rerender(); } break;
+      case 'wiz-preview':
+        if (wizDraft) { buildWizardPreview(); render(true); window.scrollTo(0, 0); }
+        break;
+      case 'wiz-reroll':
+        if (wizDraft) {
+          wizDraft.seed = (Number(wizDraft.seed) || 1) + 137;
+          buildWizardPreview();
+          rerender();
+          toast('Đã đổi tổ hợp bài mới');
+        }
+        break;
+      case 'wiz-commit':
+        if (wizPreview && wizDraft) {
+          const id = `prog_${Date.now()}`;
+          const finalName = (wizEditName || wizPreview.params.name || 'Lịch tập mới').trim();
+          const savedProg = Object.assign({}, wizPreview, {
+            id,
+            name: finalName,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            genVersion: 1,
+            overrides: wizPreview.overrides || {},
+          });
+          savedProg.params = Object.assign({}, savedProg.params, { name: finalName });
+          S.programs = S.programs || { activeId: 'tet-2027', items: {} };
+          S.programs.items[id] = savedProg;
+          S.programs.activeId = id;
+          S.profile = Object.assign(S.profile || {}, {
+            gender: savedProg.params.gender,
+            weightKg: savedProg.params.weightKg,
+            heightCm: savedProg.params.heightCm,
+            level: savedProg.params.level,
+            age: savedProg.params.age,
+            limitations: [...savedProg.params.limitations],
+            focus: [...savedProg.params.focus],
+            equipment: [...savedProg.params.equipment],
+            stepsTarget: savedProg.stepsTarget,
+          });
+          S.goals = Object.assign(S.goals || {}, {
+            protein: savedProg.nutrition.proteinG,
+            water: savedProg.nutrition.waterMl,
+          });
+          clearDayCache();
+          wizStep = 0; wizDraft = null; wizPreview = null; wizEditName = '';
+          calViewProgId = null; calMonth = null;
+          save(); render(true); window.scrollTo(0, 0);
+          toast(`Đã tạo lịch "${finalName}"!`);
+        }
+        break;
+      case 'prog-activate':
+        S.programs.activeId = el.dataset.prog;
+        calViewProgId = null; calMonth = null;
+        clearDayCache(); save(); rerender();
+        toast(el.dataset.prog === 'tet-2027' ? 'Đã chuyển về lịch Tết 2027' : 'Đã chuyển sang lịch đã chọn');
+        break;
+      case 'prog-rename': {
+        const p = S.programs.items && S.programs.items[el.dataset.prog];
+        if (!p) break;
+        const nn = prompt('Tên lịch mới:', p.name);
+        if (nn && nn.trim()) { p.name = nn.trim(); p.params.name = p.name; p.updatedAt = Date.now(); clearDayCache(); save(); rerender(); toast('Đã đổi tên lịch'); }
+        break;
+      }
+      case 'prog-delete': {
+        const p = S.programs.items && S.programs.items[el.dataset.prog];
+        if (!p) break;
+        if (confirm(`Xóa lịch "${p.name}"? Các log buổi đã tập và ảnh tiến độ vẫn được giữ nguyên.`)) {
+          delete S.programs.items[el.dataset.prog];
+          if (S.programs.activeId === el.dataset.prog) S.programs.activeId = 'tet-2027';
+          if (calViewProgId === el.dataset.prog) calViewProgId = null;
+          clearDayCache(); save(); rerender();
+          toast('Đã xóa lịch (log đã tập vẫn còn nguyên)');
+        }
+        break;
+      }
+      case 'prog-days-sheet': openEditDaysSheet(el.dataset.prog); break;
+      case 'edit-days-toggle': {
+        const p = S.programs.items && S.programs.items[el.dataset.prog];
+        if (!p) break;
+        const dow = +el.dataset.val;
+        if (editDaysBuf.includes(dow)) editDaysBuf = editDaysBuf.filter(x => x !== dow);
+        else if (editDaysBuf.length >= 6) { toast('Cần tối thiểu 1 ngày nghỉ mỗi tuần'); break; }
+        else if (editDaysBuf.length >= p.params.daysPerWeek) { toast(`Chỉ chọn đúng ${p.params.daysPerWeek} ngày`); break; }
+        else editDaysBuf.push(dow);
+        editDaysBuf.sort((a, b) => a - b);
+        const need = p.params.daysPerWeek;
+        openSheet(`<h3>Đổi ngày tập · ${esc(p.name)}</h3>
+          <div class="muted small">Chọn đúng ${need} ngày (áp dụng từ tuần sau, log cũ giữ nguyên).</div>
+          <div class="dow-grid">${WIZ_DOW_ORDER.map(d2 => `<button type="button" class="dow-btn" data-action="edit-days-toggle" data-prog="${esc(p.id)}" data-val="${d2}" aria-pressed="${editDaysBuf.includes(d2)}">${WIZ_DOW_LBL[d2]}</button>`).join('')}</div>
+          <div class="wiz-nav">
+            <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button>
+            <button type="button" class="btn primary" data-action="save-edit-days" data-prog="${esc(p.id)}" ${editDaysBuf.length === need ? '' : 'disabled'}>Lưu từ tuần sau</button>
+          </div>`);
+        break;
+      }
+      case 'save-edit-days': {
+        const p = S.programs.items && S.programs.items[el.dataset.prog];
+        if (!p || editDaysBuf.length !== p.params.daysPerWeek) break;
+        const curWeek = Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
+        const fromWeek = todayISO() < p.params.startDate ? 1 : curWeek + 1;
+        const sessKeys = Object.keys(p.blocks[0].sessions || {});
+        const sched = GEN.scheduleSessionsToDays(sessKeys, editDaysBuf, p.params.goal, RULES);
+        p.params.trainingDays = [...editDaysBuf];
+        p.scheduleChange = { fromWeek, scheduleByDow: sched.scheduleByDow };
+        p.updatedAt = Date.now();
+        clearDayCache(); save(); closeSheet(); rerender();
+        toast(`Đã đổi ngày tập, áp dụng từ tuần ${fromWeek}`);
+        break;
+      }
+      case 'prog-eq-sheet': openEditEqSheet(el.dataset.prog); break;
+      case 'edit-focus-toggle': {
+        const pressed = el.getAttribute('aria-pressed') === 'true';
+        if (pressed) el.setAttribute('aria-pressed', 'false');
+        else {
+          const cnt = document.querySelectorAll('#sheet [data-action="edit-focus-toggle"][aria-pressed="true"]').length;
+          if (cnt >= 2) { toast('Chỉ chọn tối đa 2 vùng ưu tiên'); break; }
+          el.setAttribute('aria-pressed', 'true');
+        }
+        break;
+      }
+      case 'save-edit-eq': {
+        const p = S.programs.items && S.programs.items[el.dataset.prog];
+        if (!p) break;
+        const eq = ['bodyweight'];
+        document.querySelectorAll('#sheet [data-edit-eq]:checked').forEach(inp => { if (!eq.includes(inp.dataset.editEq)) eq.push(inp.dataset.editEq); });
+        const focus = [];
+        document.querySelectorAll('#sheet [data-action="edit-focus-toggle"][aria-pressed="true"]').forEach(btn => focus.push(btn.dataset.val));
+        p.params.equipment = eq;
+        p.params.focus = focus;
+        const curWeek = Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
+        const startBlk = todayISO() < p.params.startDate ? 0 : Math.min(p.blocks.length - 1, Math.floor(curWeek / 8));
+        const rebuilt = GEN.createProgram(p.params, CATALOG, RULES, S.logs, p.overrides || {});
+        for (let bi = startBlk; bi < p.blocks.length; bi++) {
+          if (rebuilt.blocks[bi]) p.blocks[bi] = rebuilt.blocks[bi];
+        }
+        p.warnings = rebuilt.warnings;
+        p.updatedAt = Date.now();
+        clearDayCache(); save(); closeSheet(); rerender();
+        toast('Đã cập nhật dụng cụ & vùng ưu tiên');
+        break;
+      }
+      case 'swap-ex-sheet':
+        openSwapSheet(el.dataset.prog, +el.dataset.blockIdx, el.dataset.sess, +el.dataset.slot);
+        break;
+      case 'apply-swap': {
+        const progId = el.dataset.prog;
+        const prog = progId === 'preview' ? wizPreview : (S.programs.items && S.programs.items[progId]);
+        if (!prog) break;
+        const bi2 = +el.dataset.blockIdx;
+        const sk = el.dataset.sess;
+        const si = +el.dataset.slot;
+        const newName = el.dataset.name;
+        prog.overrides = prog.overrides || {};
+        prog.overrides[bi2] = prog.overrides[bi2] || {};
+        prog.overrides[bi2][sk] = prog.overrides[bi2][sk] || {};
+        prog.overrides[bi2][sk][si] = newName;
+        if (prog.blocks[bi2] && prog.blocks[bi2].sessions[sk] && prog.blocks[bi2].sessions[sk][si]) {
+          prog.blocks[bi2].sessions[sk][si].name = newName;
+          prog.blocks[bi2].picks[sk] = prog.blocks[bi2].sessions[sk].map(s => s.name);
+        }
+        prog.updatedAt = Date.now();
+        clearDayCache();
+        if (progId !== 'preview') save();
+        closeSheet(); rerender();
+        toast(`Đã đổi sang "${newName}" cho các tuần còn lại của khối`);
+        break;
+      }
+      case 'exclude-ex': {
+        const name = el.dataset.name;
+        if (!confirm(`Không xếp bài "${name}" nữa ở các khối và lịch sau?`)) break;
+        S.profile.excluded = S.profile.excluded || [];
+        if (!S.profile.excluded.includes(name)) S.profile.excluded.push(name);
+        const prog = S.programs.items && S.programs.items[el.dataset.prog];
+        if (prog) {
+          const bi2 = +el.dataset.blockIdx, sk = el.dataset.sess, si = +el.dataset.slot;
+          const cands = GEN.swapCandidates(prog, bi2, sk, si, CATALOG, RULES, S.profile);
+          if (cands.length && prog.blocks[bi2] && prog.blocks[bi2].sessions[sk] && prog.blocks[bi2].sessions[sk][si]) {
+            prog.blocks[bi2].sessions[sk][si].name = cands[0].name;
+            prog.blocks[bi2].picks[sk] = prog.blocks[bi2].sessions[sk].map(s => s.name);
+          }
+          prog.updatedAt = Date.now();
+        }
+        clearDayCache(); save(); rerender();
+        toast(`Đã loại trừ "${name}"`);
         break;
       }
       case 'cal-day': calDaySheet(date); break;
@@ -2233,6 +3085,10 @@
     const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
     const log = getLog(date, true);
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
+    entry.name = v.name;
+    entry.reps_min = v.reps_min;
+    entry.reps_max = v.reps_max;
+    entry.reps_mode = v.reps_mode;
     while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
     const set = entry.sets[k];
     if (setRowEl) {
@@ -2274,6 +3130,10 @@
     const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
     const log = getLog(date, true);
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
+    entry.name = v.name;
+    entry.reps_min = v.reps_min;
+    entry.reps_max = v.reps_max;
+    entry.reps_mode = v.reps_mode;
     while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
     const set = entry.sets[k];
     const lr = Array.isArray(set.lr) ? [...set.lr] : (set.ok ? [true, true] : [false, false]);
@@ -2300,6 +3160,10 @@
     const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
     const log = getLog(date, true);
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
+    entry.name = v.name;
+    entry.reps_min = v.reps_min;
+    entry.reps_max = v.reps_max;
+    entry.reps_mode = v.reps_mode;
     while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
     const set = entry.sets[k];
     if (!el.checked) {
@@ -2322,6 +3186,10 @@
       const v = s.day.blocks[i][modeFor(curDate)];
       const log = getLog(curDate, true);
       const entry = log.ex[i] || (log.ex[i] = { sets: [] });
+      entry.name = v.name;
+      entry.reps_min = v.reps_min;
+      entry.reps_max = v.reps_max;
+      entry.reps_mode = v.reps_mode;
       while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
       entry.sets[k][el.dataset.field] = el.value.trim();
       if (el.dataset.field === 'w') {
@@ -2352,7 +3220,21 @@
       const m = S.measures[d] || (S.measures[d] = {});
       m[el.dataset.measure] = el.value.trim();
       if (!m.weight && !m.waist) delete S.measures[d];
+      if (el.dataset.measure === 'weight') {
+        const wNum = parseNum(el.value);
+        if (wNum && wNum > 0) {
+          S.profile.weightKg = wNum;
+          clearDayCache();
+        }
+      }
       save();
+    } else if (el.dataset.wiz && wizDraft) {
+      const k = el.dataset.wiz;
+      if (k === 'startDate') wizDraft.startDate = el.value || '2027-02-08';
+      else if (k === 'age') wizDraft.age = el.value.trim() === '' ? '' : Number(el.value);
+      else wizDraft[k] = parseNum(el.value) || wizDraft[k];
+    } else if (el.dataset.wizName) {
+      wizEditName = el.value;
     } else if (el.dataset.noteDate) {
       const d = el.dataset.noteDate;
       const n = S.notes[d] || (S.notes[d] = { feel: '', text: '' });
@@ -2391,6 +3273,13 @@
   });
   document.addEventListener('change', ev => {
     const el = ev.target;
+    if (el.dataset.wizEq && wizDraft) {
+      const id = el.dataset.wizEq;
+      if (id !== 'bodyweight') {
+        if (el.checked && !wizDraft.equipment.includes(id)) wizDraft.equipment.push(id);
+        if (!el.checked) wizDraft.equipment = wizDraft.equipment.filter(x => x !== id);
+      }
+    }
     if ((el.dataset.measure || el.dataset.goal === 'weight' || el.dataset.goal === 'waist') && tab === 'progress') rerender();
     if (el.dataset.action === 'import' && el.files && el.files[0]) { importBackup(el.files[0]); el.value = ''; }
     if (el.dataset.action === 'ba-before') { baBefore = el.value; hydrateBeforeAfter(); }
@@ -2406,7 +3295,7 @@
   async function precacheAllMedia() {
     const btn = document.getElementById('precache-btn');
     const status = document.getElementById('precache-status');
-    const urls = [...new Set(Object.values(MEDIA).map(m => m.img))];
+    const urls = [...new Set(Object.keys(MEDIA).map(name => (getMedia(name) || {}).img).filter(Boolean))];
     if (!('caches' in window)) { toast('Trình duyệt không hỗ trợ lưu cache offline'); return; }
     if (btn) btn.disabled = true;
     try {
@@ -2420,11 +3309,11 @@
             if (res.ok) await cache.put(u, res.clone());
           } catch (e) { /* bỏ qua ảnh lỗi lẻ */ }
           done++;
-          if (status) status.textContent = `Đang lưu ${done}/${urls.length} ảnh 3D...`;
+          if (status) status.textContent = `Đang lưu ${done}/${urls.length} ảnh bài tập...`;
         }));
       }
-      if (status) status.textContent = `Đã lưu sẵn ${done}/${urls.length} ảnh 3D để xem offline.`;
-      toast('Đã tải xong bộ ảnh 3D offline!');
+      if (status) status.textContent = `Đã lưu sẵn ${done}/${urls.length} ảnh bài tập để xem offline.`;
+      toast('Đã tải xong bộ ảnh bài tập offline!');
     } catch (e) {
       toast('Không tải được ảnh offline');
     } finally {

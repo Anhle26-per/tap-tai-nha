@@ -29,17 +29,43 @@
       .replace(/\r?\n/g, '\\n');
   }
 
+  const ICS_DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+  function findFirstMatchingDate(startISO, endISO, byDays) {
+    if (!Array.isArray(byDays) || !byDays.length) return startISO;
+    const set = new Set(byDays.map(Number));
+    const [sy, sm, sd] = startISO.split('-').map(Number);
+    const [ey, em, ed] = endISO.split('-').map(Number);
+    const cur = new Date(sy, sm - 1, sd);
+    const end = new Date(ey, em - 1, ed);
+    for (let i = 0; i < 7 && cur <= end; i++) {
+      if (set.has(cur.getDay())) {
+        return `${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`;
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    return startISO;
+  }
+
   function buildWorkoutICS(opts = {}) {
     const { hh, mm } = parseTime(opts.timeStr || '18:00');
-    const startCompact = opts.startDate ? cleanDateCompact(opts.startDate) : todayCompact();
-    const endCompact = cleanDateCompact(opts.endDate || '2027-02-06');
-    const safeStart = startCompact > endCompact ? endCompact : startCompact;
+    const rawStart = opts.startDate || `${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}-${pad(new Date().getDate())}`;
+    const rawEnd = opts.endDate || '2027-02-06';
+    const safeStartISO = rawStart > rawEnd ? rawEnd : rawStart;
+    const hasByDays = Array.isArray(opts.byDays) && opts.byDays.length > 0;
+    const firstISO = hasByDays ? findFirstMatchingDate(safeStartISO, rawEnd, opts.byDays) : safeStartISO;
+    const safeStart = cleanDateCompact(firstISO);
+    const endCompact = cleanDateCompact(rawEnd);
+    const rrule = hasByDays
+      ? `RRULE:FREQ=WEEKLY;BYDAY=${[...new Set(opts.byDays.map(Number))].filter(n => n >= 0 && n <= 6).map(n => ICS_DOW[n]).join(',')};UNTIL=${endCompact}T235959`
+      : `RRULE:FREQ=DAILY;UNTIL=${endCompact}T235959`;
+    const durationMin = Number(opts.minutes) > 0 ? Math.round(Number(opts.minutes)) : 45;
     const title = escapeICS(opts.title || 'Tập đến Tết 🏋️');
     const desc = escapeICS(opts.description || 'Mở app Tập đến Tết để xem buổi tập hôm nay, ghi tạ và tích đủ đạm/nước.');
     const now = new Date();
     const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
     const dtStart = `${safeStart}T${pad(hh)}${pad(mm)}00`;
-    const uid = `tap-den-tet-${safeStart}-${pad(hh)}${pad(mm)}@tap-tai-nha`;
+    const uid = `tap-den-tet-${safeStart}-${pad(hh)}${pad(mm)}-${hasByDays ? 'w' : 'd'}@tap-tai-nha`;
 
     const lines = [
       'BEGIN:VCALENDAR',
@@ -51,8 +77,8 @@
       `UID:${uid}`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${dtStart}`,
-      'DURATION:PT45M',
-      `RRULE:FREQ=DAILY;UNTIL=${endCompact}T235959`,
+      `DURATION:PT${durationMin}M`,
+      rrule,
       `SUMMARY:${title}`,
       `DESCRIPTION:${desc}`,
       'BEGIN:VALARM',
