@@ -38,6 +38,8 @@ MUSCLE_EN = {
     "Đùi trước": "quadriceps",
     "Đùi sau": "hamstrings",
     "Mông": "glutes",
+    "Mông nhỡ": "gluteus medius",
+    "Đùi trong": "inner thighs",
     "Bắp chân": "calves",
     "Xô": "lats",
     "Lưng giữa": "mid-back",
@@ -54,11 +56,30 @@ def hex_to_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def build_prompt(name, entry):
+HOLD_SLUGS = {"plank", "plank-nghieng", "hollow-hold", "treo-xa-co-vai"}
+
+
+def build_prompt(name, entry, gender="m", human=False):
     slug = entry.get("slug", "")
+    is_hold = slug in HOLD_SLUGS
+    if human or entry.get("isNew") or gender == "f":
+        person = "woman" if gender == "f" else "man"
+        if is_hold:
+            return (
+                f"Smooth, slow, controlled fitness demonstration video of the same {person} "
+                f"holding a rock-steady isometric position with gentle natural breathing from the start frame to the end frame. "
+                f"Keep the face, outfit and body identical to the frames. Feet and equipment stay planted. "
+                f"Locked static camera, plain warm cream studio background, realistic motion and anatomy, no text, no arrows, no camera movement."
+            )
+        return (
+            f"Smooth, slow, controlled fitness demonstration video of the same {person} "
+            f"performing one clean repetition from the start frame to the end frame with correct form. "
+            f"Keep the face, outfit and body identical to the frames. Feet and equipment stay planted. "
+            f"Locked static camera, plain warm cream studio background, realistic motion and anatomy, no text, no arrows, no camera movement."
+        )
     muscles_en = [MUSCLE_EN.get(m, m.lower()) for m in (entry.get("muscles") or [])]
     muscle_txt = ", ".join(muscles_en[:3]) if muscles_en else "target"
-    if slug in ("plank", "plank-nghieng", "hollow-hold"):
+    if is_hold:
         return (
             f"Smooth, slow, subtle 3D fitness instructional animation of a grey anatomical mannequin "
             f"with highlighted red {muscle_txt} muscles holding a rock-steady isometric exercise form "
@@ -73,13 +94,15 @@ def build_prompt(name, entry):
     )
 
 
-def export_pair(entry, out_dir, prefix=""):
+def export_pair(entry, out_dir, prefix="", gender="m"):
     slug = entry["slug"]
-    pose = entry.get("pose")
+    img_key = "img_f" if gender == "f" else "img"
+    pose_key = "pose_f" if gender == "f" else "pose"
+    pose = entry.get(pose_key)
     if not pose:
-        raise ValueError(f"Thiếu metadata pose cho {slug}; hãy chạy tools/analyze_poses.py trước.")
+        raise ValueError(f"Thiếu metadata {pose_key} cho {slug}; hãy chạy tools/analyze_poses.py trước.")
 
-    src = Image.open(APP_DIR / entry["img"]).convert("RGB")
+    src = Image.open(APP_DIR / entry[img_key]).convert("RGB")
     bg_rgb = hex_to_rgb(pose.get("bg", "#f6f3ef"))
 
     erase_rects = pose.get("erase") or []
@@ -125,6 +148,8 @@ def export_pair(entry, out_dir, prefix=""):
 def main():
     parser = argparse.ArgumentParser(description="Xuất cặp keyframe Start/End 1280×720 cho Google Flow")
     parser.add_argument("--slugs", nargs="*", help="Danh sách slug cần xuất")
+    parser.add_argument("--gender", choices=("m", "f"), default="m", help="m = bản nam, f = bản nữ (dùng img_f/pose_f)")
+    parser.add_argument("--human", action="store_true", help="Dùng prompt video người thật AI (Huy/Lan)")
     parser.add_argument("--batches", action="store_true", help="Chia các bài chưa có video thành 3 lô đánh số 01–48")
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="Thư mục đầu ra")
     args = parser.parse_args()
@@ -163,7 +188,7 @@ def main():
             rec_list = []
             for name, entry in items:
                 prefix = f"{idx:02d}_"
-                p_start, p_end = export_pair(entry, bdir, prefix=prefix)
+                p_start, p_end = export_pair(entry, bdir, prefix=prefix, gender=args.gender)
                 rec_list.append({
                     "index": idx,
                     "name": name,
@@ -174,7 +199,7 @@ def main():
                     "equipment": entry.get("equipment", ""),
                     "group": entry.get("group", ""),
                     "cue": entry.get("cue", ""),
-                    "prompt": build_prompt(name, entry),
+                    "prompt": build_prompt(name, entry, gender=args.gender, human=args.human),
                 })
                 idx += 1
                 total += 1
@@ -188,12 +213,31 @@ def main():
 
     wanted = set(args.slugs) if args.slugs else None
     exported = 0
+    records = []
     for name, entry in media.items():
         if wanted and entry.get("slug") not in wanted:
             continue
-        p_start, p_end = export_pair(entry, out_dir)
+        p_start, p_end = export_pair(entry, out_dir, prefix=(f"{args.gender}_" if args.gender == "f" else ""), gender=args.gender)
         exported += 1
-        print(f"OK {name} ({entry['slug']}): {p_start.name}, {p_end.name} [{OUT_W}x{OUT_H}]")
+        records.append({
+            "index": exported,
+            "name": name,
+            "slug": entry["slug"],
+            "gender": args.gender,
+            "startFile": p_start.name,
+            "endFile": p_end.name,
+            "muscles": entry.get("muscles") or [],
+            "equipment": entry.get("equipment", ""),
+            "group": entry.get("group", ""),
+            "cue": entry.get("cue", ""),
+            "prompt": build_prompt(name, entry, gender=args.gender, human=args.human),
+        })
+        print(f"OK {name} ({entry['slug']} [{args.gender}]): {p_start.name}, {p_end.name} [{OUT_W}x{OUT_H}]")
+
+    if records and (args.human or args.slugs):
+        mpath = out_dir / f"manifest_{args.gender}.json"
+        mpath.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Đã ghi manifest tại {mpath}")
 
     print(f"Đã xuất {exported} cặp keyframe tại {out_dir}")
 

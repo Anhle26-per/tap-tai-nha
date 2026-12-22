@@ -5,6 +5,7 @@ Cách dùng:
 hoặc đọc từ JSON stdin / file map:
     python tools/optimize_images.py --map path/to/map.json
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -13,12 +14,13 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "app" / "img" / "exercises"
 TARGET_SIZE = (800, 450)
-BG_COLOR = (246, 243, 239)
+BG_COLOR = (247, 243, 237)
 
 
-def process_one(slug: str, src_path: Path) -> Path:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = OUT_DIR / f"{slug}.webp"
+def process_one(slug: str, src_path: Path, gender: str = "m") -> Path:
+    out_dir = OUT_DIR / "f" if gender == "f" else OUT_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"{slug}.webp"
     with Image.open(src_path) as im:
         im = ImageOps.exif_transpose(im)
         if im.mode in ("RGBA", "LA", "P"):
@@ -35,22 +37,27 @@ def process_one(slug: str, src_path: Path) -> Path:
 
 
 def main():
-    args = sys.argv[1:]
-    if not args:
+    parser = argparse.ArgumentParser(description="Tối ưu ảnh bài tập về 800x450 WebP")
+    parser.add_argument("--gender", choices=("m", "f"), default="m", help="m = nam (mặc định), f = nữ (lưu vào f/)")
+    parser.add_argument("--map", help="File JSON ánh xạ slug -> đường dẫn ảnh")
+    parser.add_argument("items", nargs="*", help="Các cặp slug=path")
+    args = parser.parse_args()
+
+    pairs = []
+    if args.map:
+        mapping = json.loads(Path(args.map).read_text(encoding="utf-8"))
+        pairs.extend(mapping.items())
+    for item in args.items:
+        slug, path = item.split("=", 1)
+        pairs.append((slug, path))
+    if not pairs:
         print("Không có tham số ảnh nào.", file=sys.stderr)
         sys.exit(1)
-    pairs = []
-    if args[0] == "--map":
-        mapping = json.loads(Path(args[1]).read_text(encoding="utf-8"))
-        pairs = list(mapping.items())
-    else:
-        for item in args:
-            slug, path = item.split("=", 1)
-            pairs.append((slug, path))
     for slug, p in pairs:
-        out = process_one(slug, Path(p))
+        out = process_one(slug, Path(p), gender=args.gender)
         kb = out.stat().st_size / 1024
-        print(f"OK {slug}: {out.name} ({kb:.1f} KB)")
+        rel = out.relative_to(ROOT)
+        print(f"OK {slug} [{args.gender}]: {rel} ({kb:.1f} KB)")
 
 
 if __name__ == "__main__":

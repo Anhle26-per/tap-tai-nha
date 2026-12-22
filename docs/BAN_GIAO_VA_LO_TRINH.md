@@ -20,7 +20,7 @@
   - `node tools/test_generator.js`: **784 lịch tập + kiểm thử mới `v3.0.2`** (loại bài ở tuần 5 giữ nguyên tuần 1–4 và bỏ khỏi tuần 5–26, `applySwap` từ chối trùng tên bài trong cùng buổi, cảnh báo không lộ mã pattern tiếng Anh) → **`KẾT QUẢ: 0 lỗi!`**.
   - Unit test Node cô lập cho `lastPerformance()` → **`V302_LASTPERF_ISOLATION_PASS`**.
   - QA mobile `390×844` (cổng sạch `8772`): **4/4 nhóm kiểm thử đạt**, **0 console error**, **0 HTTP ≥ 400** (tái hiện log `2026-12-14` *Floor press 1 tay* 14,5 kg × 2 hiệp → loại ở `2026-12-24` → `Hít đất` ngày `24/12` không lấy *"Lần trước"* từ *Floor press* → mở lại `14/12` vẫn giữ *Floor press 1 tay* 14,5 kg × 2 hiệp → *Đổi dụng cụ/ưu tiên* vẫn giữ thay đổi; cảnh báo lịch tay không thuần tiếng Việt).
-- **Việc tiếp theo:** chờ **Claude review `v3.0.2`**. Song song tiến hành **lô 1 của Đợt 2 (`v3.1.0`, 11 bài `#1–#11`)**.
+- **Việc tiếp theo:** chờ **Claude review `v3.0.2`**. Đợt 2 Lô 1 (`v3.1.0`, 11 bài `#1–#11`): đã chuẩn bị xong 3 tool Python (`tools/optimize_images.py`, `tools/analyze_poses.py`, `tools/export_flow_keyframes.py` hỗ trợ `--gender f`, `--slugs`, `--human`, `MUSCLE_EN` và xuất `manifest_<gender>.json`), nhưng tạm dừng tạo 22 ảnh do server `image-generator` (`gemini-nano-banana-3`) trả lỗi tạm thời **`HTTP 503 UNAVAILABLE` (hết capacity)**. Khi server hồi capacity (hoặc người dùng tạo trực tiếp trong Google Flow), chạy tiếp 22 ảnh → tối ưu WebP → `analyze_poses.py` → `export_flow_keyframes.py` → 22 video MP4 (< 600 KB) rồi mới gắn tag `v3.1.0`.
 
 ### 2026-12-22 — Phiếu giao việc `v3.0.2` (Claude review `v3.0.1` → Antigravity sửa)
 - **Kết quả review `v3.0.1`: đạt 5/7, còn 2 lỗi về lịch sử tập và 1 lỗi nhỏ.**

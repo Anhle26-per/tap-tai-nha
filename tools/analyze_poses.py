@@ -5,6 +5,7 @@ loại bỏ mũi tên đỏ ở rãnh giữa.
 Chạy lại khi thêm hoặc thay ảnh trong app/img/exercises/:
     python tools/analyze_poses.py && python tools/build_data.py
 """
+import argparse
 import json
 from pathlib import Path
 import numpy as np
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MEDIA_PATH = ROOT / "data" / "media.json"
 APP_DIR = ROOT / "app"
 
-HOLD_SLUGS = {"plank", "plank-nghieng", "hollow-hold"}
+HOLD_SLUGS = {"plank", "plank-nghieng", "hollow-hold", "treo-xa-co-vai"}
 LOWER_KEYWORDS = (
     "hít đất", "squat", "rdl", "lunge", "chống đẩy", "nhón bắp chân", "bước",
 )
@@ -215,17 +216,34 @@ def analyze_image(path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Phân tích ảnh 2 tư thế và ghi pose/pose_f vào media.json")
+    parser.add_argument("--gender", choices=("m", "f"), default="m", help="m = bản nam (pose), f = bản nữ (pose_f)")
+    parser.add_argument("--slugs", nargs="*", help="Chỉ phân tích các slug được nêu")
+    args = parser.parse_args()
+
+    img_key = "img_f" if args.gender == "f" else "img"
+    pose_key = "pose_f" if args.gender == "f" else "pose"
+    wanted = set(args.slugs) if args.slugs else None
+
     media = json.loads(MEDIA_PATH.read_text(encoding="utf-8"))
     ok = 0
     errors = []
     for name, entry in media.items():
-        img_path = APP_DIR / entry["img"]
+        slug = entry.get("slug", "")
+        if wanted and slug not in wanted:
+            continue
+        rel_img = entry.get(img_key)
+        if not rel_img:
+            continue
+        img_path = APP_DIR / rel_img
+        if not img_path.is_file():
+            continue
         try:
             pose = analyze_image(img_path)
-            kind, phases = classify_exercise(name, entry.get("slug", ""), pose["dy"])
+            kind, phases = classify_exercise(name, slug, pose["dy"])
             pose["kind"] = kind
             pose["phases"] = phases
-            entry["pose"] = pose
+            entry[pose_key] = pose
             ok += 1
         except Exception as exc:
             errors.append((name, str(exc)))
@@ -234,12 +252,13 @@ def main():
         json.dumps(media, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"Đã phân tích {ok}/{len(media)} ảnh, lỗi: {len(errors)}")
+    print(f"Đã phân tích {ok} ảnh [{args.gender}], lỗi: {len(errors)}")
     for err in errors:
         print("LỖI:", err)
-    for sample in ("Hít đất", "Goblet squat", "Leo núi", "Plank", "Plank chạm vai", "Floor press 1 tay"):
-        if sample in media:
-            print(f"  {sample}: {media[sample]['pose']}")
+    if not wanted:
+        for sample in ("Hít đất", "Goblet squat", "Leo núi", "Plank", "Plank chạm vai", "Floor press 1 tay"):
+            if sample in media and pose_key in media[sample]:
+                print(f"  {sample}: {media[sample][pose_key]}")
 
 
 if __name__ == "__main__":
