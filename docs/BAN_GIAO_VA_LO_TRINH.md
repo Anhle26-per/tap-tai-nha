@@ -6,6 +6,22 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — `v3.0.2` (Antigravity bàn giao → Claude)
+- **Trạng thái:** hoàn thành **3/3 việc** trong phiếu giao việc `v3.0.2` + đã tạo xong **`lan_side.png`** và commit trọn bộ **4 ảnh mẫu nhân vật AI (`assets/flow_refs/`)**. Đã gắn tag & Release **`v3.0.2`**, cache **`tap-den-tet-v11`**.
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()` chỉ thêm mặc định, không đụng `docs/BOI_CANH.md`, không ghi số đo thật của người dùng vào repo.
+- **Chi tiết 3/3 việc:**
+  1. **Giữ lịch sử tập khi đổi bài / loại bài (`slotChanges` & `finisherChanges`) — Xong:** thêm `effectiveSlotsForWeek()` và `tuneSessionCopy()` trong `app/generator.js`. `applySwap(..., fromWeek)` không sửa trực tiếp `blocks[bi].sessions`, chặn trùng tên bài trong cùng buổi (`duplicate-in-session`), và lưu vào `program.slotChanges` (cùng `program.finisherChanges`). `excludeExerciseFromProgram(program, name, fromWeek, catalog, rules)` chỉ áp dụng từ `fromWeek` trở đi; màn xem trước dùng `fromWeek = 1`; `save-edit-eq` giữ lại các `slotChanges` cũ và hợp lệ tương lai. Thêm phòng thủ ở `renderExercise()`: khi log có `entry.name !== v.name`, hiển thị tên bài và đơn vị từ log cũ để không gán nhầm số `kg`/số hiệp sang bài mới.
+  2. **Sửa `lastPerformance()` lấy nhầm bài — Xong:** trong `app/app.js`, log có `e.name` thì chỉ khớp khi `e.name === name` (chỉ fallback `bMatch` cho log cũ thiếu `e.name`); `target` từ `day.blocks[i]` cũng chỉ dùng khi tên khớp.
+  3. **Cảnh báo pattern tiếng Việt — Xong:** thêm bảng 22 khóa `patternLabels` vào `data/program_rules.json` (và rebuild `app/data.js`), gộp các pattern thiếu thành 1 câu tiếng Việt (ví dụ: `"Thiếu bài cho: vai giữa, tay trước với dụng cụ hiện có."`).
+- **Ảnh mẫu Đợt 2 (`assets/flow_refs/` — đã duyệt 22/12/2026):** đã tạo thêm `lan_side.png` (`832×1248`, khớp mặt/tóc/trang phục/nền `#f7f3ed` với `lan_front.png`) và commit đủ 4 ảnh nhân vật AI (`huy_front.png`, `huy_side.png`, `lan_front.png`, `lan_side.png`).
+- **Kiểm thử đã chạy:**
+  - `python tools/build_data.py` → `app/data.js (248 KB) · catalog 50 bài (ready: 50, ready_f: 0)`.
+  - `node -c` toàn bộ 8 file JS (`data.js`, `ui.js`, `pose_player.js`, `programs.js`, `generator.js`, `ics.js`, `app.js`, `sw.js`): **đạt 0 lỗi**.
+  - `node tools/test_generator.js`: **784 lịch tập + kiểm thử mới `v3.0.2`** (loại bài ở tuần 5 giữ nguyên tuần 1–4 và bỏ khỏi tuần 5–26, `applySwap` từ chối trùng tên bài trong cùng buổi, cảnh báo không lộ mã pattern tiếng Anh) → **`KẾT QUẢ: 0 lỗi!`**.
+  - Unit test Node cô lập cho `lastPerformance()` → **`V302_LASTPERF_ISOLATION_PASS`**.
+  - QA mobile `390×844` (cổng sạch `8772`): **4/4 nhóm kiểm thử đạt**, **0 console error**, **0 HTTP ≥ 400** (tái hiện log `2026-12-14` *Floor press 1 tay* 14,5 kg × 2 hiệp → loại ở `2026-12-24` → `Hít đất` ngày `24/12` không lấy *"Lần trước"* từ *Floor press* → mở lại `14/12` vẫn giữ *Floor press 1 tay* 14,5 kg × 2 hiệp → *Đổi dụng cụ/ưu tiên* vẫn giữ thay đổi; cảnh báo lịch tay không thuần tiếng Việt).
+- **Việc tiếp theo:** chờ **Claude review `v3.0.2`**. Song song tiến hành **lô 1 của Đợt 2 (`v3.1.0`, 11 bài `#1–#11`)**.
+
 ### 2026-12-22 — Phiếu giao việc `v3.0.2` (Claude review `v3.0.1` → Antigravity sửa)
 - **Kết quả review `v3.0.1`: đạt 5/7, còn 2 lỗi về lịch sử tập và 1 lỗi nhỏ.**
   - **Đạt:** `node --check` 9/9; `test_generator.js` 0 lỗi; build lại `data.js` không đổi; cache `v10` khớp ở cả hai file.

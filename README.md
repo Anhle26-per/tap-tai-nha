@@ -15,13 +15,17 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh bài tập vào cache offline (`tap-den-tet-v10`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh bài tập vào cache offline (`tap-den-tet-v11`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v3.0.1`**: sửa 7 điểm theo review `v3.0.0` của Claude:
+- **Bản mới nhất — `v3.0.2`**: giữ nguyên lịch sử tập khi đổi/loại bài và hoàn thiện gợi ý:
+  - **Không ghi đè tuần đã tập (`slotChanges` / `finisherChanges`)**: `applySwap` và `excludeExerciseFromProgram` chỉ áp dụng từ `fromWeek` trở đi qua `effectiveSlotsForWeek()`, chặn trùng tên bài trong cùng buổi, giữ thay đổi khi *Đổi dụng cụ/ưu tiên*. Thẻ bài tập phòng thủ hiển thị đúng tên & đơn vị từ log cũ.
+  - **Gợi ý "Lần trước" chính xác**: `lastPerformance()` chỉ khớp theo tên bài khi log có `e.name`, tránh gán nhầm lịch sử từ bài cũ sang bài thay thế.
+  - **Cảnh báo tiếng Việt**: thêm `patternLabels` trong `data/program_rules.json` và gộp cảnh báo thiếu bài thành 1 câu tiếng Việt dễ đọc; bổ sung 4 ảnh mẫu nhân vật AI (`assets/flow_refs/`) cho Đợt 2; nâng cache lên **`tap-den-tet-v11`**.
+- **`v3.0.1`**: sửa 7 điểm theo review `v3.0.0` của Claude:
   - **Đổi bài & loại trừ thông minh**: `Generator.applySwap()` tính lại đúng đơn vị (ví dụ `Plank` là giữ `30–40 giây`, không hiện ô kg, có nút bấm giờ giữ tĩnh) và tự cân lại thời gian buổi; `Generator.excludeExerciseFromProgram()` thay sạch bài bị loại ở mọi buổi và mọi khối còn lại (không quay lại khi đổi dụng cụ).
   - **Buổi tập đầy đủ & đa dạng**: tự lấy ô kế tiếp trong mẫu khi thiếu bài, không ghi đè ô chính ở lịch 30 phút Giảm mỡ, mỗi buổi đều có bài bụng khi thư viện có sẵn, bài bụng/đơn khớp tối đa 4 hiệp; 3 buổi Toàn thân trong tuần không giống hệt nhau.
   - **Cân nặng, đạm & nước chính xác theo từng lịch**: cân lại cập nhật ngay gợi ý tạ (bài chưa có log), đạm, nước và bước chân; không ghi đè mục tiêu đạm/nước của lịch Tết khi tạo lịch mới; với BMI ≥ 27,5 tính đạm theo cân tham chiếu (`25 × cao²`); nâng cache lên **`tap-den-tet-v10`**.

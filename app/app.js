@@ -28,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v10';
+  const CACHE_NAME = 'tap-den-tet-v11';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -506,13 +506,21 @@
       const log = S.logs[d];
       const day = getDay(log.src);
       for (const [i, e] of Object.entries(log.ex || {})) {
-        const matchedName = e && e.name;
+        if (!e) continue;
         const b = day && day.blocks ? day.blocks[i] : null;
-        const bMatch = b && b.type === 'exercise' && ((b[mode] && b[mode].name === name) || (b.one_dumbbell && b.one_dumbbell.name === name) || (b.full_kit && b.full_kit.name === name));
-        if (!bMatch && matchedName !== name) continue;
-        const sets = (e.sets || []).filter(x => x.ok && (!x.m || x.m === mode || matchedName === name));
+        const bName = b && b.type === 'exercise' && b[mode] ? b[mode].name : null;
+        const bMatch = b && b.type === 'exercise' && (bName === name || (b.one_dumbbell && b.one_dumbbell.name === name) || (b.full_kit && b.full_kit.name === name));
+        // Việc 2 (v3.0.2): nếu log có e.name thì CHỈ khớp khi e.name === name; chỉ fallback sang bMatch cho log cũ không có e.name
+        if (e.name) {
+          if (e.name !== name) continue;
+        } else if (!bMatch) {
+          continue;
+        }
+        const sets = (e.sets || []).filter(x => x.ok && (!x.m || x.m === mode || e.name === name));
         if (sets.length) {
-          const target = (b && b[mode]) || { sets: sets.length, reps_min: e.reps_min || 8, reps_max: e.reps_max || 12 };
+          const target = (b && b.type === 'exercise' && b[mode] && b[mode].name === name)
+            ? b[mode]
+            : { sets: sets.length, reps_min: e.reps_min || 8, reps_max: e.reps_max || 12 };
           return { date: d, sets, target };
         }
       }
@@ -648,9 +656,14 @@
     Object.keys(S.logs).sort().forEach(d => {
       const log = S.logs[d]; const day = getDay(log.src);
       Object.entries(log.ex || {}).forEach(([i, e]) => {
+        if (!e) return;
         const b = day && day.blocks ? day.blocks[i] : null;
-        const eName = e && e.name;
-        e.sets.filter(x => x.ok && ((b && b.type === 'exercise' && x.m && b[x.m] && b[x.m].name === name) || eName === name)).forEach(x => {
+        const matchedSets = e.sets.filter(x => {
+          if (!x.ok) return false;
+          if (e.name) return e.name === name;
+          return !!(b && b.type === 'exercise' && x.m && b[x.m] && b[x.m].name === name);
+        });
+        matchedSets.forEach(x => {
           const w = parseNum(x.w), r = parseNum(x.r) ?? 0;
           if (w !== null) { last = `${fmt(w)} kg × ${r} lần (${dm(d)})`; maxW = Math.max(maxW ?? 0, w); }
           else if (r) { last = `${r} lần (${dm(d)})`; }
@@ -1291,11 +1304,22 @@
   }
 
   function renderExercise(date, i, b, next, mode, phase, log, firstWeighted) {
-    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+    let v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+    const entry = log && log.ex[i];
+    // Phòng thủ v3.0.2: ngày đã có log thì luôn hiển thị theo tên bài đã tập trong log
+    if (entry && entry.name && entry.name !== v.name && Array.isArray(entry.sets) && entry.sets.some(x => x && (x.ok || x.w || x.r))) {
+      const logCat = CATALOG[entry.name] || {};
+      v = Object.assign({}, v, {
+        name: entry.name,
+        reps_min: entry.reps_min ?? v.reps_min,
+        reps_max: entry.reps_max ?? v.reps_max,
+        reps_mode: entry.reps_mode || v.reps_mode,
+        per_side: logCat.per_side !== undefined ? !!logCat.per_side : v.per_side,
+      });
+    }
     const isHold = v.reps_mode === 'hold_sec';
     const isAmrap = v.reps_mode === 'amrap_leave_in_reserve';
     const isBW = isHold || isAmrap || (CATALOG[v.name] && CATALOG[v.name].start_ratio === null);
-    const entry = log && log.ex[i];
     const sets = Array.from({ length: v.sets }, (_, k) => (entry && entry.sets[k]) || { w: '', r: '', ok: false, m: null });
     const doneCount = sets.filter(x => x.ok).length;
     const isDone = doneCount === v.sets;
@@ -1382,8 +1406,8 @@
     if (progAtDate && dayObj && dayObj.sessionKey) {
       const slotIdx = dayObj.blocks.slice(0, i).filter(x => x.type === 'exercise').length;
       swapRow = `<div class="ex-tool-row">
-        <button type="button" class="link small" data-action="swap-ex-sheet" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}">↻ Đổi bài</button>
-        <button type="button" class="link small" style="color:var(--text-2)" data-action="exclude-ex" data-name="${esc(v.name)}" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}">Không tập bài này nữa</button>
+        <button type="button" class="link small" data-action="swap-ex-sheet" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${dayObj.week}">↻ Đổi bài</button>
+        <button type="button" class="link small" style="color:var(--text-2)" data-action="exclude-ex" data-name="${esc(v.name)}" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${dayObj.week}">Không tập bài này nữa</button>
       </div>`;
     }
     return `<div class="card ${isDone ? 'done' : ''}" id="blk-${i}">
@@ -2004,10 +2028,13 @@
     Object.keys(S.logs).sort().forEach(d => {
       const log = S.logs[d]; const day = getDay(log.src);
       Object.entries(log.ex || {}).forEach(([i, e]) => {
+        if (!e) return;
         const b = day && day.blocks ? day.blocks[i] : null;
-        const eName = e && e.name;
+        const eName = e.name;
         e.sets.filter(x => x.ok && (x.m || eName)).forEach(x => {
-          const v = (b && b.type === 'exercise' && b[x.m]) ? b[x.m] : (eName ? { name: eName, reps_mode: e.reps_mode || 'reps' } : null);
+          const v = eName
+            ? { name: eName, reps_mode: e.reps_mode || 'reps' }
+            : ((b && b.type === 'exercise' && b[x.m]) ? b[x.m] : null);
           if (!v) return;
           const w = parseNum(x.w);
           const key = `${v.name}${x.m && MODES[x.m] ? ' · ' + MODES[x.m] : ''}`;
@@ -2257,7 +2284,7 @@
       }
 
       h += `<h2>Các buổi tập (Khối 1)</h2><div class="prev-sess-list">${sessKeys.map(sk => {
-        const slots = blk0.sessions[sk] || [];
+        const slots = GEN.effectiveSlotsForWeek(p, 0, sk, 1, CATALOG).slots;
         const dowMatch = Object.entries(blk0.scheduleByDow).find(([, v]) => v === sk);
         const sampleDate = dowMatch ? w1Days.find(dt => parseISO(dt).getDay() === Number(dowMatch[0])) : p.params.startDate;
         const sampleDay = sampleDate ? GEN.buildDay(p, sampleDate, CATALOG, RULES, WEIGHTS) : null;
@@ -2266,10 +2293,10 @@
           ${slots.map((sl, si) => {
             const m = getMedia(sl.name);
             const thumb = m ? `<img src="${esc(m.img)}" alt="${esc(sl.name)}" width="48" height="27">` : '';
-            const cands = GEN.swapCandidates(p, 0, sk, si, CATALOG, RULES, S.profile || {});
+            const cands = GEN.swapCandidates(p, 0, sk, si, CATALOG, RULES, S.profile || {}, 1);
             return `<div class="prev-ex-row">${thumb}
               <div class="prev-ex-info"><b>${esc(sl.name)}</b><span>${sl.sets} hiệp · ${sl.reps_mode === 'hold_sec' ? `giữ ${sl.reps_min}–${sl.reps_max} giây` : (sl.reps_mode === 'amrap_leave_in_reserve' ? 'chừa 2 lần' : `${sl.reps_min}–${sl.reps_max} lần`)}</span></div>
-              ${cands.length ? `<button type="button" class="link small" data-action="swap-ex-sheet" data-prog="preview" data-block-idx="0" data-sess="${esc(sk)}" data-slot="${si}">Đổi bài</button>` : ''}
+              ${cands.length ? `<button type="button" class="link small" data-action="swap-ex-sheet" data-prog="preview" data-block-idx="0" data-sess="${esc(sk)}" data-slot="${si}" data-week="1">Đổi bài</button>` : ''}
             </div>`;
           }).join('')}
         </div>`;
@@ -2413,13 +2440,15 @@
       <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · lịch hiện tại ${dm(range.start)}–${dm(range.end)}</div>`;
   }
 
-  function openSwapSheet(progId, blockIdx, sessKey, slotIdx) {
+  function openSwapSheet(progId, blockIdx, sessKey, slotIdx, week = null) {
     const prog = progId === 'preview' ? wizPreview : (S.programs.items && S.programs.items[progId]);
     if (!prog) return;
-    const cands = GEN.swapCandidates(prog, blockIdx, sessKey, slotIdx, CATALOG, RULES, S.profile || {});
-    const curSlot = prog.blocks[blockIdx] && prog.blocks[blockIdx].sessions[sessKey] && prog.blocks[blockIdx].sessions[sessKey][slotIdx];
+    const effWeek = week !== null && week !== undefined ? Number(week) : (progId === 'preview' ? 1 : (blockIdx * 8 + 1));
+    const cands = GEN.swapCandidates(prog, blockIdx, sessKey, slotIdx, CATALOG, RULES, S.profile || {}, effWeek);
+    const eff = GEN.effectiveSlotsForWeek(prog, blockIdx, sessKey, effWeek, CATALOG);
+    const curSlot = eff.rawSlots[slotIdx];
     let html = `<h3>Đổi bài thay cho "${esc(curSlot ? curSlot.name : '')}"</h3>
-      <div class="muted small">Chỉ hiện bài cùng kiểu động tác, đủ dụng cụ và hợp chỗ đau. Áp dụng cho các tuần còn lại của khối này.</div>`;
+      <div class="muted small">Chỉ hiện bài cùng kiểu động tác, đủ dụng cụ và hợp chỗ đau. Áp dụng từ tuần ${effWeek} trở đi (tuần đã qua giữ nguyên).</div>`;
     if (!cands.length) {
       html += `<div class="warn-box">Hiện chưa có bài thay thế khác phù hợp với bộ dụng cụ/hạn chế đang chọn.</div>`;
     } else {
@@ -2428,7 +2457,7 @@
         return `<div class="prev-ex-row">
           ${m ? `<img src="${esc(m.img)}" alt="${esc(c.name)}" width="48" height="27">` : ''}
           <div class="prev-ex-info"><b>${esc(c.name)}</b><span>Mức ${c.level} · ${(m && m.equipment) || ''}</span></div>
-          <button type="button" class="btn sm primary" data-action="apply-swap" data-prog="${esc(progId)}" data-block-idx="${blockIdx}" data-sess="${esc(sessKey)}" data-slot="${slotIdx}" data-name="${esc(c.name)}">Chọn</button>
+          <button type="button" class="btn sm primary" data-action="apply-swap" data-prog="${esc(progId)}" data-block-idx="${blockIdx}" data-sess="${esc(sessKey)}" data-slot="${slotIdx}" data-week="${effWeek}" data-name="${esc(c.name)}">Chọn</button>
         </div>`;
       }).join('')}</div>`;
     }
@@ -3038,11 +3067,22 @@
         p.params.equipment = eq;
         p.params.focus = focus;
         p.params.excluded = [...new Set([...(p.params.excluded || []), ...((S.profile && S.profile.excluded) || [])])];
-        const curWeek = Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
+        const curWeek = todayISO() < p.params.startDate ? 1 : Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
         const startBlk = todayISO() < p.params.startDate ? 0 : Math.min(p.blocks.length - 1, Math.floor(curWeek / 8));
         const rebuilt = GEN.createProgram(p.params, CATALOG, RULES, S.logs, p.overrides || {});
         for (let bi = startBlk; bi < p.blocks.length; bi++) {
           if (rebuilt.blocks[bi]) p.blocks[bi] = rebuilt.blocks[bi];
+        }
+        // Giữ nguyên các slotChanges của tuần đã qua; với khối dựng lại thì vẫn giữ thay đổi loại trừ/đổi bài còn hợp lệ
+        if (Array.isArray(p.slotChanges)) {
+          const eqSet = new Set(eq);
+          const exclSet = new Set(p.params.excluded);
+          p.slotChanges = p.slotChanges.filter(sc => {
+            if (sc.blockIndex < startBlk || sc.removed) return true;
+            const e = sc.slot && CATALOG[sc.slot.name];
+            if (!e) return false;
+            return !exclSet.has(sc.slot.name) && e.requires.every(r => eqSet.has(r));
+          });
         }
         p.warnings = rebuilt.warnings;
         p.updatedAt = Date.now();
@@ -3051,7 +3091,7 @@
         break;
       }
       case 'swap-ex-sheet':
-        openSwapSheet(el.dataset.prog, +el.dataset.blockIdx, el.dataset.sess, +el.dataset.slot);
+        openSwapSheet(el.dataset.prog, +el.dataset.blockIdx, el.dataset.sess, +el.dataset.slot, el.dataset.week ? +el.dataset.week : null);
         break;
       case 'apply-swap': {
         const progId = el.dataset.prog;
@@ -3061,28 +3101,31 @@
         const sk = el.dataset.sess;
         const si = +el.dataset.slot;
         const newName = el.dataset.name;
-        const res = GEN.applySwap(prog, bi2, sk, si, newName, CATALOG, RULES);
-        if (!res.ok) { toast('Không đổi được bài này'); break; }
+        const fromWeek = el.dataset.week ? +el.dataset.week : (progId === 'preview' ? 1 : (bi2 * 8 + 1));
+        const res = GEN.applySwap(prog, bi2, sk, si, newName, CATALOG, RULES, fromWeek);
+        if (!res.ok) {
+          toast(res.error === 'duplicate-in-session' ? 'Bài này đã có trong buổi tập' : 'Không đổi được bài này');
+          break;
+        }
         prog.updatedAt = Date.now();
         clearDayCache();
         if (progId !== 'preview') save();
         closeSheet(); rerender();
-        toast(`Đã đổi sang "${newName}" (≈ ${res.estimatedMinutes} phút)`);
+        toast(`Đã đổi sang "${newName}" từ tuần ${fromWeek} (≈ ${res.estimatedMinutes} phút)`);
         break;
       }
       case 'exclude-ex': {
         const name = el.dataset.name;
-        if (!confirm(`Không xếp bài "${name}" nữa ở các buổi, khối còn lại và lịch sau?`)) break;
+        if (!confirm(`Không xếp bài "${name}" nữa từ tuần hiện tại trở đi? (Log các tuần đã qua vẫn giữ nguyên.)`)) break;
         S.profile.excluded = S.profile.excluded || [];
         if (!S.profile.excluded.includes(name)) S.profile.excluded.push(name);
         const prog = S.programs.items && S.programs.items[el.dataset.prog];
         let statTxt = '';
         if (prog) {
-          const curWeek = Math.max(1, Math.floor(diffDays(prog.params.startDate, todayISO()) / 7) + 1);
-          const fromBlk = todayISO() < prog.params.startDate ? 0 : Math.min(prog.blocks.length - 1, Math.floor((curWeek - 1) / 8));
-          const r = GEN.excludeExerciseFromProgram(prog, name, fromBlk, CATALOG, RULES);
+          const fromWeek = el.dataset.week ? +el.dataset.week : (todayISO() < prog.params.startDate ? 1 : Math.max(1, Math.floor(diffDays(prog.params.startDate, todayISO()) / 7) + 1));
+          const r = GEN.excludeExerciseFromProgram(prog, name, fromWeek, CATALOG, RULES);
           prog.updatedAt = Date.now();
-          if (r.replaced || r.removed) statTxt = ` (đã thay ${r.replaced} ô${r.removed ? `, bỏ ${r.removed} ô` : ''})`;
+          if (r.replaced || r.removed) statTxt = ` (từ tuần ${fromWeek}: thay ${r.replaced} ô${r.removed ? `, bỏ ${r.removed} ô` : ''})`;
         }
         clearDayCache(); save(); rerender();
         toast(`Đã loại trừ "${name}"${statTxt}`);

@@ -475,18 +475,65 @@ if (dbSessKey) {
     fail('v301-swap-time', `applySwap Plank thời gian ${swRes.estimatedMinutes}p ngoài [40,50]p`);
   }
 }
-// Việc 2: excludeExerciseFromProgram loại "Floor press 1 tay" khỏi mọi buổi và mọi khối
+// Việc 2: excludeExerciseFromProgram loại "Floor press 1 tay" từ tuần 5 trở đi — tuần 1..4 PHẢI GIỮ NGUYÊN
 const pMan6m = G.createProgram({
   startDate: '2027-02-08', weeks: 26, gender: 'male', weightKg: 70, heightCm: 170,
   level: 'beginner', goal: 'muscle', daysPerWeek: 4, trainingDays: [1, 2, 4, 5],
   minutes: 45, equipment: ['bodyweight', 'dumbbell', 'bench', 'mat'], maxDumbbellKg: 14.5, seed: 202,
 }, CATALOG, RULES);
-G.excludeExerciseFromProgram(pMan6m, 'Floor press 1 tay', 0, CATALOG, RULES);
-for (let bi = 0; bi < pMan6m.blocks.length; bi++) {
-  for (const [sk, arr] of Object.entries(pMan6m.blocks[bi].sessions)) {
-    if (arr.some(s => s.name === 'Floor press 1 tay')) {
-      fail('v301-excl', `Còn "Floor press 1 tay" tại khối ${bi} buổi ${sk}`);
+// Kiểm tra (a) trước khi loại, tuần 1 có "Floor press 1 tay"
+const fpDatesW1 = [0, 1, 2, 3, 4, 5, 6].map(k => addDays('2027-02-08', k));
+const hadFpW1 = fpDatesW1.some(d => {
+  const day = G.buildDay(pMan6m, d, CATALOG, RULES, WEIGHTS);
+  return day && day.blocks.some(b => b.type === 'exercise' && b.one_dumbbell && b.one_dumbbell.name === 'Floor press 1 tay');
+});
+if (!hadFpW1) fail('v302-setup', 'Kịch bản thử cần có Floor press 1 tay ở tuần 1');
+
+G.excludeExerciseFromProgram(pMan6m, 'Floor press 1 tay', 5, CATALOG, RULES);
+// Tuần 1..4 phải GIỮ NGUYÊN "Floor press 1 tay"
+for (let w = 1; w <= 4; w++) {
+  const wStart = addDays('2027-02-08', (w - 1) * 7);
+  let foundInW = false;
+  for (let k = 0; k < 7; k++) {
+    const day = G.buildDay(pMan6m, addDays(wStart, k), CATALOG, RULES, WEIGHTS);
+    if (day && day.blocks.some(b => b.type === 'exercise' && b.one_dumbbell && b.one_dumbbell.name === 'Floor press 1 tay')) {
+      foundInW = true;
     }
+  }
+  if (!foundInW) fail('v302-keep-past', `Loại ở tuần 5 nhưng tuần ${w} đã bị mất Floor press 1 tay`);
+}
+// Tuần 5..26 không được còn "Floor press 1 tay"
+for (let w = 5; w <= 26; w++) {
+  const wStart = addDays('2027-02-08', (w - 1) * 7);
+  for (let k = 0; k < 7; k++) {
+    const day = G.buildDay(pMan6m, addDays(wStart, k), CATALOG, RULES, WEIGHTS);
+    if (day && day.blocks.some(b => b.type === 'exercise' && b.one_dumbbell && b.one_dumbbell.name === 'Floor press 1 tay')) {
+      fail('v302-excl-future', `Tuần ${w} vẫn còn Floor press 1 tay sau khi loại ở tuần 5`);
+    }
+  }
+}
+// Kiểm tra (b) applySwap không tạo 2 bài trùng tên trong 1 buổi
+const dupSk = Object.keys(pMan6m.blocks[0].sessions).find(k => pMan6m.blocks[0].sessions[k].length >= 2);
+if (dupSk) {
+  const existingName = pMan6m.blocks[0].sessions[dupSk][1].name;
+  const dupRes = G.applySwap(pMan6m, 0, dupSk, 0, existingName, CATALOG, RULES, 1);
+  if (dupRes.ok) fail('v302-dup-swap', `applySwap cho phép tạo 2 bài trùng tên "${existingName}" trong buổi ${dupSk}`);
+}
+// Kiểm tra cảnh báo không lộ mã pattern tiếng Anh
+const rawEngPatterns = Object.keys(RULES.patternLabels || {});
+for (const wMsg of pMan6m.warnings) {
+  if (rawEngPatterns.some(pat => wMsg.includes(`"${pat}"`) || (pat.includes('_') && wMsg.includes(pat)))) {
+    fail('v302-eng-warn', `Cảnh báo lộ mã tiếng Anh: ${wMsg}`);
+  }
+}
+const pBwWarn = G.createProgram({
+  startDate: '2027-02-08', weeks: 4, gender: 'male', weightKg: 95, heightCm: 170,
+  level: 'beginner', goal: 'fat_loss', daysPerWeek: 3, trainingDays: [1, 3, 5],
+  minutes: 30, equipment: ['bodyweight'], maxDumbbellKg: 14.5, seed: 1,
+}, CATALOG, RULES);
+for (const wMsg of pBwWarn.warnings) {
+  if (rawEngPatterns.some(pat => wMsg.includes(`"${pat}"`) || (pat.includes('_') && wMsg.includes(pat)))) {
+    fail('v302-bw-eng-warn', `Cảnh báo tay không lộ mã tiếng Anh: ${wMsg}`);
   }
 }
 // Kiểm tra tạo lại từ params (như sau khi "Đổi dụng cụ") cũng không quay lại
@@ -499,7 +546,7 @@ for (let bi = 0; bi < pRebuilt.blocks.length; bi++) {
   }
 }
 
-console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài & v3.0.1.`);
+console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài, v3.0.1 & v3.0.2.`);
 if (failures > 0) {
   console.error(`CÓ ${failures} LỖI:`);
   sampleErrors.forEach(e => console.error(' - ' + e));

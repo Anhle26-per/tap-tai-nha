@@ -1092,6 +1092,8 @@
     const sessionsByKey = {};
     const finishersByKey = {};
     const blockOverrides = (overrides && overrides[blockIndex]) || {};
+    const patLabels = (rules && rules.patternLabels) || {};
+    const missingPatternLabels = new Set();
     const EXTRA_FILL_PATTERNS = ['core_anti_ext', 'core_flex', 'core_anti_lat', 'core_rot', 'core_anti_rot', 'rear_delt', 'horizontal_pull', 'horizontal_push', 'conditioning'];
 
     for (const sessionKey of orderedSessions) {
@@ -1125,7 +1127,7 @@
           if (LOWER_PATTERNS.has(wanted)) {
             warn('Một số bài chân/mông tay không chưa sẵn sàng trong thư viện Đợt 1 — sẽ tự động đầy đủ ở Đợt 2.');
           } else {
-            warn(`Không đủ bài phù hợp cho ô "${wanted}" với bộ dụng cụ/hạn chế hiện tại.`);
+            missingPatternLabels.add(patLabels[wanted] || wanted);
           }
           return;
         }
@@ -1198,6 +1200,11 @@
     }
 
     balanceBlock(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog, rules, eqSet, excludedSet, blockIndex, rng);
+
+    // Việc 3 (v3.0.2): gom các nhóm thiếu thành 1 dòng tiếng Việt, không lộ mã tiếng Anh
+    if (missingPatternLabels.size) {
+      warn(`Thiếu bài cho: ${[...missingPatternLabels].join(', ')} với dụng cụ hiện có.`);
+    }
 
     // Việc 7: Chỉ hiện cảnh báo hít đất khởi điểm khi khối thật sự có bài Hít đất tay không
     if (pushInfo.warning && blockIndex === 0) {
@@ -1403,7 +1410,7 @@
     if (isTestWeek) notes.push('Tuần kiểm tra: ghi lại số lần tối đa sạch form ở hiệp cuối mỗi bài chính.');
     if (isMeasureDay) notes.push('Đầu chu kỳ 4 tuần: cân lại để app cập nhật đạm, nước và gợi ý tạ cho bài chưa có log.');
 
-    const rawSlots = blk.sessions[sessionKey] || [];
+    const rawSlots = effectiveSlotsForWeek(program, blockIdx, sessionKey, week, catalog).slots;
     rawSlots.forEach(s => {
       let sets = Number(s.sets) || 3;
       if (effectiveLevel(params) === 'beginner' && week <= 2 && sets > 2) sets -= 1;
@@ -1449,7 +1456,8 @@
       });
     });
 
-    const finMin = isDeload ? 0 : ((blk.finishers && blk.finishers[sessionKey]) || 0);
+    const effInfo = effectiveSlotsForWeek(program, blockIdx, sessionKey, week, catalog);
+    const finMin = isDeload ? 0 : effInfo.finisherMin;
     if (finMin > 0) {
       const fList = blk.finisherExercises && blk.finisherExercises.length ? blk.finisherExercises : ['Plank', 'Crunch'];
       blocks.push({
@@ -1489,18 +1497,48 @@
     };
   }
 
+  // ===================== Đọc slot hiệu lực theo tuần (v3.0.2: không sửa blocks gốc) =====================
+  function effectiveSlotsForWeek(program, blockIndex, sessionKey, week, catalog) {
+    const blk = program && program.blocks && program.blocks[blockIndex];
+    if (!blk || !blk.sessions || !blk.sessions[sessionKey]) {
+      return { slots: [], rawSlots: [], finisherMin: 0 };
+    }
+    const baseArr = blk.sessions[sessionKey];
+    const slots = baseArr.map(s => Object.assign({}, s, { _removed: false }));
+    const changes = Array.isArray(program.slotChanges) ? program.slotChanges : [];
+    const applicable = changes
+      .filter(sc => sc && sc.blockIndex === blockIndex && sc.sessionKey === sessionKey && (Number(sc.fromWeek) || 1) <= week)
+      .sort((a, b) => (Number(a.fromWeek) || 1) - (Number(b.fromWeek) || 1));
+    for (const sc of applicable) {
+      if (sc.removed) {
+        if (slots[sc.slotIndex]) slots[sc.slotIndex]._removed = true;
+      } else if (sc.slot) {
+        slots[sc.slotIndex] = Object.assign({}, sc.slot, { _removed: false });
+      }
+    }
+    let finMin = (blk.finishers && blk.finishers[sessionKey]) || 0;
+    const finChanges = Array.isArray(program.finisherChanges) ? program.finisherChanges : [];
+    for (const fc of finChanges) {
+      if (fc && fc.blockIndex === blockIndex && fc.sessionKey === sessionKey && (Number(fc.fromWeek) || 1) <= week) {
+        finMin = Number(fc.minutes) || 0;
+      }
+    }
+    const active = slots.filter(s => s && !s._removed).map(({ _removed, ...rest }) => rest);
+    return { slots: active, rawSlots: slots, finisherMin: finMin };
+  }
+
   // ===================== Danh sách bài thay thế ("Đổi bài") =====================
-  function swapCandidates(program, blockIndex, sessionKey, slotIndex, catalog, rules, profile = {}) {
+  function swapCandidates(program, blockIndex, sessionKey, slotIndex, catalog, rules, profile = {}, week = null) {
     if (!program || !program.params || !program.blocks[blockIndex]) return [];
     const params = program.params;
-    const blk = program.blocks[blockIndex];
-    const slots = blk.sessions[sessionKey] || [];
-    const curSlot = slots[slotIndex];
-    if (!curSlot) return [];
+    const effWeek = week !== null && week !== undefined ? Number(week) : (blockIndex * 8 + 1);
+    const { rawSlots } = effectiveSlotsForWeek(program, blockIndex, sessionKey, effWeek, catalog);
+    const curSlot = rawSlots[slotIndex];
+    if (!curSlot || curSlot._removed) return [];
     const targetPattern = curSlot.slotPattern || curSlot.pattern;
     const eqSet = normalizeEquipment(params.equipment);
     const excludedSet = new Set(Array.isArray(profile.excluded) ? profile.excluded : (params.excluded || []));
-    const inSession = new Set(slots.filter((_, i) => i !== slotIndex).map(s => s.name));
+    const inSession = new Set(rawSlots.filter((s, i) => i !== slotIndex && s && !s._removed).map(s => s.name));
 
     return Object.entries(catalog)
       .filter(([name, entry]) => {
@@ -1512,16 +1550,14 @@
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   }
 
-  // ===================== Cân thời gian 1 buổi & Đổi bài / Loại trừ (v3.0.1) =====================
-  function tuneSingleSessionDuration(blk, sessionKey, params, catalog) {
-    const slots = blk && blk.sessions && blk.sessions[sessionKey];
-    if (!slots || !slots.length) return;
+  // ===================== Cân thời gian 1 buổi & Đổi bài / Loại trừ (v3.0.2: bất biến lịch sử qua slotChanges) =====================
+  function tuneSessionCopy(activeSlots, params, catalog, initialFinMin) {
+    const slots = activeSlots.map(s => Object.assign({}, s));
+    let finMin = Number(initialFinMin) || 0;
     const targetMin = Number(params.minutes) || 45;
     const minAllowed = targetMin - 5;
     const maxAllowed = targetMin + 5;
     const fSet = focusMuscleSet(params);
-    blk.finishers = blk.finishers || {};
-    let finMin = blk.finishers[sessionKey] || 0;
 
     for (let g = 0; g < 24; g++) {
       const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
@@ -1535,7 +1571,7 @@
       if (decIso.length) { decIso[0].sets--; continue; }
       const anyDec = [...slots].reverse().find(s => s.sets > 2);
       if (anyDec) { anyDec.sets--; continue; }
-      if (finMin > 0) { finMin = Math.max(0, finMin - 2); blk.finishers[sessionKey] = finMin; continue; }
+      if (finMin > 0) { finMin = Math.max(0, finMin - 2); continue; }
       const anyDec1 = [...slots].reverse().find(s => s.sets > 1);
       if (anyDec1) { anyDec1.sets--; continue; }
       break;
@@ -1548,86 +1584,132 @@
       if (grow) { grow.sets++; continue; }
       if (finMin < 24) {
         finMin += Math.min(4, minAllowed - est);
-        blk.finishers[sessionKey] = finMin;
         continue;
       }
       break;
     }
+    return { slots, finMin, estimatedMinutes: estimateSlotListMinutes(slots, params, catalog, finMin, 1) };
   }
 
-  function applySwap(program, blockIndex, sessionKey, slotIndex, newName, catalog, rules) {
+  function applySwap(program, blockIndex, sessionKey, slotIndex, newName, catalog, rules, fromWeek = null) {
     if (!program || !program.blocks || !program.blocks[blockIndex]) return { ok: false, error: 'invalid-block' };
     const blk = program.blocks[blockIndex];
-    const slots = blk.sessions && blk.sessions[sessionKey];
-    if (!slots || !slots[slotIndex]) return { ok: false, error: 'invalid-slot' };
+    if (!blk.sessions || !blk.sessions[sessionKey]) return { ok: false, error: 'invalid-session' };
+    const effWeek = Math.max(1, Number(fromWeek) || (blockIndex * 8 + 1));
+    const { rawSlots, finisherMin } = effectiveSlotsForWeek(program, blockIndex, sessionKey, effWeek, catalog);
+    const curSlot = rawSlots[slotIndex];
+    if (!curSlot || curSlot._removed) return { ok: false, error: 'invalid-slot' };
     const entry = catalog[newName];
     if (!entry) return { ok: false, error: 'unknown-exercise' };
 
-    const slot = slots[slotIndex];
-    const p = basePrescription(newName, program.params, catalog, rules);
-    const keepSets = Math.max(1, Math.min(maxSetsFor(newName, catalog), Number(slot.sets) || p.sets));
-    slot.name = newName;
-    slot.pattern = entry.pattern;
-    slot.sets = keepSets;
-    slot.reps_min = p.reps_min;
-    slot.reps_max = p.reps_max;
-    slot.reps_mode = p.reps_mode;
-    slot.restSec = p.restSec;
+    // Không cho tạo 2 bài trùng tên trong cùng 1 buổi
+    if (rawSlots.some((s, i) => i !== slotIndex && s && !s._removed && s.name === newName)) {
+      return { ok: false, error: 'duplicate-in-session' };
+    }
 
+    const p = basePrescription(newName, program.params, catalog, rules);
+    const keepSets = Math.max(1, Math.min(maxSetsFor(newName, catalog), Number(curSlot.sets) || p.sets));
+    const newSlot = {
+      name: newName,
+      pattern: entry.pattern,
+      slotPattern: curSlot.slotPattern || curSlot.pattern,
+      sets: keepSets,
+      reps_min: p.reps_min,
+      reps_max: p.reps_max,
+      reps_mode: p.reps_mode,
+      restSec: p.restSec,
+      origIdx: curSlot.origIdx,
+    };
+
+    // Chạy cân thời gian trên bản sao, KHÔNG sửa blk.sessions gốc
+    const testRaw = rawSlots.map((s, i) => (i === slotIndex ? newSlot : Object.assign({}, s)));
+    const activeCopy = testRaw.filter(s => s && !s._removed).map(({ _removed, ...rest }) => rest);
+    const activeIdx = testRaw.slice(0, slotIndex).filter(s => s && !s._removed).length;
+    const tuned = tuneSessionCopy(activeCopy, program.params, catalog, finisherMin);
+    if (tuned.slots[activeIdx]) newSlot.sets = tuned.slots[activeIdx].sets;
+
+    program.slotChanges = Array.isArray(program.slotChanges) ? program.slotChanges : [];
+    // Xóa change cũ trùng khóa cùng hoặc sau fromWeek nếu có
+    program.slotChanges = program.slotChanges.filter(sc =>
+      !(sc.blockIndex === blockIndex && sc.sessionKey === sessionKey && sc.slotIndex === slotIndex && (Number(sc.fromWeek) || 1) === effWeek)
+    );
+    program.slotChanges.push({ fromWeek: effWeek, blockIndex, sessionKey, slotIndex, slot: newSlot });
+
+    // Nếu các slot khác cần chỉnh số hiệp để khớp thời gian, ghi thêm slotChanges tương ứng từ effWeek
+    let ai = 0;
+    for (let i = 0; i < testRaw.length; i++) {
+      if (!testRaw[i] || testRaw[i]._removed) continue;
+      const tSlot = tuned.slots[ai++];
+      if (i !== slotIndex && tSlot && tSlot.sets !== testRaw[i].sets) {
+        const adj = Object.assign({}, testRaw[i], { sets: tSlot.sets });
+        delete adj._removed;
+        program.slotChanges = program.slotChanges.filter(sc =>
+          !(sc.blockIndex === blockIndex && sc.sessionKey === sessionKey && sc.slotIndex === i && (Number(sc.fromWeek) || 1) === effWeek)
+        );
+        program.slotChanges.push({ fromWeek: effWeek, blockIndex, sessionKey, slotIndex: i, slot: adj });
+      }
+    }
+
+    if (tuned.finMin !== finisherMin) {
+      program.finisherChanges = Array.isArray(program.finisherChanges) ? program.finisherChanges : [];
+      program.finisherChanges = program.finisherChanges.filter(fc =>
+        !(fc.blockIndex === blockIndex && fc.sessionKey === sessionKey && (Number(fc.fromWeek) || 1) === effWeek)
+      );
+      program.finisherChanges.push({ fromWeek: effWeek, blockIndex, sessionKey, minutes: tuned.finMin });
+    }
+
+    // Lưu thêm overrides nhẹ để tương thích khi người dùng tạo lại toàn khối (đổi dụng cụ)
     program.overrides = program.overrides || {};
     program.overrides[blockIndex] = program.overrides[blockIndex] || {};
     program.overrides[blockIndex][sessionKey] = program.overrides[blockIndex][sessionKey] || {};
     program.overrides[blockIndex][sessionKey][slotIndex] = newName;
 
-    tuneSingleSessionDuration(blk, sessionKey, program.params, catalog);
-    blk.picks = blk.picks || {};
-    blk.picks[sessionKey] = slots.map(s => s.name);
-    return { ok: true, slot, estimatedMinutes: estimateSlotListMinutes(slots, program.params, catalog, (blk.finishers && blk.finishers[sessionKey]) || 0, 1) };
+    return { ok: true, slot: newSlot, estimatedMinutes: tuned.estimatedMinutes };
   }
 
-  function excludeExerciseFromProgram(program, name, fromBlockIndex, catalog, rules) {
+  function excludeExerciseFromProgram(program, name, fromWeek, catalog, rules) {
     if (!program || !program.params || !Array.isArray(program.blocks)) return { replaced: 0, removed: 0 };
+    const startWeek = Math.max(1, Number(fromWeek) || 1);
     program.params.excluded = Array.isArray(program.params.excluded) ? [...new Set([...program.params.excluded, name])] : [name];
     let replaced = 0;
     let removed = 0;
-    const startBi = Math.max(0, Number(fromBlockIndex) || 0);
+    const startBi = Math.min(program.blocks.length - 1, Math.floor((startWeek - 1) / 8));
     for (let bi = startBi; bi < program.blocks.length; bi++) {
       const blk = program.blocks[bi];
       if (!blk || !blk.sessions) continue;
+      const effFromWeek = Math.max(startWeek, bi * 8 + 1);
       if (Array.isArray(blk.finisherExercises)) {
         blk.finisherExercises = blk.finisherExercises.filter(n => n !== name);
       }
       for (const sk of Object.keys(blk.sessions)) {
-        const slots = blk.sessions[sk];
-        if (!Array.isArray(slots)) continue;
-        for (let si = slots.length - 1; si >= 0; si--) {
-          if (slots[si].name !== name) continue;
-          const cands = swapCandidates(program, bi, sk, si, catalog, rules, { excluded: program.params.excluded });
+        const { rawSlots } = effectiveSlotsForWeek(program, bi, sk, effFromWeek, catalog);
+        for (let si = rawSlots.length - 1; si >= 0; si--) {
+          const cur = rawSlots[si];
+          if (!cur || cur._removed || cur.name !== name) continue;
+          const cands = swapCandidates(program, bi, sk, si, catalog, rules, { excluded: program.params.excluded }, effFromWeek);
           if (cands.length) {
-            applySwap(program, bi, sk, si, cands[0].name, catalog, rules);
-            replaced++;
-          } else {
-            // Thử tìm bài bất kỳ hợp lệ chưa trùng trong buổi (ưu tiên cùng nhóm cơ)
-            const curEntry = catalog[name];
-            const eqSet = normalizeEquipment(program.params.equipment);
-            const exclSet = new Set(program.params.excluded);
-            const inSess = new Set(slots.filter((_, i) => i !== si).map(s => s.name));
-            const fallback = Object.entries(catalog).find(([k, e]) =>
-              k !== name && !inSess.has(k) && isEligible(k, e, null, program.params, eqSet, exclSet, bi, false) &&
-              curEntry && e.kind === curEntry.kind
-            ) || Object.entries(catalog).find(([k, e]) =>
-              k !== name && !inSess.has(k) && isEligible(k, e, null, program.params, eqSet, exclSet, bi, false)
-            );
-            if (fallback) {
-              applySwap(program, bi, sk, si, fallback[0], catalog, rules);
-              replaced++;
-            } else {
-              slots.splice(si, 1);
-              tuneSingleSessionDuration(blk, sk, program.params, catalog);
-              blk.picks[sk] = slots.map(s => s.name);
-              removed++;
-            }
+            const res = applySwap(program, bi, sk, si, cands[0].name, catalog, rules, effFromWeek);
+            if (res.ok) { replaced++; continue; }
           }
+          // Thử bài dự phòng hợp lệ chưa trùng trong buổi ở effFromWeek
+          const latest = effectiveSlotsForWeek(program, bi, sk, effFromWeek, catalog).rawSlots;
+          const curEntry = catalog[name];
+          const eqSet = normalizeEquipment(program.params.equipment);
+          const exclSet = new Set(program.params.excluded);
+          const inSess = new Set(latest.filter((s, i) => i !== si && s && !s._removed).map(s => s.name));
+          const fallback = Object.entries(catalog).find(([k, e]) =>
+            k !== name && !inSess.has(k) && isEligible(k, e, null, program.params, eqSet, exclSet, bi, false) &&
+            curEntry && e.kind === curEntry.kind
+          ) || Object.entries(catalog).find(([k, e]) =>
+            k !== name && !inSess.has(k) && isEligible(k, e, null, program.params, eqSet, exclSet, bi, false)
+          );
+          if (fallback) {
+            const res2 = applySwap(program, bi, sk, si, fallback[0], catalog, rules, effFromWeek);
+            if (res2.ok) { replaced++; continue; }
+          }
+          program.slotChanges = Array.isArray(program.slotChanges) ? program.slotChanges : [];
+          program.slotChanges.push({ fromWeek: effFromWeek, blockIndex: bi, sessionKey: sk, slotIndex: si, removed: true });
+          removed++;
         }
       }
     }
@@ -1653,6 +1735,7 @@
     createProgram,
     generateBlock,
     buildDay,
+    effectiveSlotsForWeek,
     swapCandidates,
     applySwap,
     excludeExerciseFromProgram,
