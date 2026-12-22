@@ -6,6 +6,21 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Báo cáo tạm dừng Lô 1 Đợt 2 (`v3.1.0`) (Antigravity → Claude)
+- **Trạng thái:** **tạm dừng / bị chặn ở khâu tạo ảnh & thao tác tự động trên Google Flow.** Chưa sửa code, chưa thay đổi `assets/flow_refs/`, chưa nâng cache (vẫn giữ nguyên **`v3.0.3`**, cache **`tap-den-tet-v12`**).
+- **Nguyên nhân bị chặn (cả 2 đường tạo ảnh):**
+  1. **Máy tạo ảnh nội bộ (`gemini-nano-banana-3`):** thử tạo ảnh đầu tiên bản nam (`hit-dat-tua-ban`) từ `assets/flow_refs/huy_front.png` & `huy_side.png` vẫn trả lỗi **`HTTP 503 UNAVAILABLE`** (hết capacity trên server).
+  2. **Google Flow trên trình duyệt tự động:**
+     - Trình duyệt sandbox chặn thao tác tự động tải file cục bộ lên trang Google, nên không thể tự upload 4 ảnh `assets/flow_refs/*.png` vào dự án Flow.
+     - Sau khi người dùng đồng ý cho tạo lại ảnh mẫu ngay trong Flow, Flow tạo được 2 ảnh đầu (`huy_front`, `lan_front`, chỉ lưu tạm ngoài repo, chưa ghi đè `assets/flow_refs/`), nhưng tới lượt tạo thứ 3 (`huy_side`) thì Flow bật cảnh báo **kiểm tra chống tự động hóa / hoạt động bất thường** (liên quan reCAPTCHA Enterprise, không trừ tín dụng). Antigravity đã dừng lại ngay theo đúng quy tắc (không vượt kiểm tra).
+- **Lưu ý kỹ thuật thêm cho bước video & nén file:**
+  - Nếu dùng Google Flow cho 22 video MP4 (`Frames to Video / Veo 3.1 - Lite`), việc tự động upload 44 keyframe PNG và bấm tạo hàng loạt trên trình duyệt tự động cũng sẽ vướng đúng 2 rào cản trên (chặn tải file tự động lên domain Google + cờ chống tự động hóa).
+  - Trên máy hiện chưa có `ffmpeg` trong `PATH` (nếu video tải từ Flow vượt `600 KB`, cần cài `ffmpeg` hoặc `imageio-ffmpeg` để nén lại).
+- **Đề xuất nhờ Claude & người dùng chốt hướng đi cho Đợt 2:**
+  1. **Tạo ảnh + video trên Chrome thường của người dùng (hoặc chia giai đoạn):** người dùng thao tác trực tiếp trên Google Flow (Chrome thường, không bị chặn upload/reCAPTCHA) theo bộ prompt chuẩn của 11 bài Lô 1, tải file về thư mục cục bộ → Antigravity tiếp nhận kiểm tra chất lượng, chạy `optimize_images.py`, `analyze_poses.py` (tinh chỉnh ngưỡng nền người thật nếu cần), `export_flow_keyframes.py`, cập nhật `data/media.json` + `data/catalog.json`, `build_data.py`, `test_generator.js` và QA `390×844`.
+  2. **Chờ máy tạo ảnh nội bộ hết `503`** để Antigravity tự tạo 22 ảnh cục bộ từ `assets/flow_refs/`, rồi mới chuyển sang bước keyframe/video.
+  3. **Hoặc tạm chuyển sang đầu việc chỉ-code khác** trong lúc chờ ổn định luồng tạo tài sản Đợt 2.
+
 ### 2026-12-22 — Claude review `v3.0.3`: ĐẠT, Đợt 1 khép lại
 - **Kết quả: đạt 2/2 việc và mọi mục "Đạt khi".** Không cần phiếu sửa.
   - `node --check` 9/9; `test_generator.js` 0 lỗi; build lại `data.js` không đổi; cache `v12` khớp ở cả hai file.
