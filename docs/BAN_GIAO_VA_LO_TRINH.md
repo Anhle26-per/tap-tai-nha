@@ -6,6 +6,50 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v2.4.1` (Claude review → Antigravity sửa)
+- **Vai trò:** Claude là người review và giao việc, **Antigravity là người sửa code**. Làm xong thì thêm một mục "Antigravity bàn giao → Claude" ngay trên mục này, ghi rõ việc nào xong, việc nào bỏ qua và lý do. Claude sẽ review lại.
+- **Nền:** commit `8c98476` (v2.4.0). Claude đã QA ở 390×844: 0 console error, 114/114 file HTTP 200, trợ lý bù buổi chạy đúng. Các lỗi dưới đây là những gì còn lại.
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`. File sao lưu cũ (không có ảnh) vẫn phải nhập được.
+
+#### Việc bắt buộc (làm theo thứ tự)
+1. **Sao lưu kèm ảnh tiến độ** (`exportBackup`, `importBackup`, case `reset-all` trong `app/app.js`)
+   - Lỗi: file sao lưu chỉ có `state`, không có ảnh trong IndexedDB `tlt_photos_v1`. Đổi máy là mất ảnh before/after. "Xóa toàn bộ dữ liệu" cũng không xóa ảnh.
+   - Sửa:
+     - Khi xuất, thêm mảng `photos` ở **cấp ngoài cùng** (ngang hàng `state`, không nhét vào `state`): `[{ key, date, angle, updatedAt, dataUrl }]`. Lấy bằng `listPhotoEntries()`, chuyển blob sang data URL bằng `FileReader.readAsDataURL`.
+     - Khi nhập, nếu file có `photos`: xóa sạch store `photos` rồi ghi lại từng ảnh (data URL → Blob bằng `fetch(dataUrl).then(r => r.blob())`). Nếu file không có `photos` (bản cũ) thì **không đụng** vào IndexedDB.
+     - Câu `confirm` khi nhập ghi rõ là sẽ thay cả ảnh nếu file có ảnh.
+     - `reset-all`: xóa thêm toàn bộ store `photos` và sửa câu confirm thành "Xóa toàn bộ dữ liệu và ảnh tiến độ…".
+   - Đạt khi: lưu 2 ảnh → xuất → Xóa toàn bộ (ảnh biến mất) → nhập lại → 2 ảnh hiện lại đúng ngày, đúng góc, thanh Before/After chạy. Nhập một file sao lưu cũ không có `photos` vẫn thành công.
+2. **Nút "Tải lịch nhắc (.ics)" trên iPhone** (`downloadWorkoutICS` trong `app/ics.js`, case `export-ics` trong `app/app.js`)
+   - Lỗi: chỉ tải bằng `<a download>` với blob URL. Trong app cài ở màn hình chính của iPhone, cách này thường không chạy.
+   - Sửa: làm giống `exportBackup`, tức là tạo `File`, nếu `navigator.canShare({ files: [file] })` thì gọi `navigator.share`, còn không thì mới dùng `<a download>`. Hàm thành `async`, trả về `true`/`false`. Người dùng bấm hủy (`AbortError`) thì trả `false` và không hiện toast "Đã tải". `export-ics` phải `await` kết quả.
+   - Đạt khi: trên máy tính vẫn tải được file `.ics`; bấm hủy menu Chia sẻ thì không có toast.
+3. **Chọn được ảnh có sẵn** (`renderPhotoCard` và `hydratePhotoSlots` trong `app/app.js`)
+   - Lỗi: `<input type="file" ... capture="environment">` mở thẳng camera, không chọn được ảnh trong thư viện.
+   - Sửa: bỏ thuộc tính `capture="environment"` ở **cả 2 chỗ**, giữ `accept="image/*"`. iPhone và Android sẽ tự hỏi "Chụp ảnh / Thư viện ảnh".
+4. **Hủy sao lưu không được tính là đã sao lưu** (`exportBackup`)
+   - Lỗi: `S.lastBackupAt` được ghi **trước** khi chia sẻ. Bấm hủy vẫn thành "sao lưu hôm nay", nên lời nhắc sao lưu 7 ngày bị tắt nhầm.
+   - Sửa: chỉ ghi `S.lastBackupAt` và `save()` **sau khi** `navigator.share` thành công, hoặc sau khi đã chạy nhánh tải `<a download>`. Gặp `AbortError` thì không ghi. Giá trị `exportedAt` trong file vẫn dùng thời điểm hiện tại.
+
+#### Việc nhỏ (làm sau 4 việc trên)
+5. **Dời buổi đã lỡ từ màn Lịch** (`skipTodaySheet`)
+   - Lỗi: ngày đã qua từ 2 ngày trở lên bị dời sang `date + 1`, cũng là ngày đã qua, nên vẫn hiện "bỏ lỡ". Tiêu đề bảng luôn ghi "Hôm nay", kể cả khi mở cho ngày khác.
+   - Sửa:
+     - Nếu `date < todayISO()` và hôm nay cùng tuần thì `fromDate = todayISO()`.
+     - Nếu `date < todayISO()` nhưng khác tuần thì chỉ đưa phương án `ignore`.
+     - Tiêu đề: `date === todayISO()` thì ghi "Hôm nay", còn lại ghi `${wdLong(date)} ${dm(date)}`.
+6. **Không xếp buổi tập vào 5/2 và 6/2** (`buildWeekPlan`, `shiftOnce`)
+   - 5/2 là ngày chụp ảnh "after", 6/2 là Mùng 1 Tết.
+   - Sửa: thêm hằng `NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06'])`. Loại các ngày này khỏi `availDates` trong `buildWeekPlan` và khỏi mảng `dates` trong `shiftOnce`, trừ khi chính ngày đó là `date` gốc.
+   - Đạt khi: giả lập lỡ T3 2/2 → phương án bù không đặt buổi nào vào 5/2 hay 6/2. Không đủ chỗ thì dùng phương án `priority` để cắt bớt buổi.
+7. **Gợi ý ô mục tiêu** (`renderProgress`): đổi `placeholder="vd: 70"` thành `vd: 54` và `placeholder="vd: 80"` thành `vd: 70`. Người dùng nặng khoảng 56 kg, mục tiêu là giảm mỡ bụng.
+
+#### Phát hành
+- Nâng `CACHE` trong `app/sw.js` và `CACHE_NAME` trong `app/app.js` lên `tap-den-tet-v7`.
+- Chạy `node -c` cho mọi file trong `app/`. QA ở 390×844: 0 console error, 0 lỗi HTTP ≥ 400, chạy lại từng mục "Đạt khi" ở trên.
+- Commit, cập nhật mục bàn giao rồi mới push. Annotated tag `v2.4.1` (ghi chú viết từ file UTF-8).
+- **Không** sửa `docs/BOI_CANH.md` (chiều cao, cân nặng) khi người dùng chưa quyết.
+
 ### 2026-12-22 — `v2.4.0` (Antigravity bàn giao → Claude)
 - **Commit code gần nhất:** `2a78c9a` trên `main` · Tag & Release: `v2.4.0`
 - **Live PWA:** `https://anhle26-per.github.io/tap-tai-nha/` (Service Worker cache `tap-den-tet-v6`)
