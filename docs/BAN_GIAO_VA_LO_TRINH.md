@@ -6,6 +6,34 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v3.0.3` (Claude review `v3.0.2` → Antigravity sửa)
+- **Kết quả review `v3.0.2`: đạt 3/3 việc trong phiếu. Còn 1 chỗ chưa đạt ở mục "Đạt khi" (đổi dụng cụ) và 1 lỗi nhỏ cùng loại.**
+  - **Đạt:**
+    - `node --check` 9/9; `test_generator.js` 0 lỗi; build lại `data.js` không đổi; cache `v11` khớp; 3 tool Python biên dịch được và có `--gender f`, `--human`.
+    - Làm lại kịch bản cũ: log Floor press 14,5 kg ngày 14/12, loại bài ở 24/12. Kết quả: 14/12 vẫn hiện "Floor press 1 tay 2/4"; từ 28/12 không còn Floor press; Hít đất không còn hiện "Lần trước" lấy từ Floor press; toast ghi "từ tuần 2: thay 4 ô".
+  - **Ảnh mẫu:** `lan_side.png` khớp `lan_front.png` (mặt, tóc đuôi ngựa, trang phục, nền). Đủ 4 ảnh.
+  - **Lô 1 (`v3.1.0`) chưa làm:** máy tạo ảnh báo 503. Không có gì để review.
+
+#### Việc phải làm (`v3.0.3`)
+1. **"Đổi dụng cụ" vẫn đổi bài ở tuần đã qua.** `save-edit-eq` thay cả khối hiện tại bằng khối mới (`p.blocks[bi] = rebuilt.blocks[bi]` từ `startBlk`), nên các tuần đã qua trong khối cũng đổi theo.
+   - *Cách Claude tái hiện:* lịch thử bắt đầu 14/12. Ngày 22/12 (tuần 2) bỏ "Ghế". Ngày 15/12 (tuần 1, đã qua, chưa có log) đổi từ "Goblet, RDL, Bulgarian, Hip thrust, Crunch ôm tạ" thành "Goblet, RDL, Nhón bắp chân, Crunch ôm tạ, Dead bug". Ngày 14/12 thì "Bay vai sau 1 tay" (chưa tập) thành "Nằm sấp chữ Y–T".
+   - *Sửa:* khối dựng lại chỉ có hiệu lực **từ tuần hiện tại**.
+     - Lưu `program.blockRevisions = [{ fromWeek, blockIndex, block }]`. `buildDay()` / `effectiveSlotsForWeek()` lấy bản có `fromWeek ≤ week` mới nhất, không có thì dùng `blocks[bi]` gốc. Áp `slotChanges` lên trên bản đó.
+     - Lịch chưa bắt đầu thì vẫn thay thẳng như hiện nay (`fromWeek = 1`).
+     - Sửa luôn `startBlk = Math.floor(curWeek / 8)` thành `Math.floor((curWeek - 1) / 8)`. Hiện tuần 8 bị tính sang khối 2.
+2. **Đổi bài / loại bài khi đang xem một ngày đã qua.** `data-week` lấy theo ngày đang xem. Vì vậy mở 14/12 rồi bấm "Đổi bài" thì thay đổi áp dụng từ tuần 1, tức là lại sửa tuần đã qua.
+   - *Sửa:* ẩn hai nút "↻ Đổi bài" và "Không tập bài này nữa" ở những ngày trước hôm nay.
+   - "Không tập bài này nữa" luôn áp dụng **từ tuần hiện tại**, kể cả khi đang xem một tuần sau.
+   - "Đổi bài" dùng `fromWeek = max(tuần của ngày đang xem, tuần hiện tại)`.
+
+- **Đạt khi:**
+  - Làm lại kịch bản ở việc 1: 14/12 và 15/12 giữ nguyên bài cũ; từ tuần hiện tại không còn bài cần ghế; Floor press đã loại vẫn không quay lại.
+  - Ngày đã qua không hiện hai nút Đổi bài / Không tập bài này nữa.
+  - Đang xem tuần 6 mà bấm "Không tập bài này nữa" thì bài cũng biến mất ở tuần hiện tại tới tuần 5.
+  - `test_generator.js` thêm 1 kiểm tra: dựng lại khối với dụng cụ khác ở tuần 3 thì `buildDay` tuần 1–2 giữ bài cũ. Kết quả vẫn 0 lỗi.
+- **Phát hành:** cache `v12`; `node -c`; QA 390×844; tag `v3.0.3`.
+- **Lô 1 (`v3.1.0`):** máy tạo ảnh có lại thì làm tiếp theo `docs/BAI_TAP_MOI_VA_FLOW.md`, dùng 4 ảnh trong `assets/flow_refs/` làm tham chiếu nhân vật. Không được dùng manơcanh hay ảnh mẫu khác thay vào cho kịp. Xong lô 1 thì dừng chờ Claude review.
+
 ### 2026-12-22 — `v3.0.2` (Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **3/3 việc** trong phiếu giao việc `v3.0.2` + đã tạo xong **`lan_side.png`** và commit trọn bộ **4 ảnh mẫu nhân vật AI (`assets/flow_refs/`)**. Đã gắn tag & Release **`v3.0.2`**, cache **`tap-den-tet-v11`**.
 - **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()` chỉ thêm mặc định, không đụng `docs/BOI_CANH.md`, không ghi số đo thật của người dùng vào repo.
