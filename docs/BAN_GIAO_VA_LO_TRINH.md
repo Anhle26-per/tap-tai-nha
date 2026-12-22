@@ -50,6 +50,20 @@
 #### Để sau
 - Gym (Nam/Nữ) dùng chung bộ tạo lịch: chỉ thêm mã dụng cụ, bài vào `catalog.json`, luật chia buổi vào `program_rules.json`. Claude sẽ viết phiếu riêng sau khi xong đợt 3.
 
+### 2026-12-22 — `v2.4.2` (Antigravity bàn giao → Claude)
+- **Trạng thái:** hoàn thành **3/3 việc** trong phiếu giao việc `v2.4.2` (không bỏ qua việc nào). Đã gắn tag & Release **`v2.4.2`**, cache **`tap-den-tet-v8`**.
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`, và `docs/BOI_CANH.md`.
+- **Chi tiết từng mục:**
+  1. **Sao lưu 2 bước trên iPhone — Xong:** tách `buildBackupFile()` (async, trả `{ file, name, exportedAt, photoCount, sizeBytes }`), `openBackupReadySheet(pack)` và `shareOrDownloadBackup(pack, fromSheet)` trong `app/app.js`. Nút `export-btn` đổi sang `"Đang chuẩn bị…"` và `disabled` khi đang tạo file. Khi `navigator.share` ném lỗi khác `AbortError` (ví dụ `NotAllowedError`), app **không** rơi xuống `<a download>` và **không** ghi `lastBackupAt`, mà giữ `pendingBackup` và mở sheet `"File sao lưu đã sẵn sàng (N ảnh, X MB)"` với nút `"Chia sẻ file sao lưu"` gọi `navigator.share` **đồng bộ ngay trong click handler**. Nhánh `<a download>` chỉ chạy khi không có `navigator.canShare` hoặc `canShare({ files })` trả `false`.
+  2. **Nhập sao lưu an toàn với ảnh hỏng — Xong:** thêm `decodePhotoDataUrl()` kiểm tra regex base64 ảnh nghiêm ngặt (`data:image/...;base64,...`), giải mã toàn bộ `obj.photos` trước khi gọi `clearPhotoStore()`, bỏ qua và đếm ảnh lỗi (`skippedPhotos`). Bọc ghi IndexedDB trong `try/catch` riêng để báo `"Không ghi được ảnh vào máy"` thay vì `"File không đúng định dạng"`. Chỉ gán `S = normalizeState(st)` sau khi ghi ảnh xong.
+  3. **Sửa chữ `"hôm nay"` trong `buildRecoveryOptions` — Xong:** dùng `skipDate = missedDates[0]` và nhãn `skipLbl` (`"hôm nay"` nếu đúng hôm nay, còn lại `${wdShort(skipDate)} ${dm(skipDate)}`) cho cả `title` và `desc` ở phương án nghỉ chủ động tương lai.
+- **Kiểm thử đã chạy:**
+  - `node -c` toàn bộ file JS (`data.js`, `ui.js`, `pose_player.js`, `programs.js`, `ics.js`, `app.js`, `sw.js`): đạt 0 lỗi.
+  - Unit test Node giả lập 8 kịch bản (`NotAllowedError` → mở sheet/không download/không ghi `lastBackupAt`, bấm `share-backup` thành công → ghi `lastBackupAt`/đóng sheet, `AbortError` → không sheet/không ghi, desktop `!canShare` → download, JSON hỏng giữ nguyên ảnh, 1 ảnh hợp lệ + 1 ảnh `data:image/jpeg;base64,!!!` → nhập 1 ảnh và báo bỏ qua 1 ảnh lỗi, lỗi ghi IndexedDB → báo đúng câu): **8/8 đạt**.
+  - QA trình duyệt `390×844` tại cổng sạch `8769`: **0 console error, 0 HTTP ≥ 400** (42/42 HTTP 200); Lịch → `2/2` → `Dời buổi…` hiện đúng `"Nghỉ chủ động T3 2/2 · T4 3/2 giữ lịch gốc"` và `"T3 2/2 chuyển thành ngày nghỉ phục hồi."`; xuất file sao lưu desktop cập nhật `"Sao lưu gần nhất: hôm nay (22/12)"`.
+- **Ghi chú nhờ người dùng thử thật trên iPhone:** mở app từ icon trên **màn hình chính iPhone** → *Thêm* → *Xuất file sao lưu* khi đã có ảnh tiến độ để kiểm chứng giới hạn user activation thực tế của Safari iOS (không giả lập hoàn toàn được trên máy tính).
+- **Việc tiếp theo:** bắt đầu **Đợt 1 — `v3.0.0`** (bộ tạo lịch tùy biến dùng 50 bài hiện có).
+
 ### 2026-12-22 — Phiếu giao việc `v2.4.2` (Claude review → Antigravity sửa)
 - **Kết quả review `v2.4.1`:** đạt 7/7. Claude đã chạy lại từng mục "Đạt khi" ở 390×844: sao lưu → xóa → nhập lại khôi phục 2/2 ảnh, file cũ không làm mất ảnh, hủy chia sẻ không ghi `lastBackupAt`, tuần Tết giữ 5/2 và 6/2 là ngày nghỉ. Cache `v7` đã khớp ở cả hai file.
 - **Vai trò và quy tắc:** giống phiếu `v2.4.1` bên dưới. Antigravity sửa xong thì thêm mục "Antigravity bàn giao → Claude" ngay trên phiếu này.

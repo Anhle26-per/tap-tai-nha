@@ -15,13 +15,17 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v7`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v8`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.4.1`**: sửa lỗi & hoàn thiện độ tin cậy theo review:
+- **Bản mới nhất — `v2.4.2`**: tối ưu sao lưu trên iPhone & an toàn dữ liệu ảnh:
+  - **Sao lưu 2 bước trên iOS**: khi trình duyệt từ chối mở menu chia sẻ sau bước đóng gói ảnh (`NotAllowedError`), app không tự tải nhầm bằng `<a download>` và không ghi `lastBackupAt`; thay bằng sheet *"File sao lưu đã sẵn sàng"* có nút **"Chia sẻ file sao lưu"** mở ngay trong lượt bấm mới.
+  - **Nhập sao lưu an toàn**: giải mã toàn bộ ảnh trước khi xóa IndexedDB cũ, tự bỏ qua ảnh hỏng và báo số ảnh bị bỏ qua; lỗi ghi IndexedDB báo đúng nguyên nhân.
+  - **Nhãn ngày nghỉ chủ động**: sửa phương án dời buổi tương lai hiển thị đúng thứ/ngày (ví dụ `T3 2/2`) thay vì chữ *"hôm nay"*; nâng cache lên **`tap-den-tet-v8`**.
+- **`v2.4.1`**: sửa lỗi & hoàn thiện độ tin cậy theo review:
   - **Sao lưu/khôi phục kèm ảnh tiến độ IndexedDB**: file sao lưu JSON thêm mảng `photos` cấp ngoài; nhập lại khôi phục đủ ảnh & thanh Before/After (vẫn nhập được file cũ không có ảnh mà không làm mất ảnh đang có); nút *Xóa toàn bộ* xóa luôn store ảnh.
   - **Tương thích iPhone tốt hơn**: nút tải `.ics` dùng `navigator.share` khi hỗ trợ (bấm hủy không hiện toast); bỏ `capture="environment"` ở ô tải ảnh để chọn được cả ảnh từ thư viện lẫn chụp mới; hủy chia sẻ sao lưu không ghi nhầm `lastBackupAt`.
   - **Lịch & trải nghiệm nhỏ**: sửa dời buổi đã lỡ từ màn *Lịch* (ngày cùng tuần hướng về hôm nay, tuần cũ chỉ đánh dấu nghỉ chủ động, đúng tiêu đề ngày), khóa không xếp buổi tập vào `5/2` (ảnh after) và `6/2` (Mùng 1 Tết), đổi gợi ý ô mục tiêu sang `vd: 54` kg / `vd: 70` cm, nâng cache lên **`tap-den-tet-v7`**.

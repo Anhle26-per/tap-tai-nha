@@ -25,7 +25,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v7';
+  const CACHE_NAME = 'tap-den-tet-v8';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -330,12 +330,14 @@
       }
     }
     const ig = buildWeekPlan(missedDates, fromDate, 'ignore', isFutureSkip ? reason : 'ignored');
+    const skipDate = missedDates[0];
+    const skipLbl = skipDate === todayISO() ? 'hôm nay' : `${wdShort(skipDate)} ${dm(skipDate)}`;
     opts.push({
       mode: 'ignore',
       best: !probe.hasAvail,
       badge: probe.hasAvail ? '' : 'Khuyên dùng',
-      title: isFutureSkip ? `Nghỉ chủ động hôm nay · ${targetDayLabel} giữ lịch gốc` : `Bỏ qua buổi lỡ, tập đúng lịch hôm nay (${ig.firstDaySess})`,
-      desc: isFutureSkip ? 'Không đẩy các buổi sau; hôm nay chuyển thành ngày nghỉ phục hồi.' : 'Đánh dấu buổi trước là nghỉ chủ động và tiếp tục giáo án bình thường.',
+      title: isFutureSkip ? `Nghỉ chủ động ${skipLbl} · ${targetDayLabel} giữ lịch gốc` : `Bỏ qua buổi lỡ, tập đúng lịch hôm nay (${ig.firstDaySess})`,
+      desc: isFutureSkip ? `Không đẩy các buổi sau; ${skipLbl} chuyển thành ngày nghỉ phục hồi.` : 'Đánh dấu buổi trước là nghỉ chủ động và tiếp tục giáo án bình thường.',
       plan: ig,
     });
     return opts;
@@ -1822,7 +1824,7 @@
         <div class="muted small">Dữ liệu chỉ nằm trong trình duyệt của máy này. ${backupStatus}</div>
         ${needBackupWarn ? `<div class="backup-warn">⚠️ Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
         <div class="actions" style="display:grid;gap:8px;margin-top:10px">
-          <button class="btn primary" data-action="export">Xuất file sao lưu</button>
+          <button class="btn primary" id="export-btn" data-action="export">Xuất file sao lưu</button>
           <label class="btn" style="text-align:center">Nhập từ file sao lưu<input type="file" accept="application/json,.json" data-action="import" hidden></label>
         </div>
       </div>
@@ -2209,6 +2211,9 @@
       case 'cal-day': calDaySheet(date); break;
       case 'close-sheet': closeSheet(); break;
       case 'export': exportBackup(); break;
+      case 'share-backup':
+        if (pendingBackup) shareOrDownloadBackup(pendingBackup, true);
+        break;
       case 'reset-all':
         if (confirm('Xóa toàn bộ dữ liệu và ảnh tiến độ đã lưu? Việc này không hoàn tác được. Nên xuất file sao lưu trước.')) {
           clearPhotoStore().catch(() => {}).finally(() => {
@@ -2428,7 +2433,13 @@
   }
 
   // ===================== Sao lưu =====================
-  async function exportBackup() {
+  let pendingBackup = null;
+  function formatBackupSize(bytes) {
+    if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+  }
+  async function buildBackupFile() {
     const exportedAt = new Date().toISOString();
     let photos = [];
     try {
@@ -2444,53 +2455,137 @@
     const json = JSON.stringify({ app: 'tap-luyen-den-tet', exportedAt, state: S, photos }, null, 1);
     const name = `tap-den-tet-saoluu-${todayISO()}.json`;
     const file = new File([json], name, { type: 'application/json' });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Sao lưu Tập đến Tết' });
-        S.lastBackupAt = exportedAt;
-        save();
-        if (tab === 'more') rerender();
-        return true;
+    return { file, name, exportedAt, photoCount: photos.length, sizeBytes: file.size };
+  }
+  function openBackupReadySheet(pack) {
+    const info = `File sao lưu đã sẵn sàng (${pack.photoCount} ảnh, ${formatBackupSize(pack.sizeBytes)})`;
+    openSheet(`<h3>${esc(info)}</h3>
+      <div class="muted small">Bấm nút bên dưới để mở menu Chia sẻ trên máy và lưu file về Tệp / iCloud Drive.</div>
+      <div class="actions" style="display:grid;gap:8px;margin-top:12px">
+        <button type="button" class="btn primary block" data-action="share-backup">Chia sẻ file sao lưu</button>
+        <button type="button" class="btn ghost block" data-action="close-sheet">Đóng</button>
+      </div>`);
+  }
+  function shareOrDownloadBackup(pack, fromSheet = false) {
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [pack.file] }));
+    if (canShare && typeof navigator.share === 'function') {
+      // Gọi đồng bộ ngay trong click handler để giữ user activation của Safari iOS
+      let p;
+      try {
+        p = navigator.share({ files: [pack.file], title: 'Sao lưu Tập đến Tết' });
+      } catch (e) {
+        if (e && e.name === 'AbortError') return false;
+        pendingBackup = pack;
+        openBackupReadySheet(pack);
+        return false;
       }
-    } catch (e) {
-      if (e && e.name === 'AbortError') return false;
+      Promise.resolve(p).then(() => {
+        S.lastBackupAt = pack.exportedAt;
+        save();
+        pendingBackup = null;
+        if (fromSheet) closeSheet();
+        if (tab === 'more') rerender();
+        toast('Đã xuất file sao lưu');
+      }).catch(e => {
+        if (e && e.name === 'AbortError') return;
+        pendingBackup = pack;
+        openBackupReadySheet(pack);
+      });
+      return true;
     }
-    const url = URL.createObjectURL(file);
+    // Máy tính: không có canShare nên tải trực tiếp
+    const url = URL.createObjectURL(pack.file);
     const a = document.createElement('a');
-    a.href = url; a.download = name;
+    a.href = url; a.download = pack.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    S.lastBackupAt = exportedAt;
+    S.lastBackupAt = pack.exportedAt;
     save();
+    pendingBackup = null;
+    if (fromSheet) closeSheet();
     if (tab === 'more') rerender();
     return true;
+  }
+  async function exportBackup() {
+    const btn = document.getElementById('export-btn');
+    const prevTxt = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang chuẩn bị…'; }
+    let pack = null;
+    try {
+      pack = await buildBackupFile();
+    } catch (e) {
+      toast('Không tạo được file sao lưu');
+      return false;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt || 'Xuất file sao lưu'; }
+    }
+    return shareOrDownloadBackup(pack, false);
+  }
+  function decodePhotoDataUrl(dataUrl) {
+    if (typeof dataUrl !== 'string') throw new Error('invalid-data-url');
+    const m = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+    if (!m) throw new Error('invalid-data-url');
+    const mime = m[1];
+    const b64 = m[2].replace(/\s+/g, '');
+    if (!b64) throw new Error('empty-base64');
+    const bin = atob(b64);
+    if (!bin.length) throw new Error('empty-bytes');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
   }
   function importBackup(file) {
     const r = new FileReader();
     r.onload = async () => {
+      let obj, st;
       try {
-        const obj = JSON.parse(r.result);
-        const st = obj.state || obj;
-        if (!st || st.v !== 1 || typeof st.logs !== 'object') throw new Error('sai định dạng');
-        const hasPhotos = Array.isArray(obj.photos);
-        const msg = hasPhotos
-          ? `Thay toàn bộ dữ liệu và ảnh tiến độ hiện tại bằng file này (gồm ${obj.photos.length} ảnh)?`
-          : 'Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này? (File cũ không chứa ảnh nên ảnh hiện có sẽ được giữ nguyên.)';
-        if (!confirm(msg)) return;
-        if (hasPhotos) {
-          await clearPhotoStore();
-          for (const p of obj.photos) {
-            if (!p || !p.dataUrl) continue;
-            const blob = await fetch(p.dataUrl).then(res => res.blob());
-            const key = p.key || `${p.date}_${p.angle}`;
-            await putPhotoEntry(key, blob, p.updatedAt);
+        obj = JSON.parse(r.result);
+        st = obj.state || obj;
+        if (!st || st.v !== 1 || typeof st.logs !== 'object' || st.logs === null) throw new Error('sai định dạng');
+      } catch (e) {
+        toast('File không đúng định dạng sao lưu của app');
+        return;
+      }
+      const hasPhotos = Array.isArray(obj.photos);
+      const msg = hasPhotos
+        ? `Thay toàn bộ dữ liệu và ảnh tiến độ hiện tại bằng file này (gồm ${obj.photos.length} ảnh)?`
+        : 'Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này? (File cũ không chứa ảnh nên ảnh hiện có sẽ được giữ nguyên.)';
+      if (!confirm(msg)) return;
+
+      const validPhotos = [];
+      let skippedPhotos = 0;
+      if (hasPhotos) {
+        for (const p of obj.photos) {
+          try {
+            if (!p || !p.dataUrl) throw new Error('missing-dataUrl');
+            const key = p.key || (p.date && p.angle ? `${p.date}_${p.angle}` : '');
+            if (!key) throw new Error('missing-key');
+            const blob = decodePhotoDataUrl(p.dataUrl);
+            validPhotos.push({ key, blob, updatedAt: p.updatedAt || Date.now() });
+          } catch (e) {
+            skippedPhotos++;
           }
         }
-        S = normalizeState(st);
-        applyTheme(S.theme);
-        save(); rerender();
-        toast(hasPhotos ? `Đã nhập dữ liệu và ${obj.photos.length} ảnh tiến độ` : 'Đã nhập dữ liệu sao lưu');
-      } catch (e) { toast('File không đúng định dạng sao lưu của app'); }
+        try {
+          await clearPhotoStore();
+          for (const vp of validPhotos) {
+            await putPhotoEntry(vp.key, vp.blob, vp.updatedAt);
+          }
+        } catch (e) {
+          toast('Không ghi được ảnh vào máy');
+          return;
+        }
+      }
+      S = normalizeState(st);
+      applyTheme(S.theme);
+      save(); rerender();
+      if (hasPhotos && skippedPhotos > 0) {
+        toast(`Đã nhập dữ liệu và ${validPhotos.length} ảnh (bỏ qua ${skippedPhotos} ảnh lỗi)`);
+      } else if (hasPhotos) {
+        toast(`Đã nhập dữ liệu và ${validPhotos.length} ảnh tiến độ`);
+      } else {
+        toast('Đã nhập dữ liệu sao lưu');
+      }
     };
     r.readAsText(file);
   }
