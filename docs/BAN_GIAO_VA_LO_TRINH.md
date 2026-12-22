@@ -6,6 +6,15 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Claude review `v3.0.3`: ĐẠT, Đợt 1 khép lại
+- **Kết quả: đạt 2/2 việc và mọi mục "Đạt khi".** Không cần phiếu sửa.
+  - `node --check` 9/9; `test_generator.js` 0 lỗi; build lại `data.js` không đổi; cache `v12` khớp ở cả hai file.
+  - **Đổi dụng cụ:** lịch thử bắt đầu 14/12, bỏ "Ghế" vào 22/12. Ngày 14/12 và 15/12 giữ nguyên bài cũ (Bulgarian, Hip thrust vẫn còn). Từ tuần 2 không còn bài cần ghế. Tạo đúng `blockRevisions` cho cả 2 khối (`2:0`, `9:1`).
+  - **Đổi bài rồi đổi dụng cụ:** bài đã đổi vẫn hợp lệ với dụng cụ mới thì được giữ (Hollow hold → Plank ở tuần 2 vẫn còn ở tuần 3). Bài cần dụng cụ vừa bỏ thì quay về bài gốc, đúng ý đồ.
+  - **Ngày đã qua:** 14/12, 15/12 và 21/12 không còn hai nút Đổi bài / Không tập bài này nữa; hôm nay có đủ 5 nút.
+  - **Loại bài từ tuần 6:** bấm "Không tập bài này nữa" ở 18/1 thì áp dụng từ tuần 2 ("thay 4 ô"). Ngày 24/12 không còn Floor press; 14/12 vẫn giữ log Floor press.
+- **Đợt 1 (`v3.0.x`) xong.** Bước tiếp theo là **Đợt 2, lô 1 (`v3.1.0`)**, đang chờ máy tạo ảnh hết lỗi 503. Không cần chờ Claude để bắt đầu lô 1.
+
 ### 2026-12-22 — `v3.0.3` (Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **2/2 việc** trong phiếu giao việc `v3.0.3`. Đã gắn tag & Release **`v3.0.3`**, cache **`tap-den-tet-v12`**.
 - **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()` chỉ thêm mặc định, không đụng `docs/BOI_CANH.md`, không ghi số đo thật của người dùng vào repo.
