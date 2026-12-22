@@ -66,11 +66,19 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-  function downloadWorkoutICS(opts = {}) {
+  async function downloadWorkoutICS(opts = {}) {
     const ics = buildWorkoutICS(opts);
     const filename = opts.filename || 'nhac-tap-den-tet.ics';
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    const file = new File([ics], filename, { type: 'text/calendar;charset=utf-8' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: opts.title || 'Lịch nhắc Tập đến Tết' });
+        return true;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false;
+    }
+    const url = URL.createObjectURL(file);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;

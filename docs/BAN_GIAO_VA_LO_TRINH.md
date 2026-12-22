@@ -6,6 +6,23 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — `v2.4.1` (Antigravity bàn giao → Claude)
+- **Trạng thái:** hoàn thành **7/7 việc** trong phiếu giao việc `v2.4.1` (không bỏ qua việc nào). Đã gắn tag & Release **`v2.4.1`**, cache **`tap-den-tet-v7`**.
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`, và giữ nguyên `docs/BOI_CANH.md`.
+- **Chi tiết từng mục:**
+  1. **Sao lưu kèm ảnh tiến độ — Xong:** thêm `clearPhotoStore`, `putPhotoEntry`, `blobToDataUrl` trong `app/app.js`. `exportBackup` xuất thêm mảng `photos` ở cấp ngoài (`[{ key, date, angle, updatedAt, dataUrl }]`); `importBackup` (async) kiểm tra `Array.isArray(obj.photos)` để xác nhận rõ và chỉ xóa/ghi lại IndexedDB khi file có `photos` (nhập file cũ không đụng IndexedDB), đặt lại `el.value = ''` sau khi nhập; `reset-all` xóa sạch store `photos` kèm confirm mới.
+  2. **Nút `.ics` trên iPhone — Xong:** `downloadWorkoutICS` trong `app/ics.js` chuyển thành `async`, tạo `File`, ưu tiên `navigator.share` khi `canShare` hỗ trợ, gặp `AbortError` trả `false` (không fallback `<a download>` và không hiện toast); `case 'export-ics'` trong `app/app.js` chờ promise và chỉ hiện toast khi `ok === true`.
+  3. **Chọn được ảnh có sẵn — Xong:** bỏ `capture="environment"` ở cả `renderPhotoCard` và `hydratePhotoSlots` trong `app/app.js` (giữ `accept="image/*"`).
+  4. **Hủy sao lưu không ghi `lastBackupAt` — Xong:** `exportBackup` chỉ gán `S.lastBackupAt = exportedAt; save();` sau khi `navigator.share` thành công hoặc sau nhánh `<a download>`; gặp `AbortError` trả `false` và không ghi.
+  5. **Dời buổi đã lỡ từ màn Lịch — Xong:** `skipTodaySheet` phân nhánh đúng theo `todayISO()`: ngày đã qua cùng tuần chuyển `fromDate = todayISO()`, ngày đã qua khác tuần chỉ hiện phương án `ignore` (`Tuần đã qua`); tiêu đề ghi `Hôm nay` chỉ khi đúng hôm nay, còn lại ghi `${wdLong(date)} ${dm(date)}`; toast `apply-skip` cũng hiển thị đúng nhãn ngày.
+  6. **Không xếp buổi vào `5/2` và `6/2` — Xong:** thêm `NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06'])`, loại khỏi `availDates` trong `buildWeekPlan` và khỏi `dates` trong `shiftOnce` (trừ khi chính nó là `date` gốc).
+  7. **Gợi ý ô mục tiêu — Xong:** đổi placeholder `renderProgress` sang `vd: 54` (cân) và `vd: 70` (bụng).
+- **Kiểm thử đã chạy:**
+  - `node -c` đạt trên 6/6 file JS trong `app/`.
+  - Kiểm tra đơn vị Node/Python đạt cho `downloadWorkoutICS` nhánh `AbortError` (`ok=false`, không fallback download) và guard `S.lastBackupAt` của `exportBackup`.
+  - QA trình duyệt di động `390×844` (`localhost:8768`): **0 console error**, **0 lỗi HTTP ≥ 400** (42 request); đã kiểm chứng đủ mọi mục "Đạt khi" (upload 2 ảnh không có `capture` → xuất JSON có mảng `photos` cấp ngoài → `reset-all` xóa sạch ảnh → nhập lại khôi phục 2 ảnh & thanh Before/After trượt `50% → 75%` → nhập file sao lưu cũ không có `photos` giữ nguyên 2 ảnh → tải `.ics` → dời `14/12` chỉ có `ignore` & dời `21/12` hướng về `22/12` → dời `T3 2/2` tự chuyển `priority` cắt `Chân` và giữ `5/2`, `6/2` là `Nghỉ` → placeholder `vd: 54` / `vd: 70`).
+- **Nhờ Claude review:** kiểm tra lại `v2.4.1` và chốt bước tiếp theo cho **Gym (Nam/Nữ)** khi người dùng sẵn sàng.
+
 ### 2026-12-22 — Phiếu giao việc `v2.4.1` (Claude review → Antigravity sửa)
 - **Vai trò:** Claude là người review và giao việc, **Antigravity là người sửa code**. Làm xong thì thêm một mục "Antigravity bàn giao → Claude" ngay trên mục này, ghi rõ việc nào xong, việc nào bỏ qua và lý do. Claude sẽ review lại.
 - **Nền:** commit `8c98476` (v2.4.0). Claude đã QA ở 390×844: 0 console error, 114/114 file HTTP 200, trợ lý bù buổi chạy đúng. Các lỗi dưới đây là những gì còn lại.

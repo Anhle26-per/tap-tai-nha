@@ -23,8 +23,9 @@
   const PLAN_START = PLAN.meta.start;
   const PLAN_END = PLAN.meta.end;
   const TET = '2027-02-06';
+  const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v6';
+  const CACHE_NAME = 'tap-den-tet-v7';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -176,7 +177,10 @@
     const end = (() => { const sun = addDays(mondayOf(date), 6); return sun > PLAN_END ? PLAN_END : sun; })();
     // Bỏ qua những ngày đã có dữ liệu tập: chúng đứng yên, các buổi khác "nhảy qua"
     const dates = [];
-    for (let d = date; d <= end; d = addDays(d, 1)) if (d === date || !logHasProgress(S.logs[d])) dates.push(d);
+    for (let d = date; d <= end; d = addDays(d, 1)) {
+      if (d !== date && (logHasProgress(S.logs[d]) || NO_TRAIN_DATES.has(d))) continue;
+      dates.push(d);
+    }
     let j = dates.findIndex((d, i) => i > 0 && sessionFor(d, moves).rest);
     let dropped = null;
     if (j === -1) {
@@ -235,7 +239,7 @@
     const missedSet = new Set(missedDates);
     const availDates = [];
     for (let d = fromDate; d <= end; d = addDays(d, 1)) {
-      if (!inPlan(d) || missedSet.has(d)) continue;
+      if (!inPlan(d) || missedSet.has(d) || NO_TRAIN_DATES.has(d)) continue;
       if (logHasProgress(S.logs[d]) || (S.skipped && S.skipped[d])) continue;
       availDates.push(d);
     }
@@ -574,6 +578,32 @@
       tx.objectStore('photos').delete(`${date}_${angle}`);
       tx.oncomplete = () => res();
       tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function clearPhotoStore() {
+    const db = await openPhotoDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').clear();
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function putPhotoEntry(key, blob, updatedAt) {
+    const db = await openPhotoDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put({ blob, updatedAt: updatedAt || Date.now() }, key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  function blobToDataUrl(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(blob);
     });
   }
   async function listPhotoEntries() {
@@ -1286,7 +1316,7 @@
     <div class="photo-slots" id="pslots-${date}">
       ${PHOTO_ANGLES.map(a => `<div class="photo-slot" data-slot="${date}_${a.key}">
         <label style="cursor:pointer;display:block;width:100%"><span class="ps-lbl">+ ${a.label}</span>
-          <input type="file" accept="image/*" capture="environment" data-photo-date="${date}" data-photo-angle="${a.key}" hidden>
+          <input type="file" accept="image/*" data-photo-date="${date}" data-photo-angle="${a.key}" hidden>
         </label>
       </div>`).join('')}
     </div></div>`;
@@ -1304,7 +1334,7 @@
         if (item && item.blob) {
           const url = trackUrl(item.blob);
           slot.innerHTML = `<label style="cursor:pointer;display:block;width:100%"><img src="${url}" alt="Ảnh góc ${a.label}"><span class="ps-lbl">${a.label}</span>
-              <input type="file" accept="image/*" capture="environment" data-photo-date="${date}" data-photo-angle="${a.key}" hidden>
+              <input type="file" accept="image/*" data-photo-date="${date}" data-photo-angle="${a.key}" hidden>
             </label>
             <button type="button" class="ps-del" data-action="photo-del" data-date="${date}" data-angle="${a.key}" aria-label="Xóa ảnh ${a.label}">✕</button>`;
         }
@@ -1375,18 +1405,41 @@
   let skipReason = 'busy';
   function skipTodaySheet(date) {
     const s = sessionFor(date);
-    const nextDate = addDays(date, 1);
-    const canNext = inPlan(nextDate) && mondayOf(date) === mondayOf(nextDate);
-    const opts = canNext
-      ? buildRecoveryOptions([date], nextDate, true, skipReason)
-      : [{
-        mode: 'ignore', best: true, badge: 'Cuối tuần',
-        title: 'Nghỉ chủ động hôm nay · Tuần sau tập tiếp',
-        desc: 'Hôm nay là cuối tuần nên không dời tiếp sang ngày sau được.',
-        plan: buildWeekPlan([date], date, 'ignore', skipReason),
-      }];
-    let html = `<h3>Hôm nay (${wdShort(date)} ${dm(date)}) không tập ${esc(sessionName(s))}?</h3>
-      <div class="muted small">Chọn lý do để xem ngay ngày mai tập gì và lịch cả tuần:</div>
+    const today = todayISO();
+    const isToday = date === today;
+    const isPast = date < today;
+    const sameWeekAsToday = mondayOf(date) === mondayOf(today);
+    let fromDate = date;
+    let opts;
+    if (isPast) {
+      if (sameWeekAsToday && inPlan(today)) {
+        fromDate = today;
+        opts = buildRecoveryOptions([date], today, false, skipReason);
+      } else {
+        fromDate = date;
+        opts = [{
+          mode: 'ignore', best: true, badge: 'Tuần đã qua',
+          title: 'Đánh dấu nghỉ chủ động',
+          desc: 'Ngày này thuộc tuần đã qua nên chỉ đánh dấu nghỉ chủ động, không đẩy lịch sang tuần sau.',
+          plan: buildWeekPlan([date], date, 'ignore', skipReason),
+        }];
+      }
+    } else {
+      const nextDate = addDays(date, 1);
+      const canNext = inPlan(nextDate) && mondayOf(date) === mondayOf(nextDate);
+      fromDate = canNext ? nextDate : date;
+      opts = canNext
+        ? buildRecoveryOptions([date], nextDate, true, skipReason)
+        : [{
+          mode: 'ignore', best: true, badge: 'Cuối tuần',
+          title: `Nghỉ chủ động ${isToday ? 'hôm nay' : wdShort(date) + ' ' + dm(date)} · Tuần sau tập tiếp`,
+          desc: 'Cuối tuần nên không dời tiếp sang ngày sau được.',
+          plan: buildWeekPlan([date], date, 'ignore', skipReason),
+        }];
+    }
+    const headWhen = isToday ? `Hôm nay (${wdShort(date)} ${dm(date)})` : `${wdLong(date)} ${dm(date)}`;
+    let html = `<h3>${headWhen} không tập ${esc(sessionName(s))}?</h3>
+      <div class="muted small">Chọn lý do để xem phương án sắp xếp lại lịch tuần này:</div>
       <div class="reason-row">
         <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="busy" aria-pressed="${skipReason === 'busy'}">🗓️ Bận đột xuất</button>
         <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="tired" aria-pressed="${skipReason === 'tired'}">🛌 Mệt, cần nghỉ</button>
@@ -1396,7 +1449,7 @@
         <div class="opt-head"><span>${esc(o.title)}</span>${o.badge ? `<span class="badge accent">${esc(o.badge)}</span>` : ''}</div>
         <div class="opt-desc">${esc(o.desc)}</div>
         ${renderWeekPreview(o.plan.preview)}
-        <button type="button" class="btn ${o.best ? 'primary' : ''} block sm" style="margin-top:8px" data-action="apply-skip" data-date="${date}" data-from="${canNext ? nextDate : date}" data-mode="${o.mode}" data-reason="${skipReason}">Áp dụng phương án này</button>
+        <button type="button" class="btn ${o.best ? 'primary' : ''} block sm" style="margin-top:8px" data-action="apply-skip" data-date="${date}" data-from="${fromDate}" data-mode="${o.mode}" data-reason="${skipReason}">Áp dụng phương án này</button>
       </div>`;
     });
     if (weekHasMoves(date)) html += `<button type="button" class="btn block" style="margin-top:8px" data-action="reset-week" data-date="${date}">Khôi phục lịch gốc của tuần</button>`;
@@ -1618,8 +1671,8 @@
     h += `<h2>Bảng số đo & Mục tiêu</h2><div class="card">
       <div class="muted small">Đặt mục tiêu trước Tết để hiện đường đứt nét trên biểu đồ.</div>
       <div class="inline-inputs" style="margin-bottom:10px">
-        <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="vd: 70" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
-        <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="vd: 80" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
+        <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="vd: 54" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
+        <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="vd: 70" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
       </div>
       <table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
       ${mDates.map(d => { const m = S.measures[d] || {}; return `<tr><td>${wdShort(d)} ${dm(d)}</td>
@@ -1934,8 +1987,8 @@
       }
       case 'export-ics': {
         const tStr = (S.profile && S.profile.reminderTime) || '18:00';
-        const ok = ICS.downloadWorkoutICS({ timeStr: tStr, startDate: todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: TET });
-        if (ok) toast(`Đã tải lịch nhắc ${tStr} hằng ngày (.ics)`);
+        Promise.resolve(ICS.downloadWorkoutICS({ timeStr: tStr, startDate: todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: TET }))
+          .then(ok => { if (ok) toast(`Đã tải lịch nhắc ${tStr} hằng ngày (.ics)`); });
         break;
       }
       case 'cue': {
@@ -2129,8 +2182,9 @@
         S.moves = plan.moves;
         S.skipped = plan.skipped;
         save(); closeSheet(); rerender();
+        const whenLbl = date === todayISO() ? 'Hôm nay' : `${wdShort(date)} ${dm(date)}`;
         const nextLbl = plan.nextNonRest ? `${wdShort(plan.nextNonRest.date)} tập ${plan.nextNonRest.session}` : 'tuần sau tập tiếp';
-        toast(`Hôm nay nghỉ · ${nextLbl}`);
+        toast(`${whenLbl} nghỉ · ${nextLbl}`);
         break;
       }
       case 'unskip': {
@@ -2156,8 +2210,10 @@
       case 'close-sheet': closeSheet(); break;
       case 'export': exportBackup(); break;
       case 'reset-all':
-        if (confirm('Xóa toàn bộ dữ liệu đã nhập? Việc này không hoàn tác được. Nên xuất file sao lưu trước.')) {
-          S = defaultState(); applyTheme(S.theme); save(); rerender(); toast('Đã xóa dữ liệu');
+        if (confirm('Xóa toàn bộ dữ liệu và ảnh tiến độ đã lưu? Việc này không hoàn tác được. Nên xuất file sao lưu trước.')) {
+          clearPhotoStore().catch(() => {}).finally(() => {
+            S = defaultState(); applyTheme(S.theme); save(); rerender(); toast('Đã xóa toàn bộ dữ liệu và ảnh tiến độ');
+          });
         }
         break;
       default: break;
@@ -2331,7 +2387,7 @@
   document.addEventListener('change', ev => {
     const el = ev.target;
     if ((el.dataset.measure || el.dataset.goal === 'weight' || el.dataset.goal === 'waist') && tab === 'progress') rerender();
-    if (el.dataset.action === 'import' && el.files && el.files[0]) importBackup(el.files[0]);
+    if (el.dataset.action === 'import' && el.files && el.files[0]) { importBackup(el.files[0]); el.value = ''; }
     if (el.dataset.action === 'ba-before') { baBefore = el.value; hydrateBeforeAfter(); }
     if (el.dataset.action === 'ba-after') { baAfter = el.value; hydrateBeforeAfter(); }
     if (el.dataset.photoDate && el.files && el.files[0]) {
@@ -2373,36 +2429,67 @@
 
   // ===================== Sao lưu =====================
   async function exportBackup() {
-    S.lastBackupAt = new Date().toISOString();
-    save();
-    const json = JSON.stringify({ app: 'tap-luyen-den-tet', exportedAt: S.lastBackupAt, state: S }, null, 1);
+    const exportedAt = new Date().toISOString();
+    let photos = [];
+    try {
+      const entries = await listPhotoEntries();
+      photos = await Promise.all(entries.map(async e => ({
+        key: e.key,
+        date: e.date,
+        angle: e.angle,
+        updatedAt: e.updatedAt || Date.now(),
+        dataUrl: await blobToDataUrl(e.blob),
+      })));
+    } catch (e) { photos = []; }
+    const json = JSON.stringify({ app: 'tap-luyen-den-tet', exportedAt, state: S, photos }, null, 1);
     const name = `tap-den-tet-saoluu-${todayISO()}.json`;
     const file = new File([json], name, { type: 'application/json' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'Sao lưu Tập đến Tết' });
+        S.lastBackupAt = exportedAt;
+        save();
         if (tab === 'more') rerender();
-        return;
+        return true;
       }
-    } catch (e) { if (e.name === 'AbortError') return; }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false;
+    }
     const url = URL.createObjectURL(file);
     const a = document.createElement('a');
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    S.lastBackupAt = exportedAt;
+    save();
     if (tab === 'more') rerender();
+    return true;
   }
   function importBackup(file) {
     const r = new FileReader();
-    r.onload = () => {
+    r.onload = async () => {
       try {
         const obj = JSON.parse(r.result);
         const st = obj.state || obj;
         if (!st || st.v !== 1 || typeof st.logs !== 'object') throw new Error('sai định dạng');
-        if (!confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?')) return;
+        const hasPhotos = Array.isArray(obj.photos);
+        const msg = hasPhotos
+          ? `Thay toàn bộ dữ liệu và ảnh tiến độ hiện tại bằng file này (gồm ${obj.photos.length} ảnh)?`
+          : 'Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này? (File cũ không chứa ảnh nên ảnh hiện có sẽ được giữ nguyên.)';
+        if (!confirm(msg)) return;
+        if (hasPhotos) {
+          await clearPhotoStore();
+          for (const p of obj.photos) {
+            if (!p || !p.dataUrl) continue;
+            const blob = await fetch(p.dataUrl).then(res => res.blob());
+            const key = p.key || `${p.date}_${p.angle}`;
+            await putPhotoEntry(key, blob, p.updatedAt);
+          }
+        }
         S = normalizeState(st);
         applyTheme(S.theme);
-        save(); rerender(); toast('Đã nhập dữ liệu sao lưu');
+        save(); rerender();
+        toast(hasPhotos ? `Đã nhập dữ liệu và ${obj.photos.length} ảnh tiến độ` : 'Đã nhập dữ liệu sao lưu');
       } catch (e) { toast('File không đúng định dạng sao lưu của app'); }
     };
     r.readAsText(file);

@@ -15,13 +15,17 @@ App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/
 - **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
 - **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android, chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON kèm **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v6`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh 3D vào cache offline (`tap-den-tet-v7`), bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v2.4.0`**: trọn bộ **50/50 video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)** & nâng cấp mượt toàn giao diện:
+- **Bản mới nhất — `v2.4.1`**: sửa lỗi & hoàn thiện độ tin cậy theo review:
+  - **Sao lưu/khôi phục kèm ảnh tiến độ IndexedDB**: file sao lưu JSON thêm mảng `photos` cấp ngoài; nhập lại khôi phục đủ ảnh & thanh Before/After (vẫn nhập được file cũ không có ảnh mà không làm mất ảnh đang có); nút *Xóa toàn bộ* xóa luôn store ảnh.
+  - **Tương thích iPhone tốt hơn**: nút tải `.ics` dùng `navigator.share` khi hỗ trợ (bấm hủy không hiện toast); bỏ `capture="environment"` ở ô tải ảnh để chọn được cả ảnh từ thư viện lẫn chụp mới; hủy chia sẻ sao lưu không ghi nhầm `lastBackupAt`.
+  - **Lịch & trải nghiệm nhỏ**: sửa dời buổi đã lỡ từ màn *Lịch* (ngày cùng tuần hướng về hôm nay, tuần cũ chỉ đánh dấu nghỉ chủ động, đúng tiêu đề ngày), khóa không xếp buổi tập vào `5/2` (ảnh after) và `6/2` (Mùng 1 Tết), đổi gợi ý ô mục tiêu sang `vd: 54` kg / `vd: 70` cm, nâng cache lên **`tap-den-tet-v7`**.
+- **`v2.4.0`**: trọn bộ **50/50 video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)** & nâng cấp mượt toàn giao diện:
   - **50/50 video MP4 `720p`, `4 giây`**: xuất từ cặp keyframe Start/End `1280×720` đã khóa trục sàn và xóa sạch mũi tên đỏ ở rãnh giữa (`tools/analyze_poses.py`, `tools/export_flow_keyframes.py`). Tổng dung lượng cả 50 video chỉ **`17.86 MB`** (~365 KB/bài).
   - **Trình phát hợp nhất Video 3D + Canvas 60fps (`app/pose_player.js`)**: phát/tạm dừng (`⏸/▶`), chỉnh tốc độ **`0.5× / 1× / 1.5×`**, kéo thanh tua **`0–100%`** (không bị vuốt nhầm đổi ngày trên màn Hôm nay), đổi chế độ **`2 tư thế`**, tự tạm dừng khi khuất màn hình hoặc đóng Lightbox, và fallback Canvas 60fps mượt khi không có video.
   - **Micro-interactions & Service Worker**: tabbar active pill, backdrop blur + spring easing cho Lightbox/Sheet, card stagger fade-in, gradient thanh tiến độ, chống lỗi Cache API với HTTP `206 Partial Content` từ `<video>`, nâng cache offline lên **`tap-den-tet-v6`**.
