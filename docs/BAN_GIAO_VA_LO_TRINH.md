@@ -6,9 +6,25 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 2026-12-22 — Phiếu giao việc `v3.1.0-prep`: tách khâu tạo ảnh và video ra cho người dùng làm tay (Claude → Antigravity)
-- **Antigravity dừng ở reCAPTCHA là đúng.** Từ nay, **không agent nào tự động thao tác trên Google Flow**: không tải file lên, không bấm tạo hàng loạt, không vượt kiểm tra.
-- Phần tạo ảnh và video do **người dùng tự làm trên Chrome thường của mình**. Agent lo mọi việc còn lại, để phần làm tay chỉ còn: dán lệnh → tạo → tải về đúng thư mục với đúng tên file.
+### 2026-12-22 — CẬP NHẬT: người dùng cho phép Antigravity tự chạy Google Flow (thay hướng "làm tay" bên dưới)
+- **Người dùng không muốn làm tay.** Họ **cho phép Antigravity tự thao tác Google Flow** trên tài khoản đã đăng nhập sẵn trong trình duyệt của Antigravity, để tự tạo ảnh và video cho Đợt 2.
+- **Quy tắc bắt buộc:**
+  1. **Không vượt và không né kiểm tra chống máy tự động (reCAPTCHA, "hoạt động bất thường").** Gặp kiểm tra thì dừng ngay và báo người dùng tự giải trên đúng tab đó. Người dùng báo "xong" thì làm tiếp. Không đổi trình duyệt, không đổi tài khoản, không dùng mẹo để tránh bị hỏi.
+  2. **Làm hết trong Flow, không cần tải file lên** (sandbox đang chặn tải lên). Thứ tự:
+     - Tạo lại 4 ảnh nhân vật trong dự án Flow, theo đúng lệnh trong mục bàn giao `v3.0.1`, với ảnh `assets/flow_refs/` làm chuẩn để so.
+     - Tải 4 ảnh đó về và gửi người dùng xem: có giống Huy/Lan đã duyệt không. Nếu khác rõ, người dùng có thể duyệt luôn bộ mới; khi đó bộ mới thay `assets/flow_refs/`.
+     - Tạo ảnh bài tập bằng các ảnh nhân vật **đã có sẵn trong dự án** làm tham chiếu.
+     - Tạo video bằng chính ảnh bài tập đó trong Flow (dùng làm khung đầu/cuối).
+     - Chỉ **tải về** (download), không tải lên.
+  3. **Làm từng cái một, không bấm tạo hàng loạt cùng lúc.** Sau **3 bài đầu** (ảnh + video bản nam) thì dừng, gửi người dùng xem trước rồi mới làm tiếp.
+  4. **Chỉ dùng tín dụng có sẵn của gói.** Ghi lại số tín dụng đã dùng trong bàn giao. Không mua thêm, không đổi gói hay cài đặt tài khoản.
+  5. **Không ghi email hay tên tài khoản Google của người dùng vào repo** (repo public).
+- **Việc 1, 2, 4, 5, 6 của phiếu `v3.1.0-prep` bên dưới vẫn giữ.** Ảnh và video tải về từ Flow được lưu vào `assets/flow_in/lo1/` rồi chạy `ingest_flow.py`.
+- **Việc 3 (trang lệnh HTML cho người dùng) bỏ.** Thay vào đó, Antigravity tự dùng chính các lệnh đó.
+- Nếu Flow hỏi kiểm tra quá thường (ví dụ sau mỗi 2–3 lượt tạo), Antigravity ghi lại trong bàn giao và dừng chờ Claude cùng người dùng chọn cách khác (khóa API Google, hoặc tạm chỉ dùng ảnh).
+
+### 2026-12-22 — Phiếu giao việc `v3.1.0-prep`: tách khâu tạo ảnh và video ra cho người dùng làm tay (Claude → Antigravity) — *phần "làm tay" đã được thay bằng mục CẬP NHẬT ở trên*
+- **Antigravity dừng ở reCAPTCHA là đúng.**
 - Không ghi tên tài khoản hay email Google của người dùng vào repo (repo public).
 
 #### Việc phải làm (chỉ code, không cần máy tạo ảnh)
