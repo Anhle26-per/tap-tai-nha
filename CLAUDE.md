@@ -1,37 +1,22 @@
-# CLAUDE.md: App theo dõi tập luyện đến Tết 2027
+# CLAUDE.md: Tập đến Tết 2027 (`tap-tai-nha`)
 
-Folder này chứa toàn bộ phiên trò chuyện về giáo án tập tạ tại nhà, gói lại để làm thành app. Hãy trả lời người dùng bằng **tiếng Việt**. Tên biến và code dùng tiếng Anh.
+Hãy trả lời người dùng bằng **tiếng Việt**. Tên biến và code dùng tiếng Anh.
 
-## Người dùng
-- Người mới tập. Cao 1m65, nặng khoảng 56 kg. Tập 1 tiếng mỗi ngày tại nhà.
-- Mục tiêu: có bụng 6 múi và vóc dáng đẹp trước Tết (Thứ 7, 6/2/2027).
-- Từ 14/12/2026 lịch đổi trọng tâm sang **thân trên, tay và bụng**. Chân chỉ tập vừa phải, 1 buổi mỗi tuần.
-- Dụng cụ thay đổi theo ngày:
-  - **Thường ngày ("1 quả tạ")**: chỉ có 1 quả tạ đơn, gồm 1 tay đòn và 8 bánh (2,5 / 2 / 1,5 / 1,25 kg, mỗi loại 2 bánh). Nặng nhất 14,5 kg.
-  - **Hôm "Đủ dụng cụ"**: có 2 quả tạ và tạ đòn (bộ 30 kg, 16 bánh, 2 tay đòn 50 cm, ống nối 40 cm).
+> **Đọc đầu tiên mỗi phiên mới:** [docs/BAN_GIAO_VA_LO_TRINH.md](docs/BAN_GIAO_VA_LO_TRINH.md) (trạng thái mới nhất, nhật ký bàn giao 2 chiều giữa Claude & Antigravity, cấu trúc file, lộ trình **Gym/Yoga** và quy tắc bắt buộc).
 
-Bối cảnh đầy đủ ở `docs/BOI_CANH.md`. Quy tắc tập và quy tắc tăng tạ ở `docs/QUY_TAC_TAP.md`.
+## Trạng thái hiện tại (`v2.4.0`)
+- App đã hoàn thiện và live tại `https://anhle26-per.github.io/tap-tai-nha/` (offline-first PWA, HTML/CSS/JS thuần, không cần build Node).
+- Có đủ **50/50 ảnh 3D `.webp`** (`app/img/exercises/`) và **50/50 video chuyển động 3D thật `.mp4`** (`app/video/exercises/`, `17.86 MB`, Google Flow / `Veo 3.1 - Lite`).
+- Kiến trúc mở rộng cho **Gym (Nam/Nữ)** và **Yoga (Nam/Nữ)** đã đặt sẵn tại `app/programs.js` (`EquipmentResolver`) và `BLOCK_RENDERERS` trong `app/app.js` — xem chi tiết ở [docs/KIEN_TRUC_MO_RONG.md](docs/KIEN_TRUC_MO_RONG.md).
 
-## Dữ liệu (nguồn chuẩn cho app)
-| File | Nội dung |
-|---|---|
-| `data/plan.json` | 55 ngày, từ 14/12/2026 đến 6/2/2027. Mỗi ngày có các khối: khởi động, bài tập (mỗi bài có 2 bản `one_dumbbell` và `full_kit`, cùng số hiệp), circuit, cardio, bụng, giãn cơ. Ngoài ra có cờ `measure` (cân và đo bụng), `photo` (chụp ảnh) và `habits`. |
-| `data/exercises.json` | Danh sách bài tập, mỗi bài có hướng dẫn kỹ thuật (`cue`), cờ tập từng bên (`per_side`) và bài thay thế khi đủ dụng cụ. |
-| `data/weights.json` | Các mức tạ ghép được, cách lắp bánh và mức kế tiếp khi tăng tạ. |
-| `checklist/tuan_XX.md` | Checklist từng tuần ở dạng markdown, đúng nội dung đang có trong doc của người dùng. |
-| `excel/Theo dõi tập luyện từ 14-12.xlsx` | File Excel người dùng đang dùng: lịch tổng, nhật ký, số đo, bảng ghép tạ. App nên thay được file này. |
-| `scripts/` | Các script Python đã sinh ra dữ liệu trên. Chỉ để tham khảo; chúng phụ thuộc lẫn nhau và vào các file cũ không có trong folder này. |
+## Bối cảnh giáo án 55 ngày (14/12/2026 – 06/02/2027)
+- Trọng tâm **thân trên, tay và bụng**; chân vừa phải 1 buổi/tuần.
+- 2 chế độ dụng cụ theo ngày: **1 quả tạ** (tối đa 14,5 kg) và **Đủ dụng cụ** (2 quả tạ + tạ đòn).
+- Bối cảnh gốc: `docs/BOI_CANH.md`. Quy tắc tập & tăng tạ: `docs/QUY_TAC_TAP.md`.
 
-Lưu ý về dữ liệu:
-- `reps_min` / `reps_max` bằng `null` nghĩa là bài tay không: tập tối đa nhưng chừa lại số lần ghi ở `leave_in_reserve`.
-- `superset_with_next: true` nghĩa là làm liền bài kế tiếp, không nghỉ.
-
-## App nên có (gợi ý, hỏi lại người dùng trước khi chốt)
-1. **Màn Hôm nay**: hiện buổi tập của ngày, có nút gạt "1 quả tạ / Đủ dụng cụ" để đổi danh sách bài. Mỗi bài tick được từng hiệp, nhập được tạ và số lần, bấm vào xem hướng dẫn. Có đồng hồ nghỉ theo `rest`.
-2. **Tăng tạ tự động** theo double progression (xem `docs/QUY_TAC_TAP.md`). Khi đạt mục tiêu, báo "Lên X kg" kèm cách lắp bánh lấy từ `weights.json`. Nếu tạ đã 14,5 kg thì báo "Tăng độ khó".
-3. **Lịch**: xem cả 8 tuần, đánh dấu ngày đã tập hoặc bỏ lỡ. Cho dời buổi khi lỡ ngày, vì người dùng từng lỡ vài ngày và đã nhờ xếp lại lịch.
-4. **Thói quen hằng ngày**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng.
-5. **Số đo**: cân nặng và vòng bụng mỗi sáng thứ 2, vẽ biểu đồ. Nhắc chụp ảnh vào các ngày 21/12, 4/1, 18/1, 1/2 và ảnh "after" ngày 5/2.
-6. Giao diện tiếng Việt, ưu tiên dùng trên điện thoại, lưu dữ liệu offline.
-
-Người dùng có thể chưa quen lập trình. Hãy chọn stack đơn giản và giải thích cách chạy thật rõ.
+## Quy tắc cốt lõi
+1. **Dữ liệu nguồn:** sửa trong `data/*.json` rồi chạy `python tools/build_data.py` để sinh lại `app/data.js` (**không sửa tay `app/data.js`**).
+2. **Tương thích ngược:** giữ nguyên `localStorage` key `tlt_state_v1` (`v: 1`) và `normalizeState()`.
+3. **Service Worker:** khi thêm/sửa file trong `app/`, nâng đồng bộ `CACHE` trong `app/sw.js` & `CACHE_NAME` trong `app/app.js`, giữ điều kiện `res.ok && res.status === 200` khi ghi cache.
+4. **Kiểm thử & Bảo mật:** chạy `node -c` cho các file JS và QA mobile `390×844` trước khi gắn tag release `v*`; không commit secrets hoặc dữ liệu cá nhân (repo **public**).
+5. **Bàn giao 2 chiều:** trước mỗi lần `git push`, hãy cập nhật mục **Nhật ký bàn giao gần nhất** ở đầu file `docs/BAN_GIAO_VA_LO_TRINH.md` để AI tiếp theo đọc được ngay sau khi `git pull`.
