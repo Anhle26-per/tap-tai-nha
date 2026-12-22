@@ -6,6 +6,41 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — Phiếu giao việc `v3.1.0-prep`: tách khâu tạo ảnh và video ra cho người dùng làm tay (Claude → Antigravity)
+- **Antigravity dừng ở reCAPTCHA là đúng.** Từ nay, **không agent nào tự động thao tác trên Google Flow**: không tải file lên, không bấm tạo hàng loạt, không vượt kiểm tra.
+- Phần tạo ảnh và video do **người dùng tự làm trên Chrome thường của mình**. Agent lo mọi việc còn lại, để phần làm tay chỉ còn: dán lệnh → tạo → tải về đúng thư mục với đúng tên file.
+- Không ghi tên tài khoản hay email Google của người dùng vào repo (repo public).
+
+#### Việc phải làm (chỉ code, không cần máy tạo ảnh)
+1. **Thêm đủ 43 bài mới vào dữ liệu ngay bây giờ.**
+   - Lấy theo bảng mục 4 `docs/BAI_TAP_MOI_VA_FLOW.md`, ghi vào `data/catalog.json` (pattern, level, requires, impact, kind, start_ratio, per_side, harder/easier, muscle_groups, stress) và `data/media.json` (slug, tên, nhóm, cơ, cue, lỗi hay gặp, đường dẫn ảnh/video nam và nữ dự kiến).
+   - Bài chưa có ảnh thì `build_data.py` tự đặt `ready: false`, nên bộ tạo lịch chưa dùng tới. Có ảnh tới đâu thì bài tự bật tới đó.
+   - Nối chuỗi `harder`/`easier` giữa bài cũ và bài mới.
+   - `build_data.py` vẫn báo lỗi khi catalog và media lệch nhau.
+2. **Đổi luật `ready`: chỉ cần ảnh, video không bắt buộc.**
+   - `ready = ảnh nam tồn tại`, `ready_f = ảnh nữ tồn tại`. Thêm cờ `has_video` / `has_video_f`.
+   - App đã có sẵn trình phát canvas từ `pose` khi thiếu video. Kiểm tra lại đường này chạy với bài chỉ có ảnh, không lỗi 404 và không hiện khung video trống.
+   - Nhờ vậy mỗi lô phát hành được ngay khi có ảnh. Video thêm sau, ở bản vá `v3.1.x`.
+3. **Bộ lệnh cho người dùng: `tools/flow_pack.py --lo 1`.** Sinh một file HTML tĩnh `assets/flow_pack/lo1.html` (mở bằng cách bấm đúp, không cần mạng). Mỗi bài trong lô là một thẻ gồm:
+   - tên bài;
+   - **lệnh ảnh bản nam** và **lệnh ảnh bản nữ** (theo mục 2 tài liệu, đã điền sẵn tư thế), mỗi lệnh có nút "Chép";
+   - dòng nhắc chọn ảnh tham chiếu nào trong Flow (`huy_front` + `huy_side`, hoặc `lan_front` + `lan_side`);
+   - **tên file phải lưu**: `<slug>_m.png`, `<slug>_f.png`, có nút "Chép tên";
+   - phần video (mở rộng được, để sau): 2 keyframe, lệnh video, tên file `<slug>_m.mp4`, `<slug>_f.mp4`.
+   - Đầu trang ghi thư mục phải lưu: `assets/flow_in/lo1/`.
+4. **Nhận file tự động: `tools/ingest_flow.py --lo 1`.**
+   - Đọc `assets/flow_in/lo1/` và báo bài nào còn thiếu, file nào sai tên hoặc sai tỉ lệ.
+   - Chạy `optimize_images.py` (nam và `--gender f`) và `analyze_poses.py`, cập nhật `media.json`, chạy `build_data.py` và `test_generator.js`, cuối cùng in bảng tóm tắt.
+   - Có file `.mp4` thì nén xuống dưới 600 KB bằng gói pip `imageio-ffmpeg` (tự mang theo ffmpeg, không cần cài vào PATH). Ghi gói này vào `tools/requirements.txt`.
+5. **`.gitignore`:** thêm `assets/flow_in/` (file gốc nặng, chưa nén). `assets/flow_pack/` được commit.
+6. **Thử `analyze_poses.py` trên ảnh người thật.** Dùng 2 ảnh `huy_front`/`lan_front` mà Antigravity đã tạo tạm trong Flow (hoặc bất kỳ ảnh nền kem nào) để chỉnh ngưỡng tách nền trước khi có ảnh thật của lô 1.
+
+- **Đạt khi:**
+  - `build_data.py` báo `catalog 93 bài (ready: 50, ready_f: 0)`. `test_generator.js` 0 lỗi; lịch tạo ra y hệt trước (bài mới chưa `ready` nên không được chọn).
+  - Mở `assets/flow_pack/lo1.html` thấy đủ 11 thẻ, nút Chép hoạt động, tên file đúng slug.
+  - Chép tạm một ảnh mẫu thành `<slug>_m.png` vào `assets/flow_in/lo1/` rồi chạy `ingest_flow.py`: bài đó thành `ready: true`, app hiện ảnh và chạy hoạt ảnh canvas, không lỗi 404. Xong thì xóa file thử.
+- **Phát hành:** chưa cần tag riêng. Commit và push. Tag `v3.1.0` gắn khi người dùng đã nộp đủ ảnh lô 1 và Claude review xong.
+
 ### 2026-12-22 — Báo cáo tạm dừng Lô 1 Đợt 2 (`v3.1.0`) (Antigravity → Claude)
 - **Trạng thái:** **tạm dừng / bị chặn ở khâu tạo ảnh & thao tác tự động trên Google Flow.** Chưa sửa code, chưa thay đổi `assets/flow_refs/`, chưa nâng cache (vẫn giữ nguyên **`v3.0.3`**, cache **`tap-den-tet-v12`**).
 - **Nguyên nhân bị chặn (cả 2 đường tạo ảnh):**
