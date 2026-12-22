@@ -28,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v12';
+  const CACHE_NAME = 'tap-den-tet-v13';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -639,17 +639,18 @@
   const MEDIA_KEYS_DESC = Object.keys(MEDIA).sort((a, b) => b.length - a.length);
   const getMedia = name => {
     const raw = MEDIA[name] || MEDIA[MEDIA_BY_LOWER[String(name || '').toLowerCase()]] || null;
-    if (!raw) return null;
+    if (!raw || !raw.img) return null;
     const isFemale = S.profile && S.profile.gender === 'female';
-    if (isFemale && (raw.img_f || raw.video_f)) {
+    if (isFemale && raw.img_f) {
       return Object.assign({}, raw, {
-        img: raw.img_f || raw.img,
-        video: raw.video_f || raw.video,
+        img: raw.img_f,
+        video: raw.video_f || null,
         pose: raw.pose_f || raw.pose,
       });
     }
     return raw;
   };
+  const readyMediaCount = () => Object.keys(MEDIA).filter(n => !!(MEDIA[n] && MEDIA[n].img)).length;
 
   function exerciseStats(name) {
     let last = null, maxW = null, maxR = 0;
@@ -1810,6 +1811,7 @@
   function filterLibraryList() {
     const q = stripAccents(libQuery.trim());
     return Object.entries(MEDIA).filter(([name, m]) => {
+      if (!m || !m.img) return false;
       if (libGroup !== 'Tất cả' && m.group !== libGroup) return false;
       if (libEquip !== 'Tất cả') {
         const cat = CATALOG[name];
@@ -1840,11 +1842,14 @@
     }).join('')}</div>`;
   }
   function renderLibrary() {
-    const groups = ['Tất cả', 'Đẩy', 'Chân', 'Kéo', 'Tay', 'Circuit', 'Bụng'];
+    const hasGluteGroup = Object.values(MEDIA).some(m => m && m.img && m.group === 'Mông');
+    const groups = hasGluteGroup
+      ? ['Tất cả', 'Đẩy', 'Chân', 'Mông', 'Kéo', 'Tay', 'Circuit', 'Bụng']
+      : ['Tất cả', 'Đẩy', 'Chân', 'Kéo', 'Tay', 'Circuit', 'Bụng'];
     const equips = ['Tất cả', 'Tay không', '1 quả tạ', 'Đủ dụng cụ', 'Dây', 'Xà đơn'];
     const count = filterLibraryList().length;
     return `<h1>Thư viện động tác</h1>
-      <div class="muted small">Chạm từng bài để xem hướng dẫn cỡ lớn, nhóm cơ và lỗi hay gặp (${Object.keys(MEDIA).length} bài).</div>
+      <div class="muted small">Chạm từng bài để xem hướng dẫn cỡ lớn, nhóm cơ và lỗi hay gặp (${readyMediaCount()} bài).</div>
       <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="Tìm bài tập hoặc nhóm cơ (vd: ngực, xô, plank)...">
       <div class="chips">${groups.map(g => `<button type="button" class="chip" data-action="lib-group" data-val="${esc(g)}" aria-pressed="${libGroup === g}">${esc(g)}</button>`).join('')}</div>
       <div class="chips">${equips.map(e => `<button type="button" class="chip" data-action="lib-equip" data-val="${esc(e)}" aria-pressed="${libEquip === e}">${esc(e)}</button>`).join('')}</div>
@@ -2414,8 +2419,8 @@
 
       <h2>Ảnh bài tập offline</h2>
       <div class="card">
-        <div class="muted small" id="precache-status">Tải trước toàn bộ ${Object.keys(MEDIA).length} ảnh bài tập (${S.profile && S.profile.gender === 'female' ? 'ưu tiên bản nữ' : 'bản nam'}) vào bộ nhớ đệm để xem mượt kể cả khi tắt mạng.</div>
-        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ${Object.keys(MEDIA).length} ảnh bài tập về máy</button>
+        <div class="muted small" id="precache-status">Tải trước toàn bộ ${readyMediaCount()} ảnh bài tập (${S.profile && S.profile.gender === 'female' ? 'ưu tiên bản nữ' : 'bản nam'}) vào bộ nhớ đệm để xem mượt kể cả khi tắt mạng.</div>
+        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ${readyMediaCount()} ảnh bài tập về máy</button>
       </div>
 
       ${standalone ? '' : `<h2>Cài lên màn hình chính</h2><div class="card"><ol class="steps">

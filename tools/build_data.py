@@ -33,32 +33,60 @@ if media_keys != catalog_keys:
         print(f"LỖI: thừa trong catalog.json (không có trong media.json): {only_catalog}", file=sys.stderr)
     sys.exit(1)
 
-# Tự tính ready (nam) và ready_f (nữ) theo file thật trong app/
+# Tự tính ready (chỉ cần ảnh) và has_video theo file thật trong app/
+# đồng thời chỉ xuất các đường dẫn ảnh/video thật sự có trên đĩa để tránh lỗi 404.
 catalog = {}
+out_media = {}
 ready_count = 0
 ready_f_count = 0
+video_count = 0
+video_f_count = 0
 for name, entry in catalog_raw.items():
     m = media[name]
     img = m.get("img")
     video = m.get("video")
-    ready = bool(img and video and (APP / img).is_file() and (APP / video).is_file())
+    has_img = bool(img and (APP / img).is_file())
+    has_video = bool(video and (APP / video).is_file())
+
     img_f = m.get("img_f")
     video_f = m.get("video_f")
-    ready_f = bool(img_f and video_f and (APP / img_f).is_file() and (APP / video_f).is_file())
+    has_img_f = bool(img_f and (APP / img_f).is_file())
+    has_video_f = bool(video_f and (APP / video_f).is_file())
+
     out_entry = dict(entry)
-    out_entry["ready"] = ready
-    out_entry["ready_f"] = ready_f
+    out_entry["ready"] = has_img
+    out_entry["ready_f"] = has_img_f
+    out_entry["has_video"] = has_video
+    out_entry["has_video_f"] = has_video_f
     catalog[name] = out_entry
-    if ready:
+
+    m_out = dict(m)
+    if not has_img:
+        m_out.pop("img", None)
+        m_out.pop("pose", None)
+    if not has_video:
+        m_out.pop("video", None)
+    if not has_img_f:
+        m_out.pop("img_f", None)
+        m_out.pop("pose_f", None)
+    if not has_video_f:
+        m_out.pop("video_f", None)
+    out_media[name] = m_out
+
+    if has_img:
         ready_count += 1
-    if ready_f:
+    if has_img_f:
         ready_f_count += 1
+    if has_video:
+        video_count += 1
+    if has_video_f:
+        video_f_count += 1
 
 bundle = {
     "plan": load("plan.json"),
     "exercises": load("exercises.json"),
     "weights": load("weights.json"),
-    "media": media,
+    "media": out_media,
     "catalog": catalog,
     "program_rules": program_rules,
 }
@@ -70,5 +98,6 @@ OUT.write_text(
 )
 print(
     f"Đã ghi {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB) "
-    f"· catalog {len(catalog)} bài (ready: {ready_count}, ready_f: {ready_f_count})"
+    f"· catalog {len(catalog)} bài (ready: {ready_count}, ready_f: {ready_f_count}, "
+    f"video: {video_count}, video_f: {video_f_count})"
 )

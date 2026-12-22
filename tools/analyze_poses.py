@@ -52,7 +52,16 @@ def analyze_image(path):
     # Kết hợp 2 phương và lấy màu nền gần pixel thật hơn tại dải mép
     bg_est = 0.65 * bg_tb + 0.35 * bg_lr
     dist = np.abs(arr - bg_est).sum(axis=2)
-    fg = dist > 38
+
+    # Xử lý ánh sáng studio người thật: nền kem ấm có thể có vùng sáng tâm (spotlight)
+    # hoặc bóng nền mờ nhẹ ở góc (luminance >= 170, lệch sắc độ rất nhỏ so với nền)
+    arr_lum = arr.mean(axis=2, keepdims=True)
+    bg_lum = bg_est.mean(axis=2, keepdims=True)
+    chroma_diff = np.abs((arr - arr_lum) - (bg_est - bg_lum)).sum(axis=2)
+    darker = np.maximum(0, bg_est - arr).sum(axis=2)
+    is_studio_bg = (arr_lum[:, :, 0] >= 170) & (chroma_diff <= 22) & (darker <= 68)
+
+    fg = ((dist > 38) | (chroma_diff > 28)) & ~is_studio_bg
 
     # Loại nhiễu lẻ: yêu cầu pixel có ít nhất 2 lân cận foreground hoặc độ lệch rất mạnh
     if fg.sum() > 0:
@@ -61,7 +70,7 @@ def analyze_image(path):
             pad_fg[:-2, 1:-1] + pad_fg[2:, 1:-1] +
             pad_fg[1:-1, :-2] + pad_fg[1:-1, 2:]
         )
-        fg = (fg & (nbr >= 2)) | (dist > 70)
+        fg = (fg & (nbr >= 2)) | ((dist > 70) & ~is_studio_bg)
 
     # Mặt nạ mũi tên đỏ hướng dẫn
     is_red = (arr[:, :, 0] - arr[:, :, 1] > 60) & (arr[:, :, 0] - arr[:, :, 2] > 60)

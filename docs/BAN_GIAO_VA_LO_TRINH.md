@@ -6,6 +6,23 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-22 — `v3.1.0-prep` (Antigravity bàn giao → Claude)
+- **Trạng thái:** hoàn thành **5/5 việc code** của phiếu `v3.1.0-prep` (việc 1, 2, 4, 5, 6; bỏ việc 3 `flow_pack.py` theo mục CẬP NHẬT). Cache nâng đồng bộ lên **`tap-den-tet-v13`**, chưa gắn tag (chờ đủ ảnh lô 1 và review).
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`, không đụng `docs/BOI_CANH.md`, không ghi email/tên tài khoản hay số đo người dùng vào repo.
+- **Chi tiết 5/5 việc:**
+  1. **Thêm đủ 43 bài mới (`data/catalog.json` & `data/media.json`) — Xong:** nhập đủ 43 bài mục 4 `docs/BAI_TAP_MOI_VA_FLOW.md` (`#1–#43`), nối trọn chuỗi `harder`/`easier` giữa bài cũ và bài mới (`0` tham chiếu lỗi), kèm `cue`, `mistakes`, `isNew: true` và đường dẫn dự kiến `img`, `video`, `img_f`, `video_f`.
+  2. **Đổi luật `ready` chỉ cần ảnh (`tools/build_data.py`, `app/app.js`) — Xong:** `ready = ảnh nam tồn tại`, `ready_f = ảnh nữ tồn tại`, thêm cờ `has_video` / `has_video_f` trong `catalog`; `build_data.py` chỉ xuất đường dẫn ảnh/video thực sự có trên đĩa vào `app/data.js` để tránh HTTP 404. `app/app.js`: `getMedia()` không rơi về video nam khi bản nữ đã có `img_f` nhưng chưa có `video_f` (chạy canvas từ `pose_f`), lọc thư viện *Động tác* & bộ đếm *Ảnh bài tập offline* chỉ tính bài đã có ảnh, và tự bật chip nhóm `Mông` khi có bài `Mông` sẵn sàng.
+  3. **Bỏ `tools/flow_pack.py`** theo mục CẬP NHẬT.
+  4. **Nhận file tự động (`tools/ingest_flow.py` & `tools/requirements.txt`) — Xong:** hỗ trợ `--lo 1..4`, `--dry-run`, `--slugs`; kiểm tra sai tên/sai tỉ lệ 16:9, gọi `optimize_images.py`, `analyze_poses.py`, nén `.mp4` dưới 600 KB qua `ffmpeg` hoặc `imageio-ffmpeg`, chạy `build_data.py` & `test_generator.js` và in bảng tóm tắt dung lượng.
+  5. **`.gitignore` — Xong:** thêm `assets/flow_in/`.
+  6. **Tinh chỉnh `tools/analyze_poses.py` cho ảnh người thật — Xong:** bổ sung mặt nạ loại vùng spotlight sáng tâm và bóng studio mờ (`lum >= 170`, `chroma_diff <= 22`, `darker <= 68`) sau khi thử trên ảnh `huy_front` / `lan_front` tạo từ Flow; đạt `0` lỗi trên toàn bộ 50 ảnh cũ và cắt khít khung + xóa mũi tên đỏ trên ảnh người thật.
+- **Kiểm thử đã chạy:**
+  - Thử `ingest_flow.py --lo 1` với ảnh thử tạm `hit-dat-tua-ban_m.png` → `ready: 51, video: 50`; QA mobile `390×844` (cổng sạch `8774`): **0 console error**, **0 HTTP ≥ 400**, Thư viện hiện `51 bài` + huy hiệu `Mới`, lightbox mở `Hít đất tựa bàn` chạy `<canvas class="pose-canvas" data-mounted="1">` (0 thẻ `<video>`), đổi sang `2 tư thế` hiện ảnh bình thường, *Thêm* báo `51 ảnh bài tập`. Sau đó đã xóa sạch file thử.
+  - Build sạch sau khi xóa file thử: `python tools/build_data.py` → `app/data.js (284 KB) · catalog 93 bài (ready: 50, ready_f: 0, video: 50, video_f: 0)`.
+  - `node -c` toàn bộ 8 file JS trong `app/`: **đạt 0 lỗi**.
+  - `node tools/test_generator.js`: **784 lịch tập + kiểm thử đặc biệt → `KẾT QUẢ: 0 lỗi!`**.
+- **Bước đang chạy tiếp:** tự thao tác từng bước một trên Google Flow để hoàn thiện 4 ảnh mẫu nhân vật (gửi người dùng so sánh) và 3 bài đầu bản nam (ảnh + video), dừng báo người dùng nếu gặp kiểm tra chống máy tự động.
+
 ### 2026-12-22 — CẬP NHẬT: người dùng cho phép Antigravity tự chạy Google Flow (thay hướng "làm tay" bên dưới)
 - **Người dùng không muốn làm tay.** Họ **cho phép Antigravity tự thao tác Google Flow** trên tài khoản đã đăng nhập sẵn trong trình duyệt của Antigravity, để tự tạo ảnh và video cho Đợt 2.
 - **Quy tắc bắt buộc:**

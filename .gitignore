@@ -9,3 +9,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Ảnh và video gốc tải từ Google Flow (nặng, chưa nén)
+assets/flow_in/

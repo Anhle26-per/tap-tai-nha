@@ -2338,5 +2338,695 @@
         "Đỉnh siết · Thở ra"
       ]
     }
+  },
+  "Hít đất tựa bàn": {
+    "slug": "hit-dat-tua-ban",
+    "img": "img/exercises/hit-dat-tua-ban.webp",
+    "video": "video/exercises/hit-dat-tua-ban.mp4",
+    "img_f": "img/exercises/f/hit-dat-tua-ban.webp",
+    "video_f": "video/exercises/f/hit-dat-tua-ban.mp4",
+    "muscles": [
+      "Ngực",
+      "Vai trước",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Tay không",
+    "cue": "Đặt hai tay lên mép bàn hoặc ghế chắc, thân thẳng từ đầu đến gót chân. Hạ ngực sát mép bàn, khuỷu chếch 45° rồi đẩy thẳng lên.",
+    "mistakes": "Tránh võng thắt lưng, nhô mông cao hoặc để bàn ghế trượt khi chống tay.",
+    "isNew": true
+  },
+  "Hít đất chống gối": {
+    "slug": "hit-dat-chong-goi",
+    "img": "img/exercises/hit-dat-chong-goi.webp",
+    "video": "video/exercises/hit-dat-chong-goi.mp4",
+    "img_f": "img/exercises/f/hit-dat-chong-goi.webp",
+    "video_f": "video/exercises/f/hit-dat-chong-goi.mp4",
+    "muscles": [
+      "Ngực",
+      "Vai trước",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Tay không",
+    "cue": "Quỳ gối trên thảm, tay chống dưới vai, giữ thân thẳng một đường từ gối đến đầu. Hạ ngực gần chạm sàn với khuỷu chếch 45° rồi đẩy lên.",
+    "mistakes": "Tránh đẩy mông ra sau hoặc võng lưng dưới khi hạ người.",
+    "isNew": true
+  },
+  "Squat tay không": {
+    "slug": "squat-tay-khong",
+    "img": "img/exercises/squat-tay-khong.webp",
+    "video": "video/exercises/squat-tay-khong.mp4",
+    "img_f": "img/exercises/f/squat-tay-khong.webp",
+    "video_f": "video/exercises/f/squat-tay-khong.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Đứng rộng bằng vai, mũi chân hơi xoay ngoài, hai tay đưa trước giữ thăng bằng. Đẩy hông ra sau và hạ đùi song song sàn, đứng lên đạp đều bàn chân.",
+    "mistakes": "Tránh chụm đầu gối vào trong, nhấc gót chân hoặc gù lưng trên.",
+    "isNew": true
+  },
+  "Lunge lùi": {
+    "slug": "lunge-lui",
+    "img": "img/exercises/lunge-lui.webp",
+    "video": "video/exercises/lunge-lui.mp4",
+    "img_f": "img/exercises/f/lunge-lui.webp",
+    "video_f": "video/exercises/f/lunge-lui.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Đứng thẳng chống tay hông, bước một chân ra sau và hạ hai gối tạo góc 90°, gối sau gần chạm sàn. Đạp chân trước đứng về vị trí ban đầu.",
+    "mistakes": "Tránh đập gối sau xuống sàn hoặc để gối trước đổ lệch vào trong.",
+    "isNew": true
+  },
+  "Cầu mông": {
+    "slug": "cau-mong",
+    "img": "img/exercises/cau-mong.webp",
+    "video": "video/exercises/cau-mong.mp4",
+    "img_f": "img/exercises/f/cau-mong.webp",
+    "video_f": "video/exercises/f/cau-mong.mp4",
+    "muscles": [
+      "Mông",
+      "Đùi sau"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Nằm ngửa trên thảm, co gối, bàn chân đặt phẳng gần mông. Đạp gót nâng hông lên thẳng hàng từ gối đến vai, siết mông 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh ưỡn quá mức thắt lưng hoặc đẩy bụng lên thay vì siết mông.",
+    "isNew": true
+  },
+  "Cầu mông 1 chân": {
+    "slug": "cau-mong-1-chan",
+    "img": "img/exercises/cau-mong-1-chan.webp",
+    "video": "video/exercises/cau-mong-1-chan.mp4",
+    "img_f": "img/exercises/f/cau-mong-1-chan.webp",
+    "video_f": "video/exercises/f/cau-mong-1-chan.mp4",
+    "muscles": [
+      "Mông",
+      "Đùi sau"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Nằm ngửa co một chân đặt phẳng, chân kia duỗi thẳng cùng hướng đùi. Đạp gót chân trụ nâng hông cao, giữ chậu cân bằng rồi hạ có kiểm soát.",
+    "mistakes": "Tránh nghiêng hông lệch sang bên chân duỗi hoặc bật lực bằng lưng dưới.",
+    "isNew": true
+  },
+  "Đá chân sau tư thế bò": {
+    "slug": "da-chan-sau",
+    "img": "img/exercises/da-chan-sau.webp",
+    "video": "video/exercises/da-chan-sau.mp4",
+    "img_f": "img/exercises/f/da-chan-sau.webp",
+    "video_f": "video/exercises/f/da-chan-sau.mp4",
+    "muscles": [
+      "Mông"
+    ],
+    "group": "Mông",
+    "equipment": "Tay không",
+    "cue": "Chống tay và gối trên thảm, giữ lưng thẳng và bụng siết. Đá một chân lên sau với gối gập 90°, lòng bàn chân hướng trần đến khi đùi song song sàn.",
+    "mistakes": "Tránh võng thắt lưng hoặc xoay hông mở ngang khi đá chân cao quá mức.",
+    "isNew": true
+  },
+  "Nâng chân nằm nghiêng": {
+    "slug": "nang-chan-nam-nghieng",
+    "img": "img/exercises/nang-chan-nam-nghieng.webp",
+    "video": "video/exercises/nang-chan-nam-nghieng.mp4",
+    "img_f": "img/exercises/f/nang-chan-nam-nghieng.webp",
+    "video_f": "video/exercises/f/nang-chan-nam-nghieng.mp4",
+    "muscles": [
+      "Mông nhỡ"
+    ],
+    "group": "Mông",
+    "equipment": "Tay không",
+    "cue": "Nằm nghiêng thẳng người trên thảm, hai chân duỗi xếp chồng, đầu tựa tay dưới. Nâng chân trên lên khoảng 45° hướng mũi chân thẳng trước rồi hạ chậm.",
+    "mistakes": "Tránh ngả người ra sau hoặc xoay mũi chân hướng trần để lấy đà bằng đùi trước.",
+    "isNew": true
+  },
+  "Mở hông nằm nghiêng": {
+    "slug": "mo-hong-nam-nghieng",
+    "img": "img/exercises/mo-hong-nam-nghieng.webp",
+    "video": "video/exercises/mo-hong-nam-nghieng.mp4",
+    "img_f": "img/exercises/f/mo-hong-nam-nghieng.webp",
+    "video_f": "video/exercises/f/mo-hong-nam-nghieng.mp4",
+    "muscles": [
+      "Mông nhỡ"
+    ],
+    "group": "Mông",
+    "equipment": "Tay không",
+    "cue": "Nằm nghiêng trên thảm, co gối khoảng 45° và khép hai bàn chân chạm nhau. Mở gối trên lên như vỏ sò mà vẫn giữ hông cố định, siết mông bên rồi khép chậm.",
+    "mistakes": "Tránh lăn hông ngửa ra sau khi cố mở gối quá rộng.",
+    "isNew": true
+  },
+  "Superman": {
+    "slug": "superman",
+    "img": "img/exercises/superman.webp",
+    "video": "video/exercises/superman.mp4",
+    "img_f": "img/exercises/f/superman.webp",
+    "video_f": "video/exercises/f/superman.mp4",
+    "muscles": [
+      "Lưng dưới",
+      "Mông"
+    ],
+    "group": "Kéo",
+    "equipment": "Tay không",
+    "cue": "Nằm sấp trên thảm, hai tay duỗi thẳng trước, chân duỗi thẳng. Siết mông và lưng nâng đồng thời tay, ngực và chân rời sàn 1–2 giây rồi hạ nhẹ.",
+    "mistakes": "Tránh ngửa cổ nhìn cao gây mỏi gáy hoặc giật mạnh lưng dưới.",
+    "isNew": true
+  },
+  "Bird dog": {
+    "slug": "bird-dog",
+    "img": "img/exercises/bird-dog.webp",
+    "video": "video/exercises/bird-dog.mp4",
+    "img_f": "img/exercises/f/bird-dog.webp",
+    "video_f": "video/exercises/f/bird-dog.mp4",
+    "muscles": [
+      "Cơ lõi",
+      "Lưng dưới"
+    ],
+    "group": "Bụng",
+    "equipment": "Tay không",
+    "cue": "Chống tay dưới vai, gối dưới hông trên thảm. Duỗi thẳng một tay về trước cùng chân đối diện ra sau song song sàn, giữ hông cân bằng 1 giây rồi đổi bên.",
+    "mistakes": "Tránh võng thắt lưng, xoay lệch hông hoặc đá chân cao hơn thân người.",
+    "isNew": true
+  },
+  "Bước chân sang ngang": {
+    "slug": "buoc-chan-sang-ngang",
+    "img": "img/exercises/buoc-chan-sang-ngang.webp",
+    "video": "video/exercises/buoc-chan-sang-ngang.mp4",
+    "img_f": "img/exercises/f/buoc-chan-sang-ngang.webp",
+    "video_f": "video/exercises/f/buoc-chan-sang-ngang.mp4",
+    "muscles": [
+      "Toàn thân"
+    ],
+    "group": "Circuit",
+    "equipment": "Tay không",
+    "cue": "Đứng thẳng khép chân, bước nhịp nhàng một chân sang ngang đồng thời vung hai tay lên qua đầu, rồi thu về đổi bên liên tục không cần bật nhảy.",
+    "mistakes": "Tránh gồng cổ vai hoặc bước quá hẹp khiến nhịp tim không tăng.",
+    "isNew": true
+  },
+  "Burpee bước lùi": {
+    "slug": "burpee-buoc",
+    "img": "img/exercises/burpee-buoc.webp",
+    "video": "video/exercises/burpee-buoc.mp4",
+    "img_f": "img/exercises/f/burpee-buoc.webp",
+    "video_f": "video/exercises/f/burpee-buoc.mp4",
+    "muscles": [
+      "Toàn thân"
+    ],
+    "group": "Circuit",
+    "equipment": "Tay không",
+    "cue": "Từ tư thế đứng, gập người đặt tay xuống sàn rồi bước từng chân ra sau về plank cao. Bước từng chân lên lại và đứng thẳng vươn tay nhẹ, không cần nhảy.",
+    "mistakes": "Tránh để hông sụp xuống khi bước về plank hoặc gù lưng khi đứng lên.",
+    "isNew": true
+  },
+  "Squat nhảy": {
+    "slug": "squat-nhay",
+    "img": "img/exercises/squat-nhay.webp",
+    "video": "video/exercises/squat-nhay.mp4",
+    "img_f": "img/exercises/f/squat-nhay.webp",
+    "video_f": "video/exercises/f/squat-nhay.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông",
+      "Bắp chân"
+    ],
+    "group": "Circuit",
+    "equipment": "Tay không",
+    "cue": "Hạ người vào tư thế squat, đánh tay ra sau rồi bật nhảy thẳng lên cao. Tiếp đất êm bằng mũi bàn chân và lập tức hạ gối giảm chấn về nhịp tiếp theo.",
+    "mistakes": "Tránh tiếp đất cứng bằng gót chân thẳng gối hoặc để đầu gối chụm vào trong.",
+    "isNew": true
+  },
+  "Đạp xe trên không": {
+    "slug": "dap-xe-tren-khong",
+    "img": "img/exercises/dap-xe-tren-khong.webp",
+    "video": "video/exercises/dap-xe-tren-khong.mp4",
+    "img_f": "img/exercises/f/dap-xe-tren-khong.webp",
+    "video_f": "video/exercises/f/dap-xe-tren-khong.mp4",
+    "muscles": [
+      "Liên sườn",
+      "Bụng"
+    ],
+    "group": "Bụng",
+    "equipment": "Tay không",
+    "cue": "Nằm ngửa, tay đặt nhẹ sau tai, nhấc hai gối gập 90°. Xoay vai đưa khuỷu tay hướng về gối đối diện đồng thời duỗi chân kia, đổi bên nhịp chậm có kiểm soát.",
+    "mistakes": "Tránh kéo giật cổ bằng tay hoặc đạp chân quá nhanh làm bong thắt lưng khỏi thảm.",
+    "isNew": true
+  },
+  "Đá chân luân phiên": {
+    "slug": "da-chan-luan-phien",
+    "img": "img/exercises/da-chan-luan-phien.webp",
+    "video": "video/exercises/da-chan-luan-phien.mp4",
+    "img_f": "img/exercises/f/da-chan-luan-phien.webp",
+    "video_f": "video/exercises/f/da-chan-luan-phien.mp4",
+    "muscles": [
+      "Bụng dưới"
+    ],
+    "group": "Bụng",
+    "equipment": "Tay không",
+    "cue": "Nằm ngửa, tay lót nhẹ dưới hông, ép sát thắt lưng xuống thảm. Nhấc hai chân thẳng khỏi sàn và đá lên xuống luân phiên nhịp đều, giữ bụng siết chặt.",
+    "mistakes": "Tránh để thắt lưng hở cong lên khỏi sàn khi hạ chân quá thấp.",
+    "isNew": true
+  },
+  "Sumo squat ôm tạ": {
+    "slug": "sumo-squat-om-ta",
+    "img": "img/exercises/sumo-squat-om-ta.webp",
+    "video": "video/exercises/sumo-squat-om-ta.mp4",
+    "img_f": "img/exercises/f/sumo-squat-om-ta.webp",
+    "video_f": "video/exercises/f/sumo-squat-om-ta.mp4",
+    "muscles": [
+      "Đùi trong",
+      "Mông",
+      "Đùi trước"
+    ],
+    "group": "Chân",
+    "equipment": "1 quả tạ",
+    "cue": "Đứng rộng hơn vai, mũi chân mở 45°, hai tay cầm dọc một quả tạ thả giữa hai chân. Hạ sâu giữ ngực thẳng, đẩy gối mở theo mũi chân rồi đứng lên siết mông.",
+    "mistakes": "Tránh gập thân chúi về trước quá nhiều hoặc để gối đổ vào trong.",
+    "isNew": true
+  },
+  "Lunge lùi ôm tạ": {
+    "slug": "lunge-lui-om-ta",
+    "img": "img/exercises/lunge-lui-om-ta.webp",
+    "video": "video/exercises/lunge-lui-om-ta.mp4",
+    "img_f": "img/exercises/f/lunge-lui-om-ta.webp",
+    "video_f": "video/exercises/f/lunge-lui-om-ta.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "1 quả tạ",
+    "cue": "Ôm một quả tạ trước ngực kiểu goblet, bước một chân ra sau và hạ hai gối vuông góc 90°. Giữ ngực cao, đạp chân trước đứng thẳng về vị trí ban đầu.",
+    "mistakes": "Tránh đổ thân chúi về trước hoặc bước chân sau quá sát làm mất thăng bằng.",
+    "isNew": true
+  },
+  "Bước lên ghế ôm tạ": {
+    "slug": "buoc-len-ghe-om-ta",
+    "img": "img/exercises/buoc-len-ghe-om-ta.webp",
+    "video": "video/exercises/buoc-len-ghe-om-ta.mp4",
+    "img_f": "img/exercises/f/buoc-len-ghe-om-ta.webp",
+    "video_f": "video/exercises/f/buoc-len-ghe-om-ta.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "1 quả tạ",
+    "cue": "Ôm tạ trước ngực, đặt cả bàn chân lên ghế thấp chắc chắn. Đạp mạnh gót chân trên ghế đứng thẳng lên, nhấc gối chân còn lại rồi hạ xuống chậm rãi.",
+    "mistakes": "Tránh bật đà bằng chân dưới sàn hoặc thả rơi người mạnh khi bước xuống.",
+    "isNew": true
+  },
+  "RDL 1 chân tạ đơn": {
+    "slug": "rdl-1-chan",
+    "img": "img/exercises/rdl-1-chan.webp",
+    "video": "video/exercises/rdl-1-chan.mp4",
+    "img_f": "img/exercises/f/rdl-1-chan.webp",
+    "video_f": "video/exercises/f/rdl-1-chan.mp4",
+    "muscles": [
+      "Đùi sau",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "1 quả tạ",
+    "cue": "Đứng trụ một chân hơi chùng gối, tay đối diện cầm tạ đơn. Gập hông giữ lưng phẳng đồng thời duỗi chân tự do ra sau thẳng hàng thân, siết mông kéo người đứng lên.",
+    "mistakes": "Tránh xoay mở hông sang ngang hoặc cong tròn lưng dưới khi hạ tạ.",
+    "isNew": true
+  },
+  "Cầu mông ôm tạ": {
+    "slug": "cau-mong-om-ta",
+    "img": "img/exercises/cau-mong-om-ta.webp",
+    "video": "video/exercises/cau-mong-om-ta.mp4",
+    "img_f": "img/exercises/f/cau-mong-om-ta.webp",
+    "video_f": "video/exercises/f/cau-mong-om-ta.mp4",
+    "muscles": [
+      "Mông",
+      "Đùi sau"
+    ],
+    "group": "Chân",
+    "equipment": "1 quả tạ",
+    "cue": "Nằm ngửa trên thảm co gối, đặt quả tạ ngang nếp hông và giữ cố định bằng hai tay. Đạp gót nâng hông thẳng hàng gối–vai, siết mông 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh ưỡn lưng dưới hoặc để quả tạ lăn về phía bụng khi đẩy lên.",
+    "isNew": true
+  },
+  "Xách tạ đi bộ 1 bên": {
+    "slug": "xach-ta-di-bo",
+    "img": "img/exercises/xach-ta-di-bo.webp",
+    "video": "video/exercises/xach-ta-di-bo.mp4",
+    "img_f": "img/exercises/f/xach-ta-di-bo.webp",
+    "video_f": "video/exercises/f/xach-ta-di-bo.mp4",
+    "muscles": [
+      "Cơ lõi",
+      "Liên sườn",
+      "Cẳng tay"
+    ],
+    "group": "Bụng",
+    "equipment": "1 quả tạ",
+    "cue": "Cầm một quả tạ nặng vừa ở một bên tay, giữ vai ngang bằng và bụng siết chặt. Đi bộ bước chậm và vững, không nghiêng người sang bên có tạ rồi đổi tay.",
+    "mistakes": "Tránh nghiêng thân người hoặc sụp vai về phía bên xách tạ.",
+    "isNew": true
+  },
+  "Chèo tạ cúi người 2 quả": {
+    "slug": "cheo-ta-cui-nguoi-2-qua",
+    "img": "img/exercises/cheo-ta-cui-nguoi-2-qua.webp",
+    "video": "video/exercises/cheo-ta-cui-nguoi-2-qua.mp4",
+    "img_f": "img/exercises/f/cheo-ta-cui-nguoi-2-qua.webp",
+    "video_f": "video/exercises/f/cheo-ta-cui-nguoi-2-qua.mp4",
+    "muscles": [
+      "Xô",
+      "Lưng giữa",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Đủ dụng cụ",
+    "cue": "Gập hông khoảng 45°, lưng phẳng, hai tay cầm tạ thả dưới vai. Kéo cả hai quả tạ về sát sườn dưới, ép xương bả vai lại 1 giây rồi hạ thẳng tay có kiểm soát.",
+    "mistakes": "Tránh gù lưng dưới hoặc nhún người giật tạ lên bằng đà.",
+    "isNew": true
+  },
+  "Kéo dây ngồi": {
+    "slug": "keo-day-ngoi",
+    "img": "img/exercises/keo-day-ngoi.webp",
+    "video": "video/exercises/keo-day-ngoi.mp4",
+    "img_f": "img/exercises/f/keo-day-ngoi.webp",
+    "video_f": "video/exercises/f/keo-day-ngoi.mp4",
+    "muscles": [
+      "Xô",
+      "Lưng giữa",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Dây kháng lực",
+    "cue": "Ngồi thẳng lưng trên thảm, duỗi chân vòng dây qua lòng bàn chân. Kéo khuỷu tay ra sau sát hông, ép bả vai về giữa rồi thả tay ra trước chậm rãi.",
+    "mistakes": "Tránh gù lưng, ngả người quá sâu ra sau hoặc nhún vai sát tai.",
+    "isNew": true
+  },
+  "Tách dây trước ngực": {
+    "slug": "tach-day-truoc-nguc",
+    "img": "img/exercises/tach-day-truoc-nguc.webp",
+    "video": "video/exercises/tach-day-truoc-nguc.mp4",
+    "img_f": "img/exercises/f/tach-day-truoc-nguc.webp",
+    "video_f": "video/exercises/f/tach-day-truoc-nguc.mp4",
+    "muscles": [
+      "Vai sau",
+      "Lưng giữa"
+    ],
+    "group": "Kéo",
+    "equipment": "Dây kháng lực",
+    "cue": "Đứng thẳng, hai tay duỗi ngang vai cầm dây kháng lực. Kéo tách dây sang hai bên đến khi dây chạm nhẹ ngực, ép bả vai lại rồi thu về có kiểm soát.",
+    "mistakes": "Tránh ưỡn thắt lưng, gập khuỷu nhiều hoặc nhún vai lên cao.",
+    "isNew": true
+  },
+  "Đi ngang với dây": {
+    "slug": "di-ngang-voi-day",
+    "img": "img/exercises/di-ngang-voi-day.webp",
+    "video": "video/exercises/di-ngang-voi-day.mp4",
+    "img_f": "img/exercises/f/di-ngang-voi-day.webp",
+    "video_f": "video/exercises/f/di-ngang-voi-day.mp4",
+    "muscles": [
+      "Mông nhỡ",
+      "Mông"
+    ],
+    "group": "Mông",
+    "equipment": "Dây kháng lực",
+    "cue": "Lồng dây vòng ngắn trên đầu gối, hạ nửa squat với mũi chân hướng thẳng. Bước rộng ngang từng bước giữ dây luôn căng, đi đều hai chiều trái và phải.",
+    "mistakes": "Tránh đứng thẳng lên giữa bước đi hoặc để hai đầu gối chụm vào nhau.",
+    "isNew": true
+  },
+  "Treo xà co vai": {
+    "slug": "treo-xa-co-vai",
+    "img": "img/exercises/treo-xa-co-vai.webp",
+    "video": "video/exercises/treo-xa-co-vai.mp4",
+    "img_f": "img/exercises/f/treo-xa-co-vai.webp",
+    "video_f": "video/exercises/f/treo-xa-co-vai.mp4",
+    "muscles": [
+      "Xô",
+      "Lưng trên",
+      "Cẳng tay"
+    ],
+    "group": "Kéo",
+    "equipment": "Xà đơn",
+    "cue": "Treo người trên xà với hai tay duỗi thẳng. Giữ khuỷu vẫn thẳng, kéo hạ xương bả vai xuống để ngực hơi nâng lên, giữ 1 giây rồi thả về treo tự nhiên.",
+    "mistakes": "Tránh co khuỷu tay hoặc đung đưa thân người lấy đà.",
+    "isNew": true
+  },
+  "Kéo xà âm": {
+    "slug": "keo-xa-am",
+    "img": "img/exercises/keo-xa-am.webp",
+    "video": "video/exercises/keo-xa-am.mp4",
+    "img_f": "img/exercises/f/keo-xa-am.webp",
+    "video_f": "video/exercises/f/keo-xa-am.mp4",
+    "muscles": [
+      "Xô",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Xà đơn",
+    "cue": "Bước ghế hoặc bật nhẹ đưa cằm lên cao qua thanh xà, gồng xô và lõi rồi hạ người xuống thật chậm trong 3–5 giây đến khi thẳng tay.",
+    "mistakes": "Tránh thả rơi tự do quá nhanh hoặc nhún vai rụt cổ khi hạ xuống.",
+    "isNew": true
+  },
+  "Hít xà": {
+    "slug": "hit-xa",
+    "img": "img/exercises/hit-xa.webp",
+    "video": "video/exercises/hit-xa.mp4",
+    "img_f": "img/exercises/f/hit-xa.webp",
+    "video_f": "video/exercises/f/hit-xa.mp4",
+    "muscles": [
+      "Xô",
+      "Tay trước",
+      "Lưng giữa"
+    ],
+    "group": "Kéo",
+    "equipment": "Xà đơn",
+    "cue": "Treo thẳng tay nắm sấp rộng hơn vai một chút. Siết lõi, kéo ngực hướng về thanh xà đến khi cằm vượt qua xà rồi hạ chậm về thẳng tay.",
+    "mistakes": "Tránh vung chân lấy đà, co vai gù cổ hoặc chỉ hạ nửa quãng đường.",
+    "isNew": true
+  },
+  "Nâng gối treo xà": {
+    "slug": "nang-goi-treo-xa",
+    "img": "img/exercises/nang-goi-treo-xa.webp",
+    "video": "video/exercises/nang-goi-treo-xa.mp4",
+    "img_f": "img/exercises/f/nang-goi-treo-xa.webp",
+    "video_f": "video/exercises/f/nang-goi-treo-xa.mp4",
+    "muscles": [
+      "Bụng dưới",
+      "Cơ lõi"
+    ],
+    "group": "Bụng",
+    "equipment": "Xà đơn",
+    "cue": "Treo thẳng người ổn định trên xà, cuộn nhẹ xương chậu và nâng hai gối lên ngang hông bằng lực bụng, rồi hạ chậm không để người đung đưa.",
+    "mistakes": "Tránh đánh võng thân lấy đà hoặc thả chân rơi tự do.",
+    "isNew": true
+  },
+  "Hít đất pike": {
+    "slug": "hit-dat-pike",
+    "img": "img/exercises/hit-dat-pike.webp",
+    "video": "video/exercises/hit-dat-pike.mp4",
+    "img_f": "img/exercises/f/hit-dat-pike.webp",
+    "video_f": "video/exercises/f/hit-dat-pike.mp4",
+    "muscles": [
+      "Vai trước",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Tay không",
+    "cue": "Chống tay và chân đẩy hông cao thành hình chữ V ngược. Gập khuỷu hạ đỉnh đầu xuống hướng về khoảng phía trước giữa hai bàn tay rồi đẩy thẳng lên.",
+    "mistakes": "Tránh dang khuỷu ngang 90° hoặc hạ mặt thẳng xuống giữa đường nối hai cổ tay.",
+    "isNew": true
+  },
+  "Nhón bắp chân tay không": {
+    "slug": "nhon-bap-chan-tay-khong",
+    "img": "img/exercises/nhon-bap-chan-tay-khong.webp",
+    "video": "video/exercises/nhon-bap-chan-tay-khong.mp4",
+    "img_f": "img/exercises/f/nhon-bap-chan-tay-khong.webp",
+    "video_f": "video/exercises/f/nhon-bap-chan-tay-khong.mp4",
+    "muscles": [
+      "Bắp chân"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Đứng thẳng chân rộng bằng hông, một tay chạm nhẹ tường giữ thăng bằng. Nhón gót lên cao hết biên độ, giữ 1 giây rồi hạ gót xuống chậm rãi.",
+    "mistakes": "Tránh bật nảy quá nhanh hoặc dồn lực lệch ra cạnh ngoài bàn chân.",
+    "isNew": true
+  },
+  "Gập hông tay không": {
+    "slug": "gap-hong-tay-khong",
+    "img": "img/exercises/gap-hong-tay-khong.webp",
+    "video": "video/exercises/gap-hong-tay-khong.mp4",
+    "img_f": "img/exercises/f/gap-hong-tay-khong.webp",
+    "video_f": "video/exercises/f/gap-hong-tay-khong.mp4",
+    "muscles": [
+      "Đùi sau",
+      "Mông",
+      "Lưng dưới"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Đứng thẳng chân rộng bằng hông, hai tay bắt chéo trước ngực, gối hơi mềm. Đẩy hông ra sau và gập thân giữ lưng phẳng đến khi căng đùi sau, siết mông đứng lên.",
+    "mistakes": "Tránh gù cong lưng dưới hoặc khuỵu gối sâu như động tác squat.",
+    "isNew": true
+  },
+  "Lunge chéo sau": {
+    "slug": "lunge-cheo-sau",
+    "img": "img/exercises/lunge-cheo-sau.webp",
+    "video": "video/exercises/lunge-cheo-sau.mp4",
+    "img_f": "img/exercises/f/lunge-cheo-sau.webp",
+    "video_f": "video/exercises/f/lunge-cheo-sau.mp4",
+    "muscles": [
+      "Mông",
+      "Mông nhỡ",
+      "Đùi trước"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Đứng thẳng chống tay hông, bước một chân chéo ra sau chân trụ và hạ hai gối tạo tư thế cúi chào, giữ hông hướng thẳng trước rồi đạp chân trụ đứng lên.",
+    "mistakes": "Tránh xoay vặn đầu gối chân trước hoặc bước chéo quá xa làm mất thăng bằng.",
+    "isNew": true
+  },
+  "Lunge ngang": {
+    "slug": "lunge-ngang",
+    "img": "img/exercises/lunge-ngang.webp",
+    "video": "video/exercises/lunge-ngang.mp4",
+    "img_f": "img/exercises/f/lunge-ngang.webp",
+    "video_f": "video/exercises/f/lunge-ngang.mp4",
+    "muscles": [
+      "Đùi trong",
+      "Mông",
+      "Đùi trước"
+    ],
+    "group": "Chân",
+    "equipment": "Tay không",
+    "cue": "Đứng khép chân, hai tay đan trước ngực. Bước rộng sang một bên, đẩy hông ra sau và gập gối chân bước trong khi chân kia giữ thẳng, rồi đạp về đứng thẳng.",
+    "mistakes": "Tránh nhấc gót chân bên gập hoặc để gối vượt lệch khỏi hướng mũi chân.",
+    "isNew": true
+  },
+  "Bước nâng gối tại chỗ": {
+    "slug": "buoc-nang-goi",
+    "img": "img/exercises/buoc-nang-goi.webp",
+    "video": "video/exercises/buoc-nang-goi.mp4",
+    "img_f": "img/exercises/f/buoc-nang-goi.webp",
+    "video_f": "video/exercises/f/buoc-nang-goi.mp4",
+    "muscles": [
+      "Toàn thân",
+      "Cơ lõi"
+    ],
+    "group": "Circuit",
+    "equipment": "Tay không",
+    "cue": "Đứng thẳng giữ lưng cao, bước tại chỗ nâng luân phiên từng gối lên ngang hông kết hợp đánh tay đối diện đều nhịp, tiếp đất nhẹ không bật nhảy.",
+    "mistakes": "Tránh ngả người ra sau khi nâng gối hoặc gù vai chúi đầu.",
+    "isNew": true
+  },
+  "Chạy nâng gối cao": {
+    "slug": "chay-nang-goi",
+    "img": "img/exercises/chay-nang-goi.webp",
+    "video": "video/exercises/chay-nang-goi.mp4",
+    "img_f": "img/exercises/f/chay-nang-goi.webp",
+    "video_f": "video/exercises/f/chay-nang-goi.mp4",
+    "muscles": [
+      "Toàn thân",
+      "Đùi trước"
+    ],
+    "group": "Circuit",
+    "equipment": "Tay không",
+    "cue": "Chạy tại chỗ nhanh và gọn, nâng luân phiên từng gối lên ngang hông, đánh tay nhịp nhàng và tiếp đất êm trên nửa trước bàn chân.",
+    "mistakes": "Tránh dậm mạnh cả gót chân xuống sàn hoặc ngả lưng ra sau.",
+    "isNew": true
+  },
+  "Cuốn tay với dây": {
+    "slug": "cuon-tay-voi-day",
+    "img": "img/exercises/cuon-tay-voi-day.webp",
+    "video": "video/exercises/cuon-tay-voi-day.mp4",
+    "img_f": "img/exercises/f/cuon-tay-voi-day.webp",
+    "video_f": "video/exercises/f/cuon-tay-voi-day.mp4",
+    "muscles": [
+      "Tay trước"
+    ],
+    "group": "Tay",
+    "equipment": "Dây kháng lực",
+    "cue": "Đứng hai chân giẫm giữa dây, tay thả dọc thân nắm hai đầu dây. Khóa khuỷu tay sát hông, cuốn tay lên hướng vai, siết bắp tay trước rồi hạ chậm.",
+    "mistakes": "Tránh vung khuỷu ra trước hoặc ngả lưng lấy đà kéo dây.",
+    "isNew": true
+  },
+  "Duỗi tay sau với dây": {
+    "slug": "duoi-tay-sau-voi-day",
+    "img": "img/exercises/duoi-tay-sau-voi-day.webp",
+    "video": "video/exercises/duoi-tay-sau-voi-day.mp4",
+    "img_f": "img/exercises/f/duoi-tay-sau-voi-day.webp",
+    "video_f": "video/exercises/f/duoi-tay-sau-voi-day.mp4",
+    "muscles": [
+      "Tay sau"
+    ],
+    "group": "Tay",
+    "equipment": "Dây kháng lực",
+    "cue": "Giẫm một đầu dây dưới chân, hai tay cầm đầu còn lại đưa ra sau đầu với khuỷu hướng lên trần. Giữ bắp tay cố định, duỗi thẳng cẳng tay lên trên rồi hạ chậm.",
+    "mistakes": "Tránh dang rộng khuỷu sang hai bên hoặc ưỡn lưng dưới khi đẩy lên.",
+    "isNew": true
+  },
+  "Nâng vai ngang với dây": {
+    "slug": "nang-vai-ngang-voi-day",
+    "img": "img/exercises/nang-vai-ngang-voi-day.webp",
+    "video": "video/exercises/nang-vai-ngang-voi-day.mp4",
+    "img_f": "img/exercises/f/nang-vai-ngang-voi-day.webp",
+    "video_f": "video/exercises/f/nang-vai-ngang-voi-day.mp4",
+    "muscles": [
+      "Vai giữa"
+    ],
+    "group": "Tay",
+    "equipment": "Dây kháng lực",
+    "cue": "Đứng giẫm giữa dây, hai tay nắm hai đầu dây thả bên hông, khuỷu hơi mềm. Nâng cả hai tay sang ngang lên ngang vai rồi hạ xuống chậm rãi giữ dây căng.",
+    "mistakes": "Tránh nhún cầu vai lên sát tai hoặc vung người giật dây.",
+    "isNew": true
+  },
+  "Đẩy vai với dây": {
+    "slug": "day-vai-voi-day",
+    "img": "img/exercises/day-vai-voi-day.webp",
+    "video": "video/exercises/day-vai-voi-day.mp4",
+    "img_f": "img/exercises/f/day-vai-voi-day.webp",
+    "video_f": "video/exercises/f/day-vai-voi-day.mp4",
+    "muscles": [
+      "Vai trước",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Dây kháng lực",
+    "cue": "Đứng giẫm giữa dây, đưa hai tay cầm dây ngang vai với khuỷu hơi hướng trước. Siết bụng đẩy thẳng hai tay qua đầu rồi hạ về ngang vai có kiểm soát.",
+    "mistakes": "Tránh ưỡn thắt lưng ra sau hoặc đẩy tay quá lệch về phía trước mặt.",
+    "isNew": true
+  },
+  "Đá chân sau với dây": {
+    "slug": "da-chan-sau-voi-day",
+    "img": "img/exercises/da-chan-sau-voi-day.webp",
+    "video": "video/exercises/da-chan-sau-voi-day.mp4",
+    "img_f": "img/exercises/f/da-chan-sau-voi-day.webp",
+    "video_f": "video/exercises/f/da-chan-sau-voi-day.mp4",
+    "muscles": [
+      "Mông"
+    ],
+    "group": "Mông",
+    "equipment": "Dây kháng lực",
+    "cue": "Chống tay gối trên thảm, vòng dây qua lòng bàn chân và giữ hai đầu dây dưới tay. Đạp thẳng chân ra sau ngang hông siết chặt mông rồi thu gối về chậm rãi.",
+    "mistakes": "Tránh võng thắt lưng hoặc xoay lệch hông khi đạp căng dây.",
+    "isNew": true
+  },
+  "Đẩy ngực trên ghế 2 quả": {
+    "slug": "day-nguc-tren-ghe-2-qua",
+    "img": "img/exercises/day-nguc-tren-ghe-2-qua.webp",
+    "video": "video/exercises/day-nguc-tren-ghe-2-qua.mp4",
+    "img_f": "img/exercises/f/day-nguc-tren-ghe-2-qua.webp",
+    "video_f": "video/exercises/f/day-nguc-tren-ghe-2-qua.mp4",
+    "muscles": [
+      "Ngực",
+      "Vai trước",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Đủ dụng cụ",
+    "cue": "Nằm trên ghế phẳng, hai chân đặt vững trên sàn, cầm hai quả tạ đẩy thẳng trên ngực. Hạ tạ chậm xuống ngang ngực với khuỷu chếch 45° rồi đẩy lên gọn.",
+    "mistakes": "Tránh dang khuỷu vuông góc 90° sang ngang hoặc đập hai quả tạ vào nhau trên đỉnh.",
+    "isNew": true
   }
 }
