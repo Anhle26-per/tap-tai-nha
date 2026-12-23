@@ -6,6 +6,38 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-23 — Phiếu giao việc `v3.1.0-api`: tự động tạo ảnh, video và đưa lên qua Gemini API (Claude → Antigravity)
+- **Kiểm nhanh `v3.1.0-prep`:** `build_data.py` ra 93 bài (ready 50) và không làm đổi file; `test_generator.js` 0 lỗi; `node --check` đạt; cache `v13` khớp hai file. Chưa QA giao diện, sẽ làm khi review lô 1.
+- **Vì sao đổi sang API:** người dùng muốn tự động trọn khâu. Flow có kiểm tra chống máy tự động nên không tự động trọn được. API là đường chính thức cho chương trình gọi, không có CAPTCHA.
+- **Điều kiện bắt đầu:** người dùng đã bật thanh toán và tự đặt khóa vào biến môi trường `GEMINI_API_KEY`. **Chưa có khóa thì vẫn viết công cụ và chạy `--dry-run`, không gọi API thật.**
+- **Tín dụng Flow không dùng được cho API.** Không cài công cụ bên thứ ba điều khiển Flow (các "Flow MCP" trên GitHub): không phải của Google, phải giao phiên đăng nhập Google và vẫn là né kiểm tra.
+
+#### Quy tắc an toàn
+1. Chỉ đọc khóa bằng `os.environ["GEMINI_API_KEY"]`. Không in ra màn hình, không ghi vào file, log, bàn giao hay commit; không nhờ người dùng dán khóa vào khung chat.
+2. **Trần chi tiêu nằm trong code:** `--max-usd`, mặc định `3`. Trước mỗi lượt gọi, cộng chi phí ước tính vào `assets/flow_in/cost_log.json`; vượt trần thì dừng. Tổng cộng dồn của cả Đợt 2 không quá **45 USD** nếu người dùng chưa đồng ý thêm.
+3. Mỗi file tạo lại tối đa **2 lần**. Vẫn hỏng thì ghi vào danh sách cần xem, không lặp vô hạn. Lỗi 429/503: chờ tăng dần, tối đa 5 lần. Lỗi 402 (hết tiền): dừng và báo người dùng.
+4. Không tự nạp tiền, không bật tự động nạp, không đổi cài đặt thanh toán.
+
+#### Việc phải làm
+1. **`tools/generate_media.py`** (thêm `google-genai` vào `tools/requirements.txt`), tham số `--lo N`, `--slugs`, `--gender m|f|all`, `--stage image|video|all`, `--max-usd`, `--dry-run` (in lệnh, số lượt và chi phí dự kiến, không gọi API).
+   - **Chạy lại được:** file đã có và đã đạt thì bỏ qua.
+   - **Ảnh:** `gemini-nano-banana-3`, `response_format` gồm `type: image`, `aspect_ratio: 16:9`, `image_size: 2K`. `input` là 2 ảnh mẫu trong `assets/flow_refs/` (Huy hoặc Lan) kèm lệnh ở mục 2 `docs/BAI_TAP_MOI_VA_FLOW.md`. Bản nữ kèm thêm ảnh bản nam đã đạt để giữ bố cục. Lưu `assets/flow_in/lo<N>/<slug>_m.png` / `_f.png` (chuyển sang PNG thật nếu API trả JPEG).
+   - **Khung đầu/cuối:** dùng lại `export_flow_keyframes.py --human`. Tool này cần `pose`, nên ảnh phải qua `ingest_flow.py` trước.
+   - **Video:** `gemini-omni-1.2-flash`, `input` là khung đầu, khung cuối rồi tới lệnh video ở mục 3; `duration` 4 giây, `720p`, `16:9`. Thêm "No dialogue, no music" vào lệnh, rồi bỏ hẳn tiếng khi nén. Lưu `<slug>_m.mp4` / `_f.mp4`.
+   - Tên trường API lấy theo tài liệu hiện hành: `https://ai.google.dev/gemini-api/docs/omni` và `https://ai.google.dev/gemini-api/docs/image-generation`. Đọc lại trước khi viết.
+2. **Tự kiểm từng ảnh và video trước khi nhận:** mở ảnh ra xem theo danh sách "Kiểm từng ảnh" (đủ ngón tay, đúng tư thế, đúng nhân vật, nền kem, không tô đỏ cơ). Với video, trích 5 khung hình (0, 25, 50, 75, 100%) để xem. Không nhận chỉ vì API báo thành công.
+3. **Chạy thử 3 bài đầu, bản nam:** `hit-dat-tua-ban`, `hit-dat-chong-goi`, `squat-tay-khong` (ảnh + video, trần 3 USD). Rồi **dừng**, gửi người dùng xem và ghi chi phí thật vào bàn giao. Nếu API từ chối ảnh Huy/Lan vì có mặt người thì cũng dừng và báo.
+4. **Sau khi người dùng duyệt 3 bài thử:** chạy hết lô 1 (nam + nữ, trần 12 USD) → `ingest_flow.py --lo 1` → build → test → QA mobile `390×844` → nâng cache → commit → push. Báo Claude review rồi mới gắn tag `v3.1.0`. Lô 2–4 làm y như vậy, mỗi lô một bản.
+
+#### Chi phí ước tính (giá công bố ngày 23/12/2026: ảnh 2K 0,0504 USD, video 720p khoảng 0,07 USD/giây)
+| Phần | Ảnh | Video 4 giây | Nếu không phải làm lại | Dự phòng làm lại 50% |
+|---|---|---|---|---|
+| 3 bài thử (nam) | 3 | 3 | ~1,0 USD | ~1,5 USD |
+| Lô 1 (nam + nữ) | 22 | 22 | ~7,3 USD | ~11 USD |
+| Cả Đợt 2 (43 bài) | 86 | 86 | ~28 USD | ~43 USD |
+
+- **Đạt khi:** 3 bài thử có đủ ảnh và video, người dùng duyệt; `cost_log.json` khớp trang thanh toán; tìm trong repo và lịch sử commit không thấy khóa; lô 1 lên app với `ready` 61 và `ready_f` 11, mỗi video dưới 600 KB, `test_generator.js` 0 lỗi.
+
 ### 2026-12-22 — `v3.1.0-prep` (Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **5/5 việc code** của phiếu `v3.1.0-prep` (việc 1, 2, 4, 5, 6; bỏ việc 3 `flow_pack.py` theo mục CẬP NHẬT). Cache nâng đồng bộ lên **`tap-den-tet-v13`**, chưa gắn tag (chờ đủ ảnh lô 1 và review).
 - **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`, không đụng `docs/BOI_CANH.md`, không ghi email/tên tài khoản hay số đo người dùng vào repo.
