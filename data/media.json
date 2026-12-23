@@ -2354,7 +2354,48 @@
     "equipment": "Tay không",
     "cue": "Đặt hai tay lên mép bàn hoặc ghế chắc, thân thẳng từ đầu đến gót chân. Hạ ngực sát mép bàn, khuỷu chếch 45° rồi đẩy thẳng lên.",
     "mistakes": "Tránh võng thắt lưng, nhô mông cao hoặc để bàn ghế trượt khi chống tay.",
-    "isNew": true
+    "isNew": true,
+    "pose": {
+      "split": 402,
+      "a": [
+        17,
+        84,
+        402,
+        392,
+        98.5,
+        392
+      ],
+      "b": [
+        402,
+        132,
+        783,
+        392,
+        487.0,
+        392
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.022,
+      "dy": 0.081,
+      "erase": [
+        [
+          361,
+          213,
+          444,
+          245
+        ],
+        [
+          360,
+          213,
+          444,
+          245
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   },
   "Hít đất chống gối": {
     "slug": "hit-dat-chong-goi",
@@ -2371,7 +2412,42 @@
     "equipment": "Tay không",
     "cue": "Quỳ gối trên thảm, tay chống dưới vai, giữ thân thẳng một đường từ gối đến đầu. Hạ ngực gần chạm sàn với khuỷu chếch 45° rồi đẩy lên.",
     "mistakes": "Tránh đẩy mông ra sau hoặc võng lưng dưới khi hạ người.",
-    "isNew": true
+    "isNew": true,
+    "pose": {
+      "split": 387,
+      "a": [
+        8,
+        137,
+        387,
+        344,
+        193.0,
+        344
+      ],
+      "b": [
+        387,
+        197,
+        788,
+        344,
+        593.0,
+        344
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.006,
+      "dy": 0.085,
+      "erase": [
+        [
+          360,
+          212,
+          441,
+          243
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   },
   "Squat tay không": {
     "slug": "squat-tay-khong",
@@ -2387,7 +2463,42 @@
     "equipment": "Tay không",
     "cue": "Đứng rộng bằng vai, mũi chân hơi xoay ngoài, hai tay đưa trước giữ thăng bằng. Đẩy hông ra sau và hạ đùi song song sàn, đứng lên đạp đều bàn chân.",
     "mistakes": "Tránh chụm đầu gối vào trong, nhấc gót chân hoặc gù lưng trên.",
-    "isNew": true
+    "isNew": true,
+    "pose": {
+      "split": 399,
+      "a": [
+        168,
+        29,
+        399,
+        433,
+        220.0,
+        433
+      ],
+      "b": [
+        399,
+        129,
+        706,
+        434,
+        522.0,
+        434
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.024,
+      "dy": 0.159,
+      "erase": [
+        [
+          359,
+          193,
+          446,
+          238
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   },
   "Lunge lùi": {
     "slug": "lunge-lui",

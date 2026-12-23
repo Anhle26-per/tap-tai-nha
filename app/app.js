@@ -28,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v13';
+  const CACHE_NAME = 'tap-den-tet-v14';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };

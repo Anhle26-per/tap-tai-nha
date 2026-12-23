@@ -15,6 +15,20 @@
   const PLAYERS = new Map(); // pvEl -> player state
   let rafId = null;
   let io = null;
+  let scratchCv = null;
+  let scratchCtx = null;
+
+  function getScratch(w, h) {
+    if (!scratchCv) {
+      scratchCv = document.createElement('canvas');
+      scratchCtx = scratchCv.getContext('2d');
+    }
+    if (scratchCv.width !== w || scratchCv.height !== h) {
+      scratchCv.width = w;
+      scratchCv.height = h;
+    }
+    return { cv: scratchCv, ctx: scratchCtx };
+  }
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const smootherstep = t => {
@@ -177,23 +191,44 @@
       const a = layout.a;
       const b = layout.b;
 
-      // Vẽ Pose A tại đáy (alpha 1) có micro-glide hướng về Pose B
-      ctx.save();
-      ctx.translate(layout.anchorX, layout.floorY);
-      ctx.scale(1, tension);
-      ctx.translate(-layout.anchorX + layout.glideX * p, -layout.floorY + layout.glideY * p);
-      ctx.drawImage(src, a.sx, a.sy, a.sw, a.sh, a.dx, a.dy, a.dw, a.dh);
-      ctx.restore();
-
-      // Vẽ Pose B đè lên với nền đồng màu (chống bóng mờ xám) trượt vào khóa sàn
-      if (state.blend > 0.005) {
+      if (state.blend >= 0.995) {
+        // Chỉ vẽ Pose B toàn khung (tránh đè/lộ phần đầu Pose A cao hơn)
         ctx.save();
-        ctx.globalAlpha = state.blend;
         ctx.translate(layout.anchorX, layout.floorY);
         ctx.scale(1, tension);
         ctx.translate(-layout.anchorX - layout.glideX * (1 - p), -layout.floorY - layout.glideY * (1 - p));
         ctx.drawImage(src, b.sx, b.sy, b.sw, b.sh, b.dx, b.dy, b.dw, b.dh);
         ctx.restore();
+      } else {
+        // Vẽ Pose A tại đáy (alpha 1) có micro-glide hướng về Pose B
+        ctx.save();
+        ctx.translate(layout.anchorX, layout.floorY);
+        ctx.scale(1, tension);
+        ctx.translate(-layout.anchorX + layout.glideX * p, -layout.floorY + layout.glideY * p);
+        ctx.drawImage(src, a.sx, a.sy, a.sw, a.sh, a.dx, a.dy, a.dw, a.dh);
+        ctx.restore();
+
+        // Dựng Pose B trên buffer toàn khung (CW×CH cùng nền bg) rồi pha tuyến tính toàn khung,
+        // tránh tuyệt đối vệt cắt hình chữ nhật ngang thân/đầu khi Pose B thấp hơn Pose A
+        if (state.blend > 0.005) {
+          const sc = getScratch(canvas.width, canvas.height);
+          const sctx = sc.ctx;
+          sctx.save();
+          sctx.setTransform(player.dpr, 0, 0, player.dpr, 0, 0);
+          sctx.fillStyle = bg;
+          sctx.fillRect(0, 0, CW, CH);
+          sctx.translate(layout.anchorX, layout.floorY);
+          sctx.scale(1, tension);
+          sctx.translate(-layout.anchorX - layout.glideX * (1 - p), -layout.floorY - layout.glideY * (1 - p));
+          sctx.drawImage(src, b.sx, b.sy, b.sw, b.sh, b.dx, b.dy, b.dw, b.dh);
+          sctx.restore();
+
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = state.blend;
+          ctx.drawImage(sc.cv, 0, 0);
+          ctx.restore();
+        }
       }
     }
 

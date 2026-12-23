@@ -158,18 +158,39 @@ def analyze_image(path):
     rel_dx = round(((sb["cx"] - sb["box"][4]) - (sa["cx"] - sa["box"][4])) / max(1.0, avg_w), 3)
 
     # Tạo mặt nạ loại trừ viền khử răng cưa 2px quanh pixel đỏ để không nhầm viền mũi tên thành thân người
-    pad_r = np.pad(is_red, 2, mode="constant")
+    # Phân biệt đỏ mũi tên với màu da người: da người luôn ấm vàng (G - B >= 20), còn đỏ mũi tên có G gần bằng B (G - B <= 16)
+    center_lo = max(0, best_x - 68)
+    center_hi = min(w, best_x + 68)
+    in_center = np.zeros((h, w), dtype=bool)
+    in_center[:, center_lo:center_hi] = True
+    gb_diff = arr[:, :, 1] - arr[:, :, 2]
+    is_not_skin = (gb_diff <= 16) & ((arr[:, :, 0] - arr[:, :, 1]) > 2.2 * np.maximum(0, gb_diff))
+    is_soft_red = (arr[:, :, 0] - arr[:, :, 1] > 28) & (arr[:, :, 0] - arr[:, :, 2] > 34) & (arr[:, :, 0] > 140) & is_not_skin
+    is_arrow_seed = is_red | (is_soft_red & in_center)
+
+    pad_r = np.pad(is_arrow_seed, 2, mode="constant")
     near_red = np.zeros_like(is_red)
     for dy_i in range(5):
         for dx_i in range(5):
             near_red |= pad_r[dy_i:dy_i + h, dx_i:dx_i + w]
-    fg_body_only = fg_nored & ~near_red
+    fg_body_only = (fg & ~is_arrow_seed) & ~near_red
 
     # Tìm cụm mũi tên đỏ rời rạc trên toàn khung (không chạm vào cơ đỏ của nhân vật) để xoá sạch khi vẽ Canvas / xuất keyframe
+    # Mở rộng nhạy hơn trong rãnh giữa để bắt luôn chấm đỏ rời và đuôi mũi tên mảnh
     erase = []
     scan_l, scan_r = 0, w
-    red_band = is_red[:, scan_l:scan_r]
+    red_band = is_arrow_seed[:, scan_l:scan_r]
     visited = np.zeros_like(red_band, dtype=bool)
+
+    # Mặt nạ an toàn cách thân nhân vật 3px để mở rộng đuôi mũi tên nhạt trong rãnh giữa mà không chạm da/người
+    pad_b3 = np.pad(fg_body_only, 3, mode="constant")
+    near_body = np.zeros_like(fg_body_only)
+    for dy_i in range(7):
+        for dx_i in range(7):
+            near_body |= pad_b3[dy_i:dy_i + h, dx_i:dx_i + w]
+    is_pale_red_gap = (arr[:, :, 0] - arr[:, :, 1] > 14) & (arr[:, :, 0] - arr[:, :, 2] > 20) & (arr[:, :, 0] > 140) & (gb_diff <= 16)
+    is_pale_red_std = (arr[:, :, 0] - arr[:, :, 1] > 28) & (arr[:, :, 0] - arr[:, :, 2] > 28)
+
     ry_all, rx_all = np.where(red_band)
     for sy, sx in zip(ry_all, rx_all):
         if visited[sy, sx]:
@@ -187,28 +208,46 @@ def analyze_image(path):
                     if 0 <= nx < (scan_r - scan_l) and not visited[ny, nx] and red_band[ny, nx]:
                         visited[ny, nx] = True
                         stack.append((ny, nx))
-        if len(pts) < 15 or len(pts) > 900:
-            continue
         pys = [p[0] for p in pts]
         pxs = [p[1] + scan_l for p in pts]
         ex1, ex2 = min(pxs), max(pxs)
         ey1, ey2 = min(pys), max(pys)
+        in_gap = (ex1 >= center_lo and ex2 <= center_hi)
+        min_pts = 3 if in_gap else 15
+        if len(pts) < min_pts or len(pts) > 900:
+            continue
         # Chỉ xem là mũi tên rời nếu vùng viền mở rộng 4px quanh nó không chạm thân nhân vật
         pad_l, pad_r_i = max(0, ex1 - 4), min(w, ex2 + 5)
         pad_t, pad_b = max(0, ey1 - 4), min(h, ey2 + 5)
         nored_touch = int(fg_body_only[pad_t:pad_b, pad_l:pad_r_i].sum())
-        if nored_touch <= 12:
-            # Mở rộng hộp erase theo các điểm đỏ nhạt (đuôi mũi tên mờ / khử răng cưa) lân cận
-            is_pale_red = (arr[:, :, 0] - arr[:, :, 1] > 28) & (arr[:, :, 0] - arr[:, :, 2] > 28)
-            fx1, fx2 = max(0, ex1 - 12), min(w, ex2 + 13)
-            fy1, fy2 = max(0, ey1 - 12), min(h, ey2 + 13)
-            sub_pr = is_pale_red[fy1:fy2, fx1:fx2] & ~fg_body_only[fy1:fy2, fx1:fx2]
-            pr_ys, pr_xs = np.where(sub_pr)
-            if len(pr_xs):
-                ex1 = min(ex1, int(pr_xs.min()) + fx1)
-                ex2 = max(ex2, int(pr_xs.max()) + fx1)
-                ey1 = min(ey1, int(pr_ys.min()) + fy1)
-                ey2 = max(ey2, int(pr_ys.max()) + fy1)
+        max_touch = 4 if len(pts) < 15 else 12
+        if nored_touch <= max_touch:
+            if in_gap:
+                # Trong rãnh giữa: quét hết đuôi mũi tên mảnh & chấm đỏ rời lân cận (không chạm thân)
+                for _ in range(3):
+                    fx1, fx2 = max(center_lo, ex1 - 24), min(center_hi, ex2 + 25)
+                    fy1, fy2 = max(0, ey1 - 16), min(h, ey2 + 17)
+                    sub_pr = is_pale_red_gap[fy1:fy2, fx1:fx2] & ~near_body[fy1:fy2, fx1:fx2]
+                    pr_ys, pr_xs = np.where(sub_pr)
+                    if not len(pr_xs):
+                        break
+                    nx1 = min(ex1, int(pr_xs.min()) + fx1)
+                    nx2 = max(ex2, int(pr_xs.max()) + fx1)
+                    ny1 = min(ey1, int(pr_ys.min()) + fy1)
+                    ny2 = max(ey2, int(pr_ys.max()) + fy1)
+                    if (nx1, ny1, nx2, ny2) == (ex1, ey1, ex2, ey2):
+                        break
+                    ex1, ey1, ex2, ey2 = nx1, ny1, nx2, ny2
+            else:
+                fx1, fx2 = max(0, ex1 - 12), min(w, ex2 + 13)
+                fy1, fy2 = max(0, ey1 - 12), min(h, ey2 + 13)
+                sub_pr = is_pale_red_std[fy1:fy2, fx1:fx2] & ~fg_body_only[fy1:fy2, fx1:fx2]
+                pr_ys, pr_xs = np.where(sub_pr)
+                if len(pr_xs):
+                    ex1 = min(ex1, int(pr_xs.min()) + fx1)
+                    ex2 = max(ex2, int(pr_xs.max()) + fx1)
+                    ey1 = min(ey1, int(pr_ys.min()) + fy1)
+                    ey2 = max(ey2, int(pr_ys.max()) + fy1)
             erase.append([max(0, ex1 - 6), max(0, ey1 - 6), min(w, ex2 + 7), min(h, ey2 + 7)])
 
     out = {

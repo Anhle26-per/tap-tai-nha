@@ -6,6 +6,25 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-23 — `v3.1.0-img` (Việc 1 & Việc 2 xong, Antigravity bàn giao → Claude)
+- **Trạng thái:** hoàn thành **Việc 1 (bộ tạo lịch)** và **Việc 2 (san nền ảnh + xóa chấm đỏ + sửa cross-fade Canvas)** của phiếu `v3.1.0-img`, đồng thời đã nạp **3 ảnh nam đã được người dùng duyệt** (`hit-dat-tua-ban`, `hit-dat-chong-goi`, `squat-tay-khong`, đã qua bước san nền `#f7f3ed`) vào `app/` (`ready: 53`, `ready_f: 0`, `video: 50`, `video_f: 0`). Nâng cache đồng bộ lên **`tap-den-tet-v14`**. **Chưa gắn tag** (đang chuyển sang Việc 3: thử máy tạo ảnh nội bộ).
+- **Không đổi:** key `tlt_state_v1`, `v: 1`, `normalizeState()`, không đụng `docs/BOI_CANH.md`, không ghi email/tên tài khoản hay dữ liệu cá nhân vào repo.
+- **Chi tiết Việc 1 (`app/generator.js`, `tools/test_generator.js`):**
+  1. **Thêm `--assume-ready N` (`1..4`) và `--assume-slugs`** vào `tools/test_generator.js`, in **tổng số lỗi thật** kèm phân loại lỗi (không bỏ hay nới bất kỳ điều kiện kiểm thử nào).
+  2. **Sửa 1b (tuần 1 thiếu bài đẩy ở 30p/BMI 31):** thêm `pickSlotToDropForTime()` khi rút gọn buổi vượt giờ — ưu tiên bỏ bài đơn khớp hoặc ô đẩy/kéo trùng trong cùng buổi, tuyệt đối không bỏ ô đẩy cuối cùng trong tuần.
+  3. **Sửa 1a (kéo < đẩy ở cả `bw`, `full` 5d và `db1` 3d liền ngày):** sửa `ensurePullGePush()` kết hợp vòng hội tụ cuối với `enforceNonConsecutiveHeavy()` & `balanceSessionTimes(avoidGrowingPush)`. Tăng hiệp bài kéo luôn kiểm tra `maxAllowed` và không vi phạm nặng 2 ngày liền (`canAddSetsSafely`); nếu buổi kéo đã sát giờ thì không tự tăng gây tràn giờ rồi bị cắt ngược ở bước sau mà chuyển sang giảm bài đẩy ở buổi khác; khi bài kéo đã kịch trần và bài đẩy còn 2 hiệp, bỏ bớt 1 ô đẩy (ưu tiên buổi ≥ 2 bài đẩy, luôn giữ ≥ 1 bài đẩy/tuần) và thay bằng `Superman` nếu hợp lệ (không tính là kéo), không thì bài bụng chưa dùng trong buổi.
+- **Chi tiết Việc 2 (`tools/ingest_flow.py`, `tools/analyze_poses.py`, `app/pose_player.js`):**
+  1. **San nền phẳng `#f7f3ed` (`flatten_studio_background` trong `tools/ingest_flow.py`):** áp dụng cho cả ảnh ghép sẵn 2 tư thế lẫn từng ảnh trong `stitch_start_end()`. Tự nhận đường nối dọc giữa ảnh (như `hit-dat-chong-goi_m.jpg`) để ước lượng bề mặt ánh sáng nền riêng từng nửa rồi chia chuẩn hóa về `#f7f3ed`, giữ trọn người/tay/giày xám/thảm xám/ghế và bóng tiếp đất sát chân, kéo êm bóng tường loang xa chủ thể về `#f7f3ed`.
+  2. **Xóa sạch chấm đỏ & đuôi mũi tên mảnh (`tools/analyze_poses.py`):** mở rộng quét điểm đỏ nhạt/chấm rời trong rãnh giữa kèm lọc màu da (`G - B <= 16`) để xóa sạch đuôi mũi tên ở `hit-dat-tua-ban` mà không đụng mặt người hay 50 ảnh cũ (`50/50` ảnh cũ `0` lỗi).
+  3. **Sửa lỗi cắt khung ngang khi cross-fade Canvas (`app/pose_player.js`):** dựng Pose B trên buffer toàn khung (`CW×CH` cùng nền `bg`) trước khi pha tuyến tính lên Pose A, khử hoàn toàn đường cắt ngang chữ nhật khi Pose B thấp hơn Pose A (và vẽ thẳng Pose B khi `blend >= 0.995`).
+- **Kiểm thử đã chạy:**
+  - `python tools/build_data.py` → `app/data.js (284 KB) · catalog 93 bài (ready: 53, ready_f: 0, video: 50, video_f: 0)`.
+  - `node -c` toàn bộ 8 file JS trong `app/`: **đạt 0 lỗi**.
+  - `node tools/test_generator.js` đủ **6 giai đoạn** (hiện tại `ready: 53`, chỉ 3 bài nam, `--assume-ready 1`, `2`, `3`, `4`): **cả 6/6 đạt `KẾT QUẢ: 0 lỗi!`**.
+  - Thử `stitch_start_end()` trên người thật cắt từ cả 3 ảnh gốc chưa san nền → nền phẳng `#f7f3ed`, không khung vuông, `analyze_poses.py` bắt chuẩn cả 2 tư thế và mũi tên đỏ.
+  - QA mobile `390×844` (cổng sạch `8775`, đã xóa cache cũ): **0 console error**, **0 HTTP ≥ 400**, Thư viện hiện `53 bài` + huy hiệu `Mới`; mở cả 3 bài (`Hít đất tựa bàn`, `Hít đất chống gối`, `Squat tay không`) ở cả **Hoạt ảnh (Canvas ~82% & 100%)** lẫn **2 tư thế**: không còn khung vuông, không đường cắt ngang cross-fade, không đường nối giữa, không chấm đỏ, tay/giày/thảm/ghế sắc nét.
+- **Việc tiếp theo:** thực hiện **Việc 3** — thử lại máy tạo ảnh nội bộ (`image-generator`) kèm `assets/flow_refs/` cho 3 ảnh đầu (`lunge-lui` nam, `cau-mong` nam, `hit-dat-tua-ban` nữ) để gửi người dùng duyệt.
+
 ### 2026-12-23 — Phiếu giao việc `v3.1.0-img`: thôi tự động Flow, ưu tiên ảnh, sửa bộ tạo lịch trước (Claude → Antigravity)
 - **Dừng hẳn việc tự động bấm trên Google Flow.** Flow kiểm tra ẩn ngay ở nút tạo, không có ô cho người dùng bấm giúp. Antigravity dừng lại là đúng. Phiếu `v3.1.0-flow` khép lại; `v3.1.0-api` vẫn gác cho tới khi người dùng chọn.
 - **Lô 1 phát hành bằng ảnh trước**, video làm sau. App đã chạy hoạt ảnh canvas khi bài chưa có video (Claude đã thử, chạy đúng).

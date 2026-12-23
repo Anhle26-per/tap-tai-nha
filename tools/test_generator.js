@@ -23,6 +23,63 @@ const CATALOG = DATA.catalog;
 const RULES = DATA.program_rules;
 const WEIGHTS = DATA.weights;
 
+const LOTS = {
+  1: [
+    'hit-dat-tua-ban', 'hit-dat-chong-goi', 'squat-tay-khong', 'lunge-lui',
+    'cau-mong', 'cau-mong-1-chan', 'da-chan-sau', 'nang-chan-nam-nghieng',
+    'mo-hong-nam-nghieng', 'superman', 'bird-dog',
+  ],
+  2: [
+    'buoc-chan-sang-ngang', 'burpee-buoc', 'squat-nhay', 'dap-xe-tren-khong',
+    'da-chan-luan-phien', 'sumo-squat-om-ta', 'lunge-lui-om-ta', 'buoc-len-ghe-om-ta',
+    'rdl-1-chan', 'cau-mong-om-ta', 'xach-ta-di-bo',
+  ],
+  3: [
+    'cheo-ta-cui-nguoi-2-qua', 'keo-day-ngoi', 'tach-day-truoc-nguc', 'di-ngang-voi-day',
+    'treo-xa-co-vai', 'keo-xa-am', 'hit-xa', 'nang-goi-treo-xa',
+    'hit-dat-pike', 'nhon-bap-chan-tay-khong', 'gap-hong-tay-khong',
+  ],
+  4: [
+    'lunge-cheo-sau', 'lunge-ngang', 'buoc-nang-goi', 'chay-nang-goi',
+    'cuon-tay-voi-day', 'duoi-tay-sau-voi-day', 'nang-vai-ngang-voi-day',
+    'day-vai-voi-day', 'da-chan-sau-voi-day', 'day-nguc-tren-ghe-2-qua',
+  ],
+};
+
+// Hỗ trợ --assume-ready N (1..4: bật toàn bộ lô 1..N trong bộ nhớ) và --assume-slugs s1,s2,...
+const argv = process.argv.slice(2);
+let assumeLabel = 'hiện tại';
+const slugToName = {};
+for (const [name, entry] of Object.entries(DATA.media || {})) {
+  if (entry && entry.slug) slugToName[entry.slug] = name;
+}
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--assume-ready' && argv[i + 1]) {
+    const n = parseInt(argv[++i], 10);
+    if (![1, 2, 3, 4].includes(n)) {
+      console.error('Lỗi: --assume-ready chỉ nhận 1, 2, 3 hoặc 4');
+      process.exit(2);
+    }
+    const slugs = [];
+    for (let k = 1; k <= n; k++) slugs.push(...LOTS[k]);
+    for (const s of slugs) {
+      const exName = slugToName[s];
+      if (exName && CATALOG[exName]) {
+        CATALOG[exName].ready = true;
+        CATALOG[exName].ready_f = true;
+      }
+    }
+    assumeLabel = `giả lập sẵn sàng lô 1..${n} (+${slugs.length} bài)`;
+  } else if (argv[i] === '--assume-slugs' && argv[i + 1]) {
+    const slugs = argv[++i].split(',').map(s => s.trim()).filter(Boolean);
+    for (const s of slugs) {
+      const exName = slugToName[s];
+      if (exName && CATALOG[exName]) CATALOG[exName].ready = true;
+    }
+    assumeLabel = `giả lập sẵn sàng ${slugs.length} bài (${slugs.join(', ')})`;
+  }
+}
+
 const GENDERS = ['male', 'female'];
 const GOALS = ['fat_loss', 'muscle', 'fitness', 'glutes'];
 const DURATIONS = [4, 13, 26, 52];
@@ -57,9 +114,12 @@ const LEG_CORE_PATS = new Set(['squat', 'hinge', 'lunge']);
 let tested = 0;
 let failures = 0;
 const sampleErrors = [];
+const errorCounts = {};
 
 function fail(tag, msg) {
   failures++;
+  const key = msg.replace(/\d+/g, '#');
+  errorCounts[key] = (errorCounts[key] || 0) + 1;
   if (sampleErrors.length < 30) sampleErrors.push(`[${tag}] ${msg}`);
 }
 
@@ -607,9 +667,13 @@ const w8HasBench = Object.values(weekExercisesSnapshot(pW8, 8)).some(list => lis
 if (!w7HasBench) fail('v303-w8-keep-w7', 'Tuần 7 mất bài cần ghế khi đổi dụng cụ từ tuần 8');
 if (w8HasBench) fail('v303-w8-drop-bench', 'Tuần 8 vẫn còn bài cần ghế khi đổi dụng cụ từ tuần 8 (lỗi startBlk)');
 
-console.log(`Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài, v3.0.1, v3.0.2 & v3.0.3.`);
+console.log(`[${assumeLabel}] Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài, v3.0.1, v3.0.2 & v3.0.3.`);
 if (failures > 0) {
-  console.error(`CÓ ${failures} LỖI:`);
+  console.error(`TỔNG SỐ LỖI THẬT: ${failures} LỖI (phân loại):`);
+  Object.entries(errorCounts)
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([k, cnt]) => console.error(`  ${cnt}× ${k}`));
+  console.error(`Mẫu tối đa 30 lỗi đầu:`);
   sampleErrors.forEach(e => console.error(' - ' + e));
   process.exit(1);
 }
