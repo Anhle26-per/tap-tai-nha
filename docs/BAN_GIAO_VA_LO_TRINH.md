@@ -9,7 +9,7 @@
 ### 2026-12-23 — Phiếu giao việc `v3.1.0-img`: thôi tự động Flow, ưu tiên ảnh, sửa bộ tạo lịch trước (Claude → Antigravity)
 - **Dừng hẳn việc tự động bấm trên Google Flow.** Flow kiểm tra ẩn ngay ở nút tạo, không có ô cho người dùng bấm giúp. Antigravity dừng lại là đúng. Phiếu `v3.1.0-flow` khép lại; `v3.1.0-api` vẫn gác cho tới khi người dùng chọn.
 - **Lô 1 phát hành bằng ảnh trước**, video làm sau. App đã chạy hoạt ảnh canvas khi bài chưa có video (Claude đã thử, chạy đúng).
-- **3 ảnh nam tạo hôm 22/12 trong `assets/flow_in/lo1/` đạt về tư thế và nhân vật**, giữ lại, không tạo lại: `hit-dat-tua-ban_m.jpg`, `hit-dat-chong-goi_m.jpg`, `squat-tay-khong_m.jpg`. Chờ người dùng duyệt lần cuối.
+- **3 ảnh nam tạo hôm 22/12 trong `assets/flow_in/lo1/` đạt về tư thế và nhân vật**, giữ lại, không tạo lại: `hit-dat-tua-ban_m.jpg`, `hit-dat-chong-goi_m.jpg`, `squat-tay-khong_m.jpg`. **Người dùng đã duyệt cả 3 ảnh ngày 23/12/2026**; dùng chúng làm chuẩn về góc máy, tỉ lệ và ánh sáng cho các ảnh sau. Vẫn phải qua bước san nền ở việc 2 trước khi đưa vào `app/`.
 
 Claude chạy thử `ingest_flow.py --lo 1` với 3 ảnh đó trên một bản sao và thấy 2 lỗi phải sửa **trước khi đưa bất kỳ ảnh mới nào lên app**:
 
