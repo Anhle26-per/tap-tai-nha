@@ -6,7 +6,44 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 2026-12-23 — CHỐT: dùng tín dụng Flow. Phiếu giao việc `v3.1.0-flow` (Claude → Antigravity)
+### 2026-12-23 — Phiếu giao việc `v3.1.0-img`: thôi tự động Flow, ưu tiên ảnh, sửa bộ tạo lịch trước (Claude → Antigravity)
+- **Dừng hẳn việc tự động bấm trên Google Flow.** Flow kiểm tra ẩn ngay ở nút tạo, không có ô cho người dùng bấm giúp. Antigravity dừng lại là đúng. Phiếu `v3.1.0-flow` khép lại; `v3.1.0-api` vẫn gác cho tới khi người dùng chọn.
+- **Lô 1 phát hành bằng ảnh trước**, video làm sau. App đã chạy hoạt ảnh canvas khi bài chưa có video (Claude đã thử, chạy đúng).
+- **3 ảnh nam tạo hôm 22/12 trong `assets/flow_in/lo1/` đạt về tư thế và nhân vật**, giữ lại, không tạo lại: `hit-dat-tua-ban_m.jpg`, `hit-dat-chong-goi_m.jpg`, `squat-tay-khong_m.jpg`. Chờ người dùng duyệt lần cuối.
+
+Claude chạy thử `ingest_flow.py --lo 1` với 3 ảnh đó trên một bản sao và thấy 2 lỗi phải sửa **trước khi đưa bất kỳ ảnh mới nào lên app**:
+
+#### Việc 1 (nặng): bật bài mới thì bộ tạo lịch không đạt kiểm thử
+Hiện báo 0 lỗi chỉ vì chưa bài mới nào `ready`. Giả lập có ảnh rồi chạy lại đủ 784 lịch:
+
+| Giai đoạn | Tổng lỗi | Kéo < đẩy | Tuần 1 thiếu bài đẩy |
+|---|---|---|---|
+| Chỉ 3 ảnh nam hiện có | 145 | 129 | 16 |
+| Đủ lô 1 | 129 | 129 | 0 |
+| Đủ lô 1–2 | 145 | 129 | 16 |
+| Đủ lô 1–3 | 208 | 192 | 16 |
+| Đủ cả 43 bài | 200 | 192 | 8 |
+
+- **1a. Kéo < đẩy** (hầu hết ở bộ tay không). Tay không chỉ có 1 bài kéo là Nằm sấp chữ Y–T, trong khi số bài đẩy tăng lên, mỗi bài không giảm được dưới 2 hiệp. Bước 6 cân bằng kéo/đẩy hết cách thì bỏ cuộc. **Sửa:** khi bài kéo đã kịch trần và bài đẩy đã còn 2 hiệp, **bỏ bớt một ô đẩy** (bỏ ở buổi có từ 2 bài đẩy trở lên, giữ ít nhất 1 bài đẩy mỗi tuần) và thay bằng Superman nếu có, không thì bài bụng chưa dùng trong buổi. Không tính Superman là bài kéo; không nới điều kiện kiểm thử.
+- Có một phần lỗi 1a ở bộ đủ dụng cụ 5 ngày (16 lỗi ở lô 1 và lô 2) và 1 lỗi ở bộ 1 quả tạ 3 ngày: đã có đủ bài kéo mà vẫn lệch. Tìm nguyên nhân riêng, đừng chỉ sửa cho tay không.
+- **1b. Tuần 1 thiếu bài đẩy** (BMI 31, buổi 30 phút, 3–4 ngày). Ví dụ `db1`, 4 ngày, Giảm mỡ: Thân trên A còn Chèo tạ + Bay vai sau + Dead bug, Thân trên B còn Chèo tạ + Pullover + Dead bug, không có bài đẩy nào. Sau mọi bước cắt giờ và cân bằng, phải còn ít nhất 1 bài đẩy mỗi tuần.
+- **1c. Kiểm thử phải bắt được trước.** Thêm vào `test_generator.js` chế độ `--assume-ready N` (coi mọi bài của lô 1..N là `ready` và `ready_f`, chỉ sửa trong bộ nhớ) và in **tổng số lỗi thật**, không chỉ 30 lỗi mẫu. Chạy 5 giai đoạn: hiện tại, 1, 2, 3, 4. Mỗi lần khoảng 14 giây, chạy song song được.
+- **Đạt khi:** cả 5 giai đoạn 0 lỗi, cộng thêm giai đoạn "chỉ 3 bài nam". Không bỏ hay nới điều kiện nào trong bộ kiểm thử.
+
+#### Việc 2: hoạt ảnh lộ khung chữ nhật quanh người
+- Ảnh người thật có nền chuyển sáng tối, còn canvas tô nền một màu, nên quanh người hiện một khung sáng hơn, có góc vuông. Thấy rõ ở `hit-dat-chong-goi` và `squat-tay-khong`; `hit-dat-tua-ban` cũng có vệt nhẹ và còn sót một chấm đỏ của mũi tên trong khung đầu. `hit-dat-chong-goi` còn có đường nối dọc giữa ảnh.
+- `stitch_start_end()` cũng bị như vậy khi thử với người thật (thử bằng ảnh giả nền phẳng nên không thấy).
+- **Sửa ở khâu nhận ảnh:** thêm bước san nền trong `ingest_flow.py`, áp dụng cho cả ảnh ghép sẵn lẫn cặp start/end: ước lượng nền theo từng vùng, chia ra để đưa về đúng `#f7f3ed` phẳng; giữ người, dụng cụ, thảm và bóng đổ sát chân; chuyển mềm ở mép. Xóa hết mũi tên đỏ kể cả chấm rời khi xuất khung đầu/cuối.
+- **Đạt khi:** mở 3 bài trên ở `390×844`, xem hoạt ảnh và chế độ 2 tư thế, không thấy khung vuông, đường nối hay chấm đỏ; tay, giày và thảm không bị mòn mép. Thử thêm `stitch_start_end()` bằng người thật cắt từ 3 ảnh đó.
+
+#### Việc 3: tạo ảnh còn lại của lô 1 (8 nam, 11 nữ)
+1. Thử lại **máy tạo ảnh nội bộ** của Antigravity (lần trước lỗi 503), kèm ảnh mẫu trong `assets/flow_refs/`. Một ảnh 2 tư thế cho mỗi lượt, theo mục 2 `docs/BAI_TAP_MOI_VA_FLOW.md`, thêm vào lệnh: "seamless single flat background, no vertical seam, no vignette".
+2. Vẫn 503 thì thử lại tối đa 3 lần, cách nhau ít nhất 15 phút, rồi dừng và báo. **Không quay lại tự động Flow, không tự chuyển sang API.**
+3. Được thì làm `lunge-lui`, `cau-mong` (nam) và `hit-dat-tua-ban` (nữ) trước, dừng cho người dùng xem, rồi mới làm nốt.
+
+- **Thứ tự:** làm việc 1 và 2 ngay, không phụ thuộc ảnh. Commit cả phần `tools/ingest_flow.py` đang sửa dở. Chưa đưa 3 ảnh vào `app/` cho tới khi việc 1 và 2 đạt. Chưa gắn tag.
+
+### 2026-12-23 — CHỐT: dùng tín dụng Flow. Phiếu giao việc `v3.1.0-flow` (Claude → Antigravity) — *KHÉP LẠI, Flow chặn tự động ngay ở nút tạo*
 - **Người dùng chọn dùng tín dụng Flow có sẵn**, không dùng API trả tiền. Phiếu `v3.1.0-api` bên dưới **tạm gác**, không làm việc nào trong đó.
 - **Vẫn giữ quy tắc của mục "CẬP NHẬT: người dùng cho phép Antigravity tự chạy Google Flow"**: gặp kiểm tra chống máy tự động thì dừng, người dùng tự bấm trên đúng tab đó, báo "xong" thì làm tiếp. Không né, không đổi trình duyệt hay tài khoản, không cài công cụ "Flow MCP" bên thứ ba, không mua thêm tín dụng.
 - **Đổi cách tạo ảnh để không phải tải khung hình video lên:** trước đây mỗi ảnh có 2 tư thế, phải cắt ra rồi tải lên Flow làm khung đầu/cuối, mà trình duyệt chặn tải lên. Nay tạo **mỗi tư thế một ảnh riêng ngay trong Flow**, dùng thẳng làm khung đầu/cuối, rồi ghép ảnh 2 tư thế trên máy.
