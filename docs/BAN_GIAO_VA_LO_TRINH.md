@@ -6,7 +6,27 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 2026-12-23 — Phiếu giao việc `v3.1.0-api`: tự động tạo ảnh, video và đưa lên qua Gemini API (Claude → Antigravity)
+### 2026-12-23 — CHỐT: dùng tín dụng Flow. Phiếu giao việc `v3.1.0-flow` (Claude → Antigravity)
+- **Người dùng chọn dùng tín dụng Flow có sẵn**, không dùng API trả tiền. Phiếu `v3.1.0-api` bên dưới **tạm gác**, không làm việc nào trong đó.
+- **Vẫn giữ quy tắc của mục "CẬP NHẬT: người dùng cho phép Antigravity tự chạy Google Flow"**: gặp kiểm tra chống máy tự động thì dừng, người dùng tự bấm trên đúng tab đó, báo "xong" thì làm tiếp. Không né, không đổi trình duyệt hay tài khoản, không cài công cụ "Flow MCP" bên thứ ba, không mua thêm tín dụng.
+- **Đổi cách tạo ảnh để không phải tải khung hình video lên:** trước đây mỗi ảnh có 2 tư thế, phải cắt ra rồi tải lên Flow làm khung đầu/cuối, mà trình duyệt chặn tải lên. Nay tạo **mỗi tư thế một ảnh riêng ngay trong Flow**, dùng thẳng làm khung đầu/cuối, rồi ghép ảnh 2 tư thế trên máy.
+
+#### Việc phải làm
+1. **Ảnh nhân vật (một lần).** Nếu dự án "Dot 2 Lo 1 Huy Lan" chưa có 4 ảnh `assets/flow_refs/`, nhờ người dùng tự tải lên một lần (giữ đúng khuôn mặt đã duyệt). Người dùng không muốn tải thì tạo lại trong Flow và gửi họ duyệt.
+2. **Với mỗi bài và mỗi giới tính, làm trong Flow:**
+   - **Ảnh đầu:** lệnh ở mục 2 `docs/BAI_TAP_MOI_VA_FLOW.md`, nhưng chỉ **một người, một tư thế** `{start}`, bỏ mũi tên đỏ; 16:9, cả người nằm gọn trong khung, chừa lề. Tham chiếu: ảnh Huy hoặc Lan.
+   - **Ảnh cuối:** lấy **ảnh đầu** làm tham chiếu, thêm "same person, same camera, same scale, same floor line, same equipment", đổi sang tư thế `{end}`.
+   - **Video:** Frames to Video, khung đầu là ảnh đầu, khung cuối là ảnh cuối; lệnh ở mục 3; 4 giây, 720p. Xem số tín dụng Flow báo trước khi bấm và ghi lại.
+   - **Tải về** `assets/flow_in/lo<N>/`: `<slug>_m_start.png`, `<slug>_m_end.png`, `<slug>_m.mp4` (bản nữ thay `_m` bằng `_f`).
+3. **Sửa `tools/ingest_flow.py`:** nhận cặp `_start.png` / `_end.png` và tự ghép thành ảnh 2 tư thế 16:9 (trái là đầu, phải là cuối; cùng tỉ lệ, cùng vạch sàn, nền kem, thêm mũi tên đỏ nhỏ ở giữa). Ghép xong chạy tiếp như cũ. Bài nằm hoặc chống tay quá rộng thì thu nhỏ đều cả hai bên, không cắt tay chân. Vẫn nhận `<slug>_m.png` như trước. Thử bằng cặp ảnh giả rồi xóa file thử.
+4. **Ghi tiến độ** vào `assets/flow_in/progress.json` sau mỗi file (bài, giới tính, bước, tín dụng, đạt hay làm lại), để bị dừng giữa chừng thì làm tiếp đúng chỗ. Mỗi file tạo lại tối đa 2 lần, vẫn hỏng thì ghi lại để xem sau.
+5. **Chạy thử 3 bài đầu, bản nam:** `hit-dat-tua-ban`, `hit-dat-chong-goi`, `squat-tay-khong`. Tự mở từng ảnh và 5 khung hình của mỗi video để kiểm (đủ ngón tay, đúng tư thế, đúng nhân vật, nền kem, không tô đỏ cơ). Rồi **dừng**, gửi người dùng xem kèm số tín dụng đã dùng và **số lần bị hỏi kiểm tra**.
+6. **Người dùng duyệt xong:** làm bản nam của lô 1 trước, rồi bản nữ → `ingest_flow.py --lo 1` → build → test → QA mobile `390×844` → nâng cache → commit → push. Báo Claude review rồi mới gắn tag `v3.1.0`.
+
+- **Nếu bị hỏi quá dày** (khoảng 3 lượt một lần): chuyển sang làm **ảnh trước, video để sau**. Bài chỉ có ảnh đã dùng được trong app (hoạt ảnh canvas), nên vẫn phát hành được lô 1. Ghi lại số liệu để người dùng quyết định.
+- **Đạt khi:** 3 bài thử được người dùng duyệt; sau đó lô 1 lên app với `ready` 61 và `ready_f` 11, mỗi video dưới 600 KB, `test_generator.js` 0 lỗi.
+
+### 2026-12-23 — Phiếu giao việc `v3.1.0-api`: tự động tạo ảnh, video và đưa lên qua Gemini API (Claude → Antigravity) — *TẠM GÁC, người dùng chọn tín dụng Flow*
 - **Kiểm nhanh `v3.1.0-prep`:** `build_data.py` ra 93 bài (ready 50) và không làm đổi file; `test_generator.js` 0 lỗi; `node --check` đạt; cache `v13` khớp hai file. Chưa QA giao diện, sẽ làm khi review lô 1.
 - **Vì sao đổi sang API:** người dùng muốn tự động trọn khâu. Flow có kiểm tra chống máy tự động nên không tự động trọn được. API là đường chính thức cho chương trình gọi, không có CAPTCHA.
 - **Điều kiện bắt đầu:** người dùng đã bật thanh toán và tự đặt khóa vào biến môi trường `GEMINI_API_KEY`. **Chưa có khóa thì vẫn viết công cụ và chạy `--dry-run`, không gọi API thật.**
