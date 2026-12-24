@@ -2,26 +2,39 @@
 
 App theo dõi giáo án tập tạ tại nhà từ 14/12/2026 đến Tết (6/2/2027). Dùng trên điện thoại iPhone và Android, chạy được khi không có mạng.
 
+Mở app: https://anhle26-per.github.io/tap-tai-nha/
+
+![Màn Hôm nay, chúc mừng xong buổi, Lịch và Tiến độ](docs/img/giao-dien.webp)
+
+*Số liệu trong ảnh là dữ liệu thử.*
+
 ## App có gì
-- **Hôm nay**: buổi tập của ngày, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
+- **Cành mai của bạn**: mỗi buổi tập là một nụ mai, tập xong thì nở thành hoa. Nụ của buổi hôm nay hé dần theo từng hiệp bạn tick, trời chuyển từ đêm sang bình minh khi càng gần Tết. Chạm vào cảnh thì cành rung, đổi ngày thì có gió thổi. Cảnh được vẽ bằng code nên không cần mạng, và đứng yên nếu máy bật giảm chuyển động.
+- **Hôm nay**: buổi tập của ngày kèm ngày âm lịch, dải 7 ngày trong tuần, nút **Vào buổi tập**, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
 - **50/50 Video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng` với video MP4 **`720p`, `4 giây`** (chỉ **`17.86 MB`** cho cả 50 bài). Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
 - **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
-- **Thư viện Động tác (tab mới)**: tra cứu nhanh toàn bộ 50 động tác 3D, hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
+- **Thư viện Động tác**: tra cứu nhanh 53 động tác (50 bài 3D và 3 bài mới dùng người mẫu AI), hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
 - **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
 - **Đồng hồ Bụng, Giãn cơ & Dẫn nhịp 3-2-1**: bấm giờ nhanh cho *Plank*, *Plank nghiêng 2 bên* (tự báo đổi bên), *Hollow hold*; đồng hồ giãn cơ **7 tư thế × 35s** (có nút bỏ qua bước); dẫn nhịp chậm **3-2-1** bằng tiếng bíp khi chạm ngưỡng tăng độ khó.
 - **Tăng tạ tự động**: đủ số hiệp và mọi hiệp chạm số lần trên cùng thì buổi sau app gợi ý "Lên X kg" kèm cách lắp bánh. Tạ 14,5 kg thì gợi ý tăng độ khó. Tuần Tết giữ nguyên tạ.
 - **Trợ lý bù buổi thông minh**: nếu hôm trước lỡ buổi, mở app sẽ tự hiện banner nhắc + xem trước lịch 7 ngày để chọn **bù vào ngày nghỉ CN** (giữ đủ 100% buổi), **ưu tiên giữ Thân trên & Tay** khi lỡ nhiều buổi, hoặc đánh dấu **Nghỉ chủ động**. Có nút *"Không tập?"* ngay trong ngày để xem ngay ngày mai tập gì.
 - **Đếm nhanh Đạm & Nước uống**: cộng nhanh theo khẩu phần (*Trứng, Sữa, Ức gà/thịt, Cá/đậu, Whey, Nước*) ngay trên màn Hôm nay; đạt mục tiêu Đạm tự động tick **Đủ đạm**, tùy chỉnh được mục tiêu Đạm/Nước trong tab Thêm.
-- **Lịch 8 tuần & Ghi chú buổi tập**: xanh là đã tập, cam là tập dở, đỏ là bỏ lỡ, xám là nghỉ chủ động, `📝` là có ghi chú/cảm giác RPE (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
+- **Lịch 8 tuần & Ghi chú buổi tập**: bông mai là đã tập, nền vàng nhạt là tập dở, gạch đỏ là chưa tập, số hồng là ngày nghỉ, số bị gạch ngang là nghỉ chủ động, hình cây bút là có ghi chú hoặc cảm giác buổi tập (*Nhẹ / Vừa sức / Nặng*). Bấm một ngày để mở buổi đó hoặc **dời buổi** trong tuần.
 - **Thói quen**: Đủ đạm, 8.000 bước, Ngủ 7 tiếng, cộng lại thành điểm ngày 0–4.
-- **Tiến độ & Ảnh Before/After**: vòng tròn tiến độ 55 ngày đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
-- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn 50 ảnh bài tập vào cache offline (`tap-den-tet-v12`), bảng ghép tạ SVG, cách cài lên màn hình chính.
+- **Tiến độ & Ảnh trước/sau**: cành mai với số bông đã nở và số ngày còn lại đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
+- **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn ảnh bài tập để xem khi mất mạng, bảng ghép tạ SVG, cách cài lên màn hình chính.
 
 Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
-- **Bản mới nhất — `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
+- **Đang chạy trên app, chưa gắn tag (24/12/2026)**: giao diện mới "Cành mai rạng đông".
+  - Màn Hôm nay và Tiến độ có cành mai chuyển động (`app/scene.js`), nở thêm một bông sau mỗi buổi tập; màn chúc mừng có hoa bung nở và mưa cánh mai.
+  - Bảng màu mới cho cả bản sáng và bản tối, thanh menu nổi, biểu tượng app mới, ngày âm lịch, lịch đánh dấu buổi đã tập bằng bông mai.
+  - Ảnh và video bài tập được hòa vào phông xanh mới, giữ nguyên file gốc.
+  - Bộ tạo lịch được sửa để đạt 0 lỗi khi thêm bài mới; nạp 3 bài mới: *Hít đất tựa bàn*, *Hít đất chống gối*, *Squat tay không*.
+  - Nâng cache lên **`tap-den-tet-v16`**. Dữ liệu đã nhập giữ nguyên.
+- **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
   - **Ẩn nút sửa ở ngày quá khứ**: ngày trước hôm nay không còn hiện `"↻ Đổi bài"` / `"Không tập bài này nữa"`; `"Không tập bài này nữa"` luôn áp dụng từ tuần hiện tại dù đang xem tuần sau; `"↻ Đổi bài"` lấy `max(tuần đang xem, tuần hiện tại)`; nâng cache lên **`tap-den-tet-v12`**.
 - **`v3.0.2`**: giữ nguyên lịch sử tập khi đổi/loại bài và hoàn thiện gợi ý:
@@ -67,12 +80,13 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | Đường dẫn | Là gì |
 |---|---|
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
-| `app/ui.js` | Bộ Icon SVG nét mảnh đồng nhất, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và hiệu ứng pháo giấy Tết. |
+| `app/scene.js` | Cảnh cành mai chuyển động vẽ bằng canvas: hoa nở theo buổi tập, trời đổi theo ngày, mưa cánh mai khi xong buổi. |
+| `app/ui.js` | Bộ icon SVG, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và tính ngày âm lịch. |
 | `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
 | `app/ics.js` | Xuất file lịch nhắc giờ tập (`.ics`, chuẩn RFC 5545, hỗ trợ `BYDAY` theo thứ tập) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
-| `app/img/exercises/` | Bộ 50 ảnh hướng dẫn động tác 3D định dạng `.webp` (`800×450`, tối ưu offline). |
+| `app/img/exercises/` | Bộ 53 ảnh hướng dẫn động tác định dạng `.webp` (`800×450`, tối ưu offline). |
 | `app/video/exercises/` | Bộ 50 video chuyển động 3D thật (`.mp4`, `720p`, `4 giây`, tổng `17.86 MB`) tạo từ Google Flow (`Veo 3.1 - Lite`). |
 | `app/data.js` | Giáo án & metadata ảnh/video/pose đã gộp từ `data/*.json`. **Không sửa tay.** |
 | `docs/KIEN_TRUC_MO_RONG.md` | Hướng dẫn thêm chương trình Gym (Nam/Nữ) và Yoga (Nam/Nữ). |
@@ -82,7 +96,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
 | `tools/analyze_poses.py` | Phân tích 50 ảnh 2 tư thế, căn trục sàn, phát hiện mũi tên đỏ rời và ghi metadata `pose` vào `data/media.json`. |
 | `tools/export_flow_keyframes.py` | Xuất cặp keyframe Start/End `1280×720` sạch (theo lô hoặc từng bài) cho Google Flow. |
-| `tools/make_icons.py` | Vẽ icon app. |
+| `tools/make_icons.py` | Vẽ icon app kiểu cũ. Icon hoa mai hiện tại vẽ bằng `app/scene.js`, đừng chạy lại script này nếu không muốn ghi đè. |
 | `.github/workflows/pages.yml` | Tự đăng `app/` lên GitHub Pages mỗi lần đẩy code lên `main`. |
 | `.github/workflows/release.yml` | Tự tạo/cập nhật GitHub Release mỗi khi đẩy tag `v*`. |
 

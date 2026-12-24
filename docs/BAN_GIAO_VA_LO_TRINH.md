@@ -15,6 +15,7 @@
 - **Ảnh và video bài tập:** giữ nguyên file. CSS hòa nền kem vào phông `--studio` bằng `mix-blend-mode: multiply`, nên **ảnh mới vẫn làm nền phẳng `#f7f3ed` như quy trình cũ**, không cần tạo lại.
 - **Kiểm thử:** `node --check` đạt; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; chụp hơn 30 màn bằng Edge ẩn (390px sáng và tối, 320px sáng), 0 lỗi console, không tràn ngang; mất mạng vẫn chạy; CPU chậm 4 lần vẫn mượt; tương phản chữ >= 4,5; âm lịch đúng 10 mốc, có tháng nhuận 2025. Chưa thử trên iPhone/Android thật.
 - **Claude review `v3.1.0-img`:** Việc 1 và Việc 2 đạt. Còn vết ố vàng rất nhạt cạnh bắp chân trong `squat-tay-khong.webp`, sửa khi tiện, không chặn phát hành.
+- **README** đã cập nhật theo giao diện mới, kèm ảnh `docs/img/giao-dien.webp` (số liệu thử). Khi giao diện đổi thì cập nhật cả hai.
 - **Antigravity:** đọc lại `app/` trước khi sửa. Việc 3 (thử lại máy tạo ảnh) vẫn như phiếu bên dưới.
 
 ### 2026-12-23 — `v3.1.0-img` (Việc 1 & Việc 2 xong, Antigravity bàn giao → Claude)
