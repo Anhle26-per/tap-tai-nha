@@ -6,6 +6,19 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-24 (tối) — Linh thú bạn tập và bảng màu thể thao (Claude)
+- **Lý do:** người dùng nói bản "Cành mai" giống app ngân hàng/app lịch, muốn có linh thú tập cùng như một người bạn. Bản này **thay thế** bản "Cành mai rạng đông" ở mục dưới; `app/scene.js` đã xóa. Cache **`tap-den-tet-v17`**. **Chưa gắn tag.**
+- **`app/buddy.js`** (`window.Buddy`): bẻ cong tranh (`app/img/buddy/lan.webp`) và cánh tay rời (`lan-tay.webp`: cẳng tay, bắp tay, quả tạ) bằng WebGL2 rồi chép sang `canvas[data-buddy]`. Hàm: `animFor(tên bài, catalog)`, `sync`, `set`, `pose` (theo nhịp 3-2-1), `react`, `tap` (chạm vào, mỗi lần một trò), `confetti`. Dừng khi khuất màn hoặc ẩn app, đứng yên khi máy giảm chuyển động; máy không có WebGL2 thì hiện tranh nhún nhẹ.
+- **Thêm bài mới:** động tác của linh thú lấy từ `pattern` trong `data/catalog.json`. Pattern mới thì thêm một dòng vào `BY_PATTERN`.
+- **`app/app.js`:** `buddyStats()` (4 buổi một cấp, trang phục mở ở buổi 0/8/24, tính từ `S.logs[*].done`), `sessionTone()`, `sessionAnims()`, `currentAnim()`, `syncThemeColor()`. State thêm `S.buddy = { name }`, `normalizeState()` tự điền cho dữ liệu cũ; key `tlt_state_v1`, `v: 1` giữ nguyên.
+- **Nhân vật:** kỳ lân chibi theo tranh người dùng chọn, tên mặc định "Lân". Ba mức (`data-stage`): Linh thú nhỏ, Sừng phát sáng (buổi 8), Hào quang vàng (buổi 24), vẽ trong shader.
+- **Thêm cử động:** viết một hàm trong `DOB` (đặt góc tay, nghiêng, nhảy, miệng, mắt…), thêm độ dài vào `EXERCISE` hoặc `ACT`, rồi thêm tên vào `PLAY` (tự bày trò) hoặc `TAP` (khi chạm). Có 25 kiểu. Tranh gốc chỉ có dáng ngồi nên hít đất và gập bụng là mô phỏng, chưa nằm hẳn xuống.
+- **Thay tranh:** các số tọa độ trong shader (mắt, tai, đuôi, chân) gắn với đúng bức tranh này. Đổi tranh thì phải đo lại.
+- **Quy ước màu, thay quy ước cũ:** cam (`--cta`) là hành động chính; cam đậm (`--leaf`) là chữ bấm được; xanh lá (`--good`) là đã xong; đỏ (`--accent`) là ngày nghỉ. Mỗi loại buổi một màu qua `data-tone`, chữ trên các mảng này luôn là `--ink`.
+- **Sửa kèm:** `.interval` dùng biến `--band` không còn tồn tại nên màn đồng hồ mất nền; đã gán màu thật.
+- **Kiểm thử:** `node --check` đạt; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; chụp 28 màn mỗi cấu hình bằng Edge ẩn (390px sáng và tối, 320px sáng), 0 lỗi console, không tràn ngang; dữ liệu cũ mở được, đổi tên linh thú còn sau khi nạp lại; mất mạng linh thú vẫn hiện; CPU chậm 4 lần vẫn mượt; tương phản chữ >= 4,5. Chưa thử trên iPhone/Android thật.
+- **Antigravity:** đọc lại `app/` trước khi sửa. Ảnh/video bài tập giữ quy trình nền `#f7f3ed` như cũ.
+
 ### 2026-12-24 — Giao diện mới "Cành mai rạng đông" (Claude, người dùng cho Claude toàn quyền chỉnh giao diện)
 - **Phạm vi:** giao diện, câu chữ và biểu tượng app. File: `app/scene.js` (mới), `app/style.css`, `app/app.js`, `app/ui.js`, `app/index.html`, `app/manifest.webmanifest`, `app/sw.js`, `app/icons/*`. Cache nâng đồng bộ lên **`tap-den-tet-v16`** và thêm `scene.js` vào `SHELL`. Không đổi dữ liệu, bộ tạo lịch, key `tlt_state_v1`, `normalizeState()`. **Chưa gắn tag.** (Commit `ab171e5` là bản "tờ lịch bloc" trung gian, đã được thay.)
 - **Ý tưởng:** mỗi buổi tập là một nụ mai, tập xong thì nở. Trời chuyển từ đêm sang bình minh khi gần Tết. Nụ của buổi hôm nay phát sáng và hé dần theo số hiệp đã tick. Xong buổi: hoa lớn bung nở, cánh mai rơi, bấm "Xem trên cành mai" để thấy bông mới. Chạm vào cảnh thì cành rung. Đổi ngày thì có gió.

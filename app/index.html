@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tập đến Tết</title>
-  <meta name="theme-color" content="#080f3a">
+  <meta name="theme-color" content="#ff7a33">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,8 +19,6 @@
       var _t = (_s && (_s.theme === 'light' || _s.theme === 'dark')) ? _s.theme : '';
       if (_t) {
         document.documentElement.dataset.theme = _t;
-        var _m = document.querySelector('meta[name="theme-color"]');
-        if (_m) _m.setAttribute('content', '#080f3a');
       }
     } catch (e) {}
   </script>
@@ -29,8 +27,11 @@
   <main id="view" aria-live="polite"></main>
 
   <div class="timerbar" id="timer" hidden>
-    <div class="time" id="timer-time">0:00</div>
-    <div class="lbl" id="timer-lbl">Nghỉ</div>
+    <canvas class="tm-buddy" id="timer-buddy" aria-hidden="true"></canvas>
+    <div class="tm-body">
+      <div class="time" id="timer-time">0:00</div>
+      <div class="lbl" id="timer-lbl">Nghỉ</div>
+    </div>
     <button type="button" data-action="timer-add">+15s</button>
     <button type="button" data-action="timer-stop">Bỏ qua</button>
     <div class="bar"><i id="timer-bar"></i></div>
@@ -44,8 +45,9 @@
         <circle class="iv-ring-bg" cx="110" cy="110" r="98" stroke-width="10"/>
         <circle class="iv-ring-fg" id="iv-ring-fg" cx="110" cy="110" r="98" stroke-width="10" stroke-dasharray="615.8" stroke-dashoffset="0"/>
       </svg>
-      <div class="big" id="iv-time">40</div>
+      <canvas class="iv-buddy" id="iv-buddy" aria-hidden="true"></canvas>
     </div>
+    <div class="big" id="iv-time">40</div>
     <div class="meta" id="iv-meta"></div>
     <div class="meta" id="iv-next"></div>
     <div class="ctrl">
@@ -75,7 +77,7 @@
 
   <script src="data.js"></script>
   <script src="ui.js"></script>
-  <script src="scene.js"></script>
+  <script src="buddy.js"></script>
   <script src="pose_player.js"></script>
   <script src="programs.js"></script>
   <script src="generator.js"></script>
