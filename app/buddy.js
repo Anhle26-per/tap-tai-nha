@@ -4,7 +4,7 @@
 // Đặt <canvas data-buddy="squat,press" data-stage="1"> rồi gọi Buddy.sync(root).
 window.Buddy = (() => {
   'use strict';
-  const RIG = window.BuddyRig || { MOVES: {}, PERIOD: {}, LOW_FIRST: {}, CYCLE: {}, init: () => false };
+  const RIG = window.BuddyRig || { MOVES: {}, PERIOD: {}, LOW_FIRST: {}, CYCLE: {}, ATLAS: { fore: [0, 0, 1, 1, 0, 0] }, SIZE: { NW: 1664, NH: 896, DW: 816, DH: 448 }, init: () => false };
   // Động tác tập: đi rồi về, số là giây cho một lần
   const EXERCISE = { squat: 2.8, press: 2.6, pushup: 2.4, row: 2.4, curl: 2.4, jack: 1.05, crunch: 2.4, cheer: .95, ...RIG.PERIOD };
   // Trạng thái lặp vòng tròn
@@ -56,7 +56,7 @@ window.Buddy = (() => {
   // FACE_GLSL dùng chung cho tranh nguyên và cho cái đầu rời của bộ khớp.
   const FACE_GLSL = `#version 300 es
 precision highp float;
-out vec4 o; uniform vec4 uUV; uniform sampler2D uT,uA,uN,uD; uniform float uYaw,uPitch,uLod; uniform float uPx,uTime,uSy,uJump,uLean,uNod,uNy,uBreath,uBlink,uHappy,uEar,uWind,uGlow,uArm,uArmX,uArmY,uDb,uMouth,uLookX,uLookY,uWink,uX,uRoll,uSpin,uZoom;
+out vec4 o; uniform vec4 uUV; uniform vec4 uNM,uDM,uDB,uMo; uniform sampler2D uT,uA,uN,uD; uniform float uYaw,uPitch,uLod; uniform float uPx,uTime,uSy,uJump,uLean,uNod,uNy,uBreath,uBlink,uHappy,uEar,uWind,uGlow,uArm,uArmX,uArmY,uDb,uMouth,uLookX,uLookY,uWink,uX,uRoll,uSpin,uZoom;
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec2 rot(vec2 p,vec2 c,float a){p-=c;float s=sin(a),k=cos(a);return vec2(k*p.x-s*p.y,s*p.x+k*p.y)+c;}
 vec2 uvOf(vec2 P){return P*uUV.xy+uUV.zw;}
@@ -64,12 +64,11 @@ float ga(vec2 p,vec2 c,float r){p-=c;return exp(-dot(p,p)/(r*r));}
 vec4 part(vec2 q,vec2 o0,vec2 sz){if(q.x<0.||q.y<0.||q.x>sz.x||q.y>sz.y)return vec4(0);return texture(uA,(o0+q)/512.,-.75);}
 float h1(float n){return fract(sin(n*91.7)*43758.5);}
 vec4 tex(vec2 P,float b){vec2 u=uvOf(P);if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return vec4(0);return textureLod(uT,u,max(0.,uLod+b));}
-// độ sâu và pháp tuyến của tranh (lan-sau.webp và nửa trái của lan-noi.webp)
-vec2 relUV(vec2 P){ return clamp((P-vec2(90.,115.))*.7+vec2(93.,1.),vec2(2),vec2(1214)); }
-vec2 nor(vec2 P){ return textureLod(uN,relUV(P)*.5/vec2(1280.,704.),0.).xy*2.-1.; }
-float dep(vec2 P){ return textureLod(uD,relUV(P)/1216.,0.).r*480.-80.; }
+// độ sâu và pháp tuyến của tranh (lan-sau.webp và lan-noi.webp); uNM, uDM đổi tọa độ tranh sang tọa độ hai ảnh đó
+vec2 nor(vec2 P){ return textureLod(uN,P*uNM.xy+uNM.zw,0.).xy*2.-1.; }
+float dep(vec2 P){ return textureLod(uD,clamp(P*uDM.xy+uDM.zw,uDB.xy,uDB.zw),0.).r*480.-80.; }
 // xoay khối: dò từ gần ra xa dọc tia nhìn, gặp bề mặt đầu tiên thì dừng nên phần khuất bị che đúng như vật thật
-vec2 turn(vec2 S,vec2 v,float zc){ if(abs(v.x)+abs(v.y)<.004||S.x<200.||S.x>1620.||S.y<60.) return S; float z=400.,h=33.; vec2 P=S; for(int i=0;i<14;i++){ P=S-v*(z-zc); if(dep(P)>=z) break; z-=h; } float a=z,b=z+h; for(int i=0;i<5;i++){ float m=(a+b)*.5; if(dep(S-v*(m-zc))>=m) a=m; else b=m; } return S-v*(a-zc); }
+vec2 turn(vec2 S,vec2 v,float zc){ if(abs(v.x)+abs(v.y)<.004) return S; float z=400.,h=33.; vec2 P=S; for(int i=0;i<14;i++){ P=S-v*(z-zc); if(dep(P)>=z) break; z-=h; } float a=z,b=z+h; for(int i=0;i<5;i++){ float m=(a+b)*.5; if(dep(S-v*(m-zc))>=m) a=m; else b=m; } return S-v*(a-zc); }
 // chiếu sáng theo khối: sáng từ trên bên trái, viền sáng ở mép, bóng loáng nhẹ
 vec3 lit(vec4 c,vec2 n,float gloss){ vec3 N=normalize(vec3(n,sqrt(max(.05,1.-dot(n,n))))), L=normalize(vec3(-.42,-.62,.85)); float d=dot(N,L), k=.80+.29*ss(-.25,1.,d), e=1.-N.z;
   vec3 r=c.rgb*mix(vec3(.93,.90,1.0),vec3(1.03,1.015,.985),ss(-.1,.9,d))*k*1.03; r+=c.rgb*.2*e*e*max(0.,dot(N.xy,vec2(-.6,-.8)));   // mép đón sáng
@@ -93,14 +92,14 @@ void lid(inout vec4 c,vec2 P,vec2 M,float ang,float L,float T,float B,float s){
 vec2 gaze(vec2 P,vec2 M,float ang,float L,float T){vec2 e=rot(P,M,ang)-M; float w=1.-ss(.45,1.,length(vec2(e.x/(L*.92),(e.y+10.)/(T*.92)))); return P-vec2(uLookX,uLookY)*w;}
 // miệng: tách làn môi, đẩy cằm xuống, bên trong có lưỡi và hai răng nanh nhỏ
 vec2 jaw(vec2 P,out vec4 m){
-  m=vec4(0); vec2 e=rot(P,vec2(884.,1067.),-.078)-vec2(884.,1067.); float a=abs(e.x), y=a<58.?18.*sin(a*.02708):18.-30.*pow((a-58.)/56.,2.); y+=3.;
+  m=vec4(0); vec2 e=(rot(P,uMo.xy,uMo.z)-uMo.xy)/uMo.w; float a=abs(e.x), y=a<58.?18.*sin(a*.02708):18.-30.*pow((a-58.)/56.,2.); y+=3.;
   float k=1.-pow(min(a/74.,1.),2.2), h=uMouth*66.*k; if(uMouth<.01||a>135.) return P;
   float side=1.-ss(74.,135.,a), hs=uMouth*66.*max(k,.0);
   if(e.y>y&&e.y<y+h){ float v=(e.y-y)/max(h,1.); vec3 c=mix(vec3(.20,.05,.06),vec3(.42,.12,.13),v);
     float tg=1.-ss(.85,1.05,length(vec2(e.x/50.,(e.y-(y+h)-6.)/(uMouth*34.+1.)))); c=mix(c,mix(vec3(.93,.52,.50),vec3(.80,.36,.37),ss(6.,0.,abs(e.x))*.5+ss(.6,1.,v)*.3),tg);
     float f=min(abs(e.x-34.),abs(e.x+34.)); float fg=(1.-ss(.8,1.4,f/max(6.5*(1.-(e.y-y)/(16.*min(1.,uMouth*1.6)+.1)),.01)))*step(e.y-y,16.*min(1.,uMouth*1.6)); c=mix(c,vec3(.98,.95,.88),fg);
     c*=mix(.55,1.,ss(0.,9.,e.y-y))*mix(.7,1.,ss(0.,5.,y+h-e.y)); m=vec4(c,ss(0.,2.5,e.y-y)*ss(0.,2.5,y+h-e.y)*ss(76.,70.,a)); }
-  float dn=ss(y-2.,y+h+2.,e.y)*(1.-ss(0.,95.,e.y-y-h)); return P-vec2(-.078,1.)*hs*dn*side;
+  float dn=ss(y-2.,y+h+2.,e.y)*(1.-ss(0.,95.,e.y-y-h)); return P-vec2(uMo.z,1.)*hs*dn*side*uMo.w;
 }
 `;
   const FRAG = FACE_GLSL + `void main(){
@@ -118,7 +117,7 @@ vec2 jaw(vec2 P,out vec4 m){
   float hw=ss(1330.,1060.,P.y)*(1.-ss(560.,430.,P.x)*ss(760.,880.,P.y));
   P=mix(P,rot(P-vec2(0.,uNy),vec2(840.,1190.),-uNod),hw); Q=mix(P,Q,ss(.0,.35,abs(uArm)+abs(uArmY)*.01));
   // xoay đầu và thân quanh trục đứng
-  float tw3=ss(1240.,1080.,P.y); P=turn(P,vec2(sin(uYaw),sin(uPitch)*.8)*mix(.3*ss(1800.,1500.,P.y),1.,tw3),mix(0.,120.,tw3)); Q.x-=sin(uYaw)*42.*ss(1500.,1200.,Q.y);
+  float tw3=ss(1240.,1080.,P.y); if(P.x>200.&&P.x<1620.&&P.y>60.) P=turn(P,vec2(sin(uYaw),sin(uPitch)*.8)*mix(.3*ss(1800.,1500.,P.y),1.,tw3),mix(0.,120.,tw3)); Q.x-=sin(uYaw)*42.*ss(1500.,1200.,Q.y);
   vec2 rl=nor(P);
   // tai
   P=mix(P,rot(P,vec2(500.,760.),uEar),ga(P,vec2(385.,610.),125.)); P=mix(P,rot(P,vec2(1300.,790.),-uEar),ga(P,vec2(1465.,670.),125.));
@@ -139,7 +138,7 @@ vec2 jaw(vec2 P,out vec4 m){
     c+=(1.-c.a)*part((z-vec2(1010.,1140.))*.7,vec2(210.,8.),vec2(182.,217.)); }
   float sd=0.; { vec2 B=A+vec2(16.,-14.); sd=part((B-vec2(1030.,1020.))*.7,vec2(8.),vec2(190.,330.)).a; } c.rgb*=1.-.22*sd*ss(.0,.3,uArm);
   if(uDb>.01){ vec4 d=part((A-vec2(959.,1028.))*.7,vec2(8.,360.),vec2(301.,140.))*uDb; c=d+c*(1.-d.a); }
-  vec4 am=part((A-vec2(1030.,1020.))*.7,vec2(8.),vec2(190.,330.)); { vec2 a=(vec2(833.0,378.0)+(A-vec2(1030.,1019.3)-vec2(21.4,18.6))*.7)*.5+vec2(640.,0.); vec2 n=textureLod(uN,a/vec2(1280.,704.),0.).xy*2.-1.; am.rgb=lit(am,rot(n,vec2(0.),uArm),.03); } c=am+c*(1.-am.a);
+  vec4 am=part((A-vec2(1030.,1020.))*.7,vec2(8.),vec2(190.,330.)); { vec2 a=(vec2(${RIG.ATLAS.fore[0]}.,${RIG.ATLAS.fore[1]}.)+(A-vec2(1030.,1019.3)-vec2(21.4,18.6))*.7)*.5+vec2(640.,0.); vec2 n=textureLod(uN,a/vec2(${RIG.SIZE.NW}.,${RIG.SIZE.NH}.),0.).xy*2.-1.; am.rgb=lit(am,rot(n,vec2(0.),uArm),.03); } c=am+c*(1.-am.a);
   // sừng sáng và hào quang theo cấp
   if(uGlow>.5){ float an=ss(560.,470.,P.y)*(1.-ga(vec2(P.x,0.),vec2(930.,0.),180.)*1.)*step(.01,c.a); an*=ss(.45,.8,dot(c.rgb,vec3(.35,.45,.2))/max(c.a,.01));
     c.rgb+=c.a*an*vec3(.32,.26,.1)*(.75+.25*sin(uTime*2.4)); }
@@ -180,6 +179,8 @@ vec2 jaw(vec2 P,out vec4 m){
       gl.uniform1i(gl.getUniformLocation(p, 'uT'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uN'), 3);
       gl.uniform1i(gl.getUniformLocation(p, 'uD'), 4);
       gl.uniform4f(gl.getUniformLocation(p, 'uUV'), .7 / 1216, .7 / 1216, 30 / 1216, -79.5 / 1216);
+      const Z = RIG.SIZE; gl.uniform4f(gl.getUniformLocation(p, 'uNM'), .35 / Z.NW, .35 / Z.NH, 15 / Z.NW, -39.75 / Z.NH); gl.uniform4f(gl.getUniformLocation(p, 'uDM'), .175 / Z.DW, .175 / Z.DH, 7.5 / Z.DW, -19.875 / Z.DH);
+      gl.uniform4f(gl.getUniformLocation(p, 'uDB'), .5 / Z.DW, .5 / Z.DH, 303.5 / Z.DW, 303.5 / Z.DH); gl.uniform4f(gl.getUniformLocation(p, 'uMo'), 884, 1067, -.078, 1);
       [[reliefArt, 128], [depthArt, 43]].forEach(([im, v], i) => {      // thiếu tranh thì dùng mặt phẳng: vẫn hiện, chỉ không nổi khối
         gl.activeTexture(gl.TEXTURE3 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
         if (im.naturalWidth) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
@@ -225,7 +226,7 @@ vec2 jaw(vec2 P,out vec4 m){
     stretch(m, k, p) { const d = hold(p, 0, .18, .24, .4), e = hold(p, .28, .48, .74, .95); m.Sy = 1 - .15 * d + .1 * e; m.Ny = 14 * d - 24 * e; m.Blink = e; m.Arm = .55 * e; m.ArmX = 18 * e; m.ArmY = -130 * e; m.Mouth = .5 * e; m.Lean = -.05 * e; m.Ear = -.2 * e; },
     hop(m, k, p) { const q = (p * 4) % 1, a = sin(Math.PI * q), i = Math.floor(p * 4), xs = [0, 110, 0, -110, 0]; m.Jump = 90 * a; m.X = xs[i] + (xs[i + 1] - xs[i]) * ez(q); m.Sy = 1 - .1 * Math.pow(1 - a, 4) + .04 * a; m.Lean = .05 * Math.sign(xs[i + 1] - xs[i]) * a; m.Ear = .3 * a - .1; m.Mouth = .35; m.Arm = .4 * a; m.Wind = 1.8; },
     flip(m, k, p) { const d = hold(p, 0, .13, .16, .26), a = cl((p - .2) / .56), h = sin(Math.PI * a), l = hold(p, .75, .81, .84, 1); m.Sy = 1 - .2 * d - .16 * l; m.Jump = 300 * h; m.Roll = -TAU * ez(a); m.Zoom = 1 - .24 * h; m.Happy = up(p, .76, .84); m.Mouth = .6 * up(p, .2, .4); m.Wind = 2; m.Arm = .5 * h; m.fx = p > .76 ? 'star' : ''; },
-    spin(m, k, p) { const a = up(p, .1, .8), h = hold(p, .08, .2, .7, .82); m.Spin = TAU * 2 * a; m.Yaw = .6 * sin(m.Spin * 2) * h; m.Jump = 60 * h; m.Sy = 1 + .05 * h - .1 * hold(p, 0, .06, .08, .14) - .1 * hold(p, .8, .85, .87, 1); m.Arm = .7 * h; m.Happy = up(p, .74, .84); m.Mouth = .5 * up(p, .6, .8); m.Wind = 2; m.fx = p > .78 ? 'star' : ''; },
+    spin(m, k, p) { m.Spin = TAU * 2 * up(p, .1, .8); },      // chỉ dùng khi thiếu bộ khớp
     laugh(m, k, p, t) { const e = hold(p, 0, .12, .85, 1), j = Math.abs(sin(t * 11)); m.Pitch = -.2 * e; m.Yaw = .22 * sin(t * 2.4) * e; m.Happy = e; m.Mouth = e * (.62 + .3 * j); m.Sy = 1 - .035 * j * e; m.Ny = 12 * j * e; m.Nod = -.07 * e; m.Lean = .02 * sin(t * 5.5) * e; m.Ear = .12 * j * e; },
     highfive(m, k, p) { const e = hold(p, 0, .18, .85, 1), hit = hold(p, .26, .36, .44, .6); m.Arm = .55 * e - .12 * hit; m.ArmX = 10 * e - 30 * hit; m.ArmY = -50 * e - 70 * hit; m.Jump = 60 * hit; m.Lean = -.04 * hit; m.Sy = 1 + .04 * hit; m.Mouth = .75 * e; m.Happy = up(p, .34, .4) * (1 - up(p, .85, 1)); m.Ear = .28 * hit; m.fx = p > .34 ? 'star' : ''; },
     dance(m, k, p, t) { const e = hold(p, 0, .1, .9, 1), b = sin(t * 7.4); m.Yaw = -.34 * b * e; m.X = 46 * b * e; m.Lean = .07 * b * e; m.Nod = -.12 * b * e; m.Sy = 1 - .06 * Math.abs(sin(t * 7.4 + .8)) * e; m.Arm = e * (.6 + .4 * b); m.ArmY = -40 * e; m.Happy = p > .45 && p < .9 ? 1 : 0; m.Mouth = .45 * e; m.Ear = .2 * b * e; m.Wind = 1.8; m.fx = 'note'; },
@@ -241,11 +242,11 @@ vec2 jaw(vec2 P,out vec4 m){
   // Hướng đầu cuối cùng = hướng của dáng + ngó nghiêng tự nhiên, hoặc nhìn theo ngón tay của người dùng
   const CALM = { sleep: 0, rest: .5, yawn: .3, laugh: .4, flip: 0, spin: 0, wink: .5, look: 0, highfive: .3, shake: 0 };
   function aim(a, m, anim, sec, now) {
-    const g = gazeAt(sec, a.seed), n = CALM[anim] == null ? (RIG.MOVES[anim] ? .55 : 1) : CALM[anim], t = a.touch, k = t ? ez((now - t.from) / 220) * (1 - ez((now - t.last - 1100) / 700)) : 0;
+    const g = gazeAt(sec, a.seed), n = CALM[anim] == null ? (RIG.MOVES[anim] ? .7 : 1) : CALM[anim], t = a.touch, k = t ? ez((now - t.from) / 220) * (1 - ez((now - t.last - 1100) / 700)) : 0;
     if (t && now - t.last > 1900) a.touch = null;
-    const w = n * (1 - k); m.Yaw += g.yaw * w; m.Pitch += g.pitch * w; m.LookX += g.ex * w; m.LookY += g.ey * w;
-    if (k > 0) { m.Yaw = m.Yaw * (1 - k) + t.x * .55 * k; m.Pitch = m.Pitch * (1 - k) + t.y * .34 * k; m.LookX = m.LookX * (1 - k) + t.x * 14 * k; m.LookY = m.LookY * (1 - k) + t.y * 10 * k; }
-    m.Yaw = Math.max(-.6, Math.min(.6, m.Yaw)); m.Pitch = Math.max(-.32, Math.min(.32, m.Pitch)); m.LookX = Math.max(-15, Math.min(15, m.LookX)); m.LookY = Math.max(-11, Math.min(11, m.LookY));
+    const far = rigOk && RIG.MOVES[anim] ? 1.3 : .55, w = n * (1 - k); m.Yaw += g.yaw * w; m.Pitch += g.pitch * w; m.LookX += g.ex * w; m.LookY += g.ey * w;
+    if (k > 0) { m.Yaw = m.Yaw * (1 - k) + t.x * far * k; m.Pitch = m.Pitch * (1 - k) + t.y * .34 * k; m.LookX = m.LookX * (1 - k) + t.x * 14 * k; m.LookY = m.LookY * (1 - k) + t.y * 10 * k; }
+    m.Yaw = Math.max(-far - .05, Math.min(far + .05, m.Yaw)); m.Pitch = Math.max(-.32, Math.min(.32, m.Pitch)); m.LookX = Math.max(-15, Math.min(15, m.LookX)); m.LookY = Math.max(-11, Math.min(11, m.LookY));
   }
   function shape(anim, w, ph, sec) {
     const m = { ...REST, Breath: sin(sec * 1.75), fx: '' };
@@ -376,7 +377,7 @@ vec2 jaw(vec2 P,out vec4 m){
       const glow = (d.stage || 1) - 1;
       if (isRig(show)) {
         const face = still() ? { ...REST } : rigFace(sec);
-        if (!still()) face.aim = () => aim(a, face, show, sec, now);
+        face.hd = a.hd || (a.hd = {}); if (!still()) face.aim = () => aim(a, face, show, sec, now);
         info = RIG.draw(show, face, still() ? .35 : ez(sf.w), still() ? .2 : sf.ph, still() ? 0 : sec, px, { sx, sy }, glow);
         if (face.Happy) face.Blink = 0; sm = face;
       } else {
@@ -487,7 +488,7 @@ vec2 jaw(vec2 P,out vec4 m){
     react(cv, bag.pop());
   }
   const ready = () => artOk;
-  art.src = 'img/buddy/lan.webp'; armArt.src = 'img/buddy/lan-tay.webp'; rigArt.src = 'img/buddy/lan-khop.webp'; reliefArt.src = 'img/buddy/lan-noi.webp'; depthArt.src = 'img/buddy/lan-sau.webp';
+  art.src = 'img/buddy/lan.webp'; armArt.src = 'img/buddy/lan-tay.webp'; rigArt.src = 'img/buddy/lan-goc.webp'; reliefArt.src = 'img/buddy/lan-noi.webp'; depthArt.src = 'img/buddy/lan-sau.webp';
 
   // ---------- Pháo giấy lẫn hoa mai khi xong buổi ----------
   function confetti() {
