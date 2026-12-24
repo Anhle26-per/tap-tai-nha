@@ -14,7 +14,7 @@
   const CATALOG = DATA.catalog || {};
   const RULES = DATA.program_rules || {};
   const GEN = window.Generator;
-  const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', renderPoseViewer: () => '', launchTetConfetti: () => {} };
+  const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', renderPoseViewer: () => '', launchTetConfetti: () => {}, lunarText: () => '' };
   const POSE = window.APP_POSE || { mountAll: () => {}, sync: () => {}, setMode: () => {}, togglePlay: () => {}, cycleSpeed: () => {}, setScrub: () => {} };
   const ICS = window.APP_ICS || { downloadWorkoutICS: () => false };
   const PROGRAMS = window.APP_PROGRAMS || [];
@@ -28,7 +28,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v14';
+  const CACHE_NAME = 'tap-den-tet-v15';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -159,7 +159,7 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       const dark = t === 'dark' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      meta.setAttribute('content', dark ? '#151312' : '#c8322a');
+      meta.setAttribute('content', dark ? '#0e1914' : '#c9202b');
     }
   }
   applyTheme(S.theme);
@@ -430,7 +430,7 @@
           title: isFutureSkip
             ? `Dời sang ${targetDayLabel}: ${probe.firstDaySess}`
             : `Bù buổi lỡ ngay hôm nay (${probe.firstDaySess})`,
-          desc: 'Dùng ngày nghỉ cuối tuần để bù, giữ đủ 100% các buổi trong tuần.',
+          desc: 'Các buổi sau lùi lại, dùng cả ngày nghỉ cuối tuần để tuần này vẫn đủ buổi.',
           plan: probe,
         });
       } else {
@@ -692,7 +692,7 @@
       ${UI.renderPoseViewer(m, name, { defaultMode: 'anim', zoomable: false })}
       ${muscles ? `<div class="muscles">${muscles}</div>` : ''}
       <div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>
-      ${m.mistakes ? `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>` : ''}
+      ${m.mistakes ? `<div class="mistake">${esc(m.mistakes)}</div>` : ''}
       ${statHtml}`;
     const lb = $('#lightbox');
     lb.classList.add('open');
@@ -1096,7 +1096,7 @@
       : '';
     return `<div class="sticky-bar" id="session-bar">
       <div class="sb-top">
-        <span>${esc(day.session)} · ${p.done}/${p.total} mục (${p.pct}%)</span>
+        <span>${p.total && p.done >= p.total ? 'Đã xong mọi mục' : `Xong ${p.done}/${p.total} mục`}</span>
         <span class="spacer"></span>${toggleBtn}
       </div>
       <div class="sb-track"><i style="width:${p.pct}%"></i></div>
@@ -1153,26 +1153,75 @@
   }
 
   // ===================== Màn Hôm nay =====================
+  // Tờ lịch bloc: ngày tập in mực xanh, ngày nghỉ và Chủ nhật in mực đỏ như lịch treo tường.
+  function renderBloc(date, o) {
+    const [y, m, d] = date.split('-').map(Number);
+    const isSun = parseISO(date).getDay() === 0;
+    const pad5 = Math.max(1, Math.min(5, Math.ceil(o.leftRatio * 5)));
+    const strip = weekDates(date).map(x => {
+      const lbl = wdShort(x), num = Number(x.slice(8));
+      if (!getDay(x)) return `<span class="ws-day none"><i>${lbl}</i><b>${num}</b></span>`;
+      const st = dayStatus(x);
+      const mark = st === 'done' ? UI.icon('check') : (st === 'missed' ? '<em></em>' : '');
+      const stTxt = { done: 'đã tập', missed: 'chưa tập', partial: 'tập dở', progress: 'đang tập', rest: 'nghỉ', skipped: 'nghỉ chủ động' }[st] || '';
+      return `<button type="button" class="ws-day ${st}" data-action="goto-date" data-date="${x}" ${x === date ? 'aria-current="date"' : ''} aria-label="${wdLong(x)} ${dm(x)}${stTxt ? ', ' + stTxt : ''}"><i>${lbl}</i><b>${num}</b><span class="ws-mark">${mark}</span></button>`;
+    }).join('');
+    return `<div class="bloc-wrap"><section class="bloc pad-${pad5} ${o.rest || isSun ? 'ink-red' : ''}" id="bloc">
+      <header class="bloc-band">
+        <button type="button" class="bloc-nav" data-action="day-prev" aria-label="Ngày trước">${UI.icon('chevronLeft')}</button>
+        <span class="bloc-month">Tháng ${m}, ${y}</span>
+        <button type="button" class="bloc-nav" data-action="day-next" aria-label="Ngày sau">${UI.icon('chevronRight')}</button>
+      </header>
+      <div class="bloc-body">
+        <div class="bloc-date"><div class="bloc-wd">${o.isToday ? 'Hôm nay, ' : ''}${wdShort(date) === 'CN' ? 'Chủ nhật' : wdLong(date).replace('Thứ', o.isToday ? 'thứ' : 'Thứ')}</div><div class="bloc-num">${d}</div></div>
+        <div class="bloc-info">
+          <h1>${o.title}</h1>
+          ${o.sub ? `<div class="bloc-sub">${o.sub}</div>` : ''}
+          <div class="bloc-meta">${o.meta.map(x => `<span>${x}</span>`).join('')}</div>
+        </div>
+      </div>
+      <div class="bloc-foot"><span>Âm lịch ${UI.lunarText(date)}</span><b>${o.countdown}</b></div>
+      <div class="week-strip">${strip}</div>
+    </section></div>
+    ${o.isToday ? '' : `<div class="bloc-back"><button type="button" class="btn sm" data-action="day-today">Về hôm nay</button></div>`}`;
+  }
+  // Lật tờ lịch khi đổi ngày: tới thì xé tờ cũ đi, lùi thì úp tờ trước trở lại.
+  function turnPage(delta) {
+    const old = document.getElementById('bloc');
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ghost = old && delta > 0 && !calm ? old.cloneNode(true) : null;
+    curDate = addDays(curDate, delta);
+    render(false);
+    window.scrollTo(0, 0);
+    const cur = document.getElementById('bloc');
+    if (!cur || calm) return;
+    if (ghost) {
+      ghost.removeAttribute('id');
+      ghost.classList.add('bloc-tear');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.inert = true;
+      cur.parentNode.appendChild(ghost);
+      setTimeout(() => ghost.remove(), 420);
+    } else if (delta < 0) cur.classList.add('bloc-return');
+  }
   function renderToday(date) {
     const s = sessionFor(date);
     const isToday = date === todayISO();
     const cal = getDay(date);
     const range = activeRange(date);
     const progAtDate = programForDate(date);
-    let h = `
-      <div class="datenav">
-        <button class="navbtn" data-action="day-prev" aria-label="Ngày trước">‹</button>
-        <div class="title">${isToday ? 'Hôm nay · ' : ''}${wdLong(date)} ${dm(date)}</div>
-        <button class="navbtn" data-action="day-next" aria-label="Ngày sau">›</button>
-      </div>`;
-    if (!isToday) h += `<div style="text-align:center"><button class="link" data-action="day-today">Về hôm nay</button></div>`;
-
     if (!s || !cal) {
       const before = date < range.start;
+      let h = `<div class="datenav">
+        <button class="navbtn" data-action="day-prev" aria-label="Ngày trước">${UI.icon('chevronLeft')}</button>
+        <div class="title">${isToday ? 'Hôm nay, ' : ''}${wdLong(date)} ${dm(date)}</div>
+        <button class="navbtn" data-action="day-next" aria-label="Ngày sau">${UI.icon('chevronRight')}</button>
+      </div>`;
+      if (!isToday) h += `<div style="text-align:center"><button class="link" data-action="day-today">Về hôm nay</button></div>`;
       h += `<div class="card"><h1>${before ? 'Chưa đến lịch mới' : 'Đã hết giáo án'}</h1>
         <p class="muted">${before ? `Lịch bắt đầu từ Thứ 2 ${dm(range.start)}.` : (date >= '2027-02-07' ? 'Chúc mừng năm mới! Bạn đã sẵn sàng cho lịch tập tiếp theo.' : 'Ngày này chưa nằm trong lịch tập nào.')}</p>
         <div style="display:grid;gap:8px;margin-top:10px">
-          <button class="btn primary" data-action="open-wizard">✨ Tạo lịch tiếp theo</button>
+          <button class="btn primary" data-action="open-wizard">Tạo lịch tiếp theo</button>
           <button class="btn" data-action="goto-date" data-date="${before ? range.start : range.end}">Xem ngày ${dm(before ? range.start : range.end)}</button>
         </div></div>`;
       return h;
@@ -1186,22 +1235,22 @@
     const log = getLog(date, false);
     const isSkippedDay = !!(skippedInfo && !logHasProgress(log));
     const isRestDay = s.rest || isSkippedDay;
-    const estBadge = (!isRestDay && progAtDate && day.estimatedMinutes) ? `<span class="badge">≈ ${day.estimatedMinutes} phút</span>` : '';
-    const rightBadge = range.isTet
-      ? (daysLeft > 0 ? `<span class="badge gold">Còn ${daysLeft} ngày đến Tết</span>` : `<span class="badge gold">Mùng 1 Tết 🧧</span>`)
-      : `<span class="badge gold">${esc(progAtDate.name)}</span>`;
-    h += `<div class="today-hero">
-      <div class="head-meta" style="margin:0">
-        <span class="badge">Tuần ${cal.week}${range.isTet ? '' : `/${range.weeks}`}</span>
-        <span class="badge accent">${esc(phase)}</span>
-        ${estBadge}
-        ${rightBadge}
-      </div>
-      <h1>${isSkippedDay ? 'Nghỉ chủ động' : (s.rest ? (s.moved ? 'Nghỉ (buổi đã dời)' : esc(day.title)) : esc(day.title))}</h1>
-      ${s.moved && !isRestDay ? `<div class="muted small">Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}</div>` : ''}
-    </div>`;
+    const spanDays = Math.max(1, diffDays(range.start, range.isTet ? TET : range.end));
+    const leftDays = range.isTet ? daysLeft : diffDays(date, range.end);
+    const meta = [`Tuần ${cal.week}${range.isTet ? '' : `/${range.weeks}`}`, esc(String(phase || '').replace(/^GĐ\s*/, 'Giai đoạn '))].filter(Boolean);
+    if (!isRestDay && progAtDate && day.estimatedMinutes) meta.push(`Khoảng ${day.estimatedMinutes} phút`);
+    let h = renderBloc(date, {
+      isToday, meta,
+      rest: isRestDay,
+      leftRatio: Math.max(0, leftDays) / spanDays,
+      title: isSkippedDay ? 'Nghỉ chủ động' : (s.rest && s.moved ? 'Nghỉ, buổi đã dời' : esc(day.title)),
+      sub: s.moved && !isRestDay ? `Buổi ${esc(day.session)} dời từ ${wdShort(s.src)} ${dm(s.src)}` : '',
+      countdown: range.isTet
+        ? (daysLeft > 0 ? `Còn ${daysLeft} ngày đến Tết` : 'Mùng 1 Tết')
+        : (leftDays > 0 ? `Còn ${leftDays} ngày` : 'Ngày cuối lịch'),
+    });
     if (isToday && date >= '2027-02-07' && !activeProgram()) {
-      h += `<div class="missed-banner"><div class="mb-title">🎉 Sẵn sàng cho lịch tập tiếp theo?</div>
+      h += `<div class="missed-banner"><div class="mb-title">Sẵn sàng cho lịch tập tiếp theo?</div>
         <div class="mb-sub">Tạo lịch 1 / 3 / 6 / 12 tháng cá nhân hóa theo cân nặng, chiều cao và dụng cụ của bạn.</div>
         <div class="mb-actions"><button type="button" class="btn primary sm" data-action="open-wizard">Tạo lịch tiếp theo</button></div></div>`;
     }
@@ -1212,7 +1261,7 @@
     if (day && day.session !== 'Nghỉ') notes.push(...day.notes);
     if (cal.notes && (!day || cal.date !== day.date)) notes.push(...cal.notes.filter(n => /ảnh|cân/i.test(n)));
     if (s.rest && day) notes.push(...day.notes);
-    [...new Set(notes)].forEach(n => { h += `<div class="note">📌 ${esc(n)}</div>`; });
+    [...new Set(notes)].forEach(n => { h += `<div class="note">${UI.icon('note')}<span>${esc(n)}</span></div>`; });
 
     // Số đo & ảnh (theo ngày lịch, không theo buổi)
     if (cal.measure) h += renderMeasureCard(date);
@@ -1220,16 +1269,16 @@
 
     if (!isRestDay) {
       h += renderSessionBar(date, day, mode, log);
-      h += `<div class="zone-head">Buổi tập hôm nay</div>`;
       const showModeToggle = !progAtDate || !day.singleMode;
-      h += `<div class="row" style="margin:6px 0 8px">
+      h += `<div class="row session-tools">
           ${showModeToggle ? `<div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
             ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
-          </div>` : `<div class="muted small" style="flex:1">${day.estimatedMinutes ? `Ước tính ≈ ${day.estimatedMinutes} phút` : ''}</div>`}
+          </div>` : '<span style="flex:1"></span>'}
           ${!(log && log.done) ? `<button type="button" class="btn sm ghost" data-action="skip-today-sheet" data-date="${date}">Không tập?</button>` : ''}
         </div>`;
       const blocks = day.blocks;
       let firstWeighted = true;
+      h += `<div class="session-list">`;
       blocks.forEach((b, i) => {
         const renderer = BLOCK_RENDERERS[b.type];
         if (renderer) {
@@ -1240,18 +1289,18 @@
           }
         }
       });
+      h += `</div>`;
     } else if (isSkippedDay) {
       const reasonTxt = skippedInfo.reason === 'tired' ? 'Mệt, nghỉ để cơ thể hồi phục.' : 'Bận việc, nghỉ chủ động hôm nay.';
-      h += `<div class="card"><div class="blk-title">🛌 ${esc(reasonTxt)}</div>
+      h += `<div class="card"><div class="blk-title">${UI.icon('bed')} ${esc(reasonTxt)}</div>
         <div class="blk-sub" style="margin-top:4px">Giữ đủ đạm và uống đủ nước. Mai xem lịch tập tiếp bình thường!</div>
         <button type="button" class="link" style="margin-top:6px" data-action="unskip" data-date="${date}">Khôi phục buổi tập hôm nay</button></div>`;
     } else {
       const restText = day && day.blocks[0] && day.blocks[0].text ? day.blocks[0].text : 'Nghỉ ngơi, đi bộ nhẹ nếu muốn.';
-      h += `<div class="card"><div class="blk-title">😴 ${esc(restText)}</div>
+      h += `<div class="card"><div class="blk-title">${UI.icon('bed')} ${esc(restText)}</div>
         <div class="blk-sub">Ngủ đủ và ăn đủ đạm cũng là tập.</div></div>`;
     }
 
-    h += `<div class="zone-head">Theo dõi trong ngày</div>`;
     h += `<div id="nutri-section">${renderNutrition(date)}</div>`;
     h += `<div id="habits-section">${renderHabits(date)}</div>`;
     if (!isRestDay) h += `<div id="note-section">${renderSessionNote(date)}</div>`;
@@ -1266,9 +1315,6 @@
       } else {
         h += `<button class="btn good block" style="margin-top:10px" data-action="finish">Hoàn thành buổi tập</button>`;
       }
-      if (date >= todayISO() || !logHasProgress(log)) {
-        h += `<button class="btn ghost block" style="margin-top:8px" data-action="skip-today-sheet" data-date="${date}">Hôm nay không tập? Xem ngày mai tập gì…</button>`;
-      }
     }
     return h;
   }
@@ -1280,11 +1326,12 @@
     const opts = buildRecoveryOptions(missed, date, false);
     const best = opts[0];
     return `<div class="missed-banner">
-      <div class="mb-title">⚠️ Bạn chưa tập ${missed.length} buổi tuần này: ${esc(missedNames)}</div>
-      <div class="mb-sub">Gợi ý: <b>${esc(best.title)}</b> — ${esc(best.desc)}</div>
+      <div class="mb-title">Tuần này còn ${missed.length} buổi chưa tập</div>
+      <div class="mb-sub">${esc(missedNames)}</div>
+      <div class="mb-plan"><b>${esc(best.title)}</b><span>${esc(best.desc)}</span></div>
       <div class="mb-actions">
-        <button type="button" class="btn primary sm" data-action="apply-recovery" data-missed="${esc(missed.join(','))}" data-from="${date}" data-mode="${best.mode}">Áp dụng gợi ý ngay</button>
-        <button type="button" class="btn sm" data-action="recovery-sheet" data-missed="${esc(missed.join(','))}" data-from="${date}">Xem các lựa chọn…</button>
+        <button type="button" class="btn primary sm" data-action="apply-recovery" data-missed="${esc(missed.join(','))}" data-from="${date}" data-mode="${best.mode}">Xếp lại như trên</button>
+        <button type="button" class="btn sm" data-action="recovery-sheet" data-missed="${esc(missed.join(','))}" data-from="${date}">Cách khác</button>
       </div>
     </div>`;
   }
@@ -1299,8 +1346,8 @@
       if (muscles) body += `<div class="muscles">${muscles}</div>`;
     }
     body += `<div>${esc(text)}</div>`;
-    if (m && m.mistakes) body += `<div class="mistake">⚠️ ${esc(m.mistakes)}</div>`;
-    return `<button type="button" class="link small" data-action="cue" data-target="${id}" aria-expanded="false">Hướng dẫn ▾</button>
+    if (m && m.mistakes) body += `<div class="mistake">${esc(m.mistakes)}</div>`;
+    return `<button type="button" class="link small" data-action="cue" data-target="${id}" aria-expanded="false">Hướng dẫn ${UI.icon('chevronDown')}</button>
       <div class="cue-wrap" id="${id}"><div class="cue-inner"><div class="cue">${body}</div></div></div>`;
   }
 
@@ -1505,7 +1552,7 @@
   function renderMeasureCard(date) {
     const m = S.measures[date] || {};
     return `<div class="card">
-      <div class="blk-title">⚖️ Cân và đo vòng bụng</div>
+      <div class="blk-title">${UI.icon('scale')} Cân và đo vòng bụng</div>
       <div class="blk-sub">Sau khi đi vệ sinh, trước khi ăn. Thước ngang rốn, thở ra bình thường.</div>
       <div class="inline-inputs">
         <label>Cân nặng (kg)<div class="field"><input inputmode="decimal" data-measure="weight" data-date="${date}" value="${esc(m.weight ?? '')}"><span class="unit">kg</span></div></label>
@@ -1516,8 +1563,8 @@
     const ok = !!S.photos[date];
     const after = date === '2027-02-05';
     return `<div class="card ${ok ? 'done' : ''}"><div class="blk-head">
-      <div class="t"><div class="blk-title">📷 Chụp ảnh ${after ? '"after"' : 'tiến độ'}</div>
-      <div class="blk-sub">3 góc: trước, nghiêng, sau. Lưu riêng trên máy bạn (IndexedDB), không gửi lên mạng.</div></div>
+      <div class="t"><div class="blk-title">${UI.icon('camera')} Chụp ảnh ${after ? 'kết quả' : 'tiến độ'}</div>
+      <div class="blk-sub">3 góc: trước, nghiêng, sau. Lưu riêng trên máy bạn, không gửi lên mạng.</div></div>
       <input type="checkbox" class="check" aria-label="Đã chụp ảnh" data-action="photo" data-date="${date}" ${ok ? 'checked' : ''}>
     </div>
     <div class="photo-slots" id="pslots-${date}">
@@ -1557,15 +1604,15 @@
     const pctW = Math.min(100, Math.round((n.water / goalW) * 100));
     const pDone = n.protein >= goalP;
     const wDone = n.water >= goalW;
-    return `<h2>Đạm & Nước hôm nay</h2><div class="card">
+    return `<h2>Đạm và nước</h2><div class="card">
       <div class="nutri-row">
         <div class="nutri-item">
-          <div class="nutri-head"><span>🥩 Đạm ${pDone ? '✅' : ''}</span><span class="nv">${n.protein} / ${goalP} g</span></div>
+          <div class="nutri-head"><span>Đạm ${pDone ? UI.icon('check') : ''}</span><span class="nv">${n.protein} / ${goalP} g</span></div>
           <div class="pbar pro ${pDone ? 'ok' : ''}"><i style="width:${pctP}%"></i></div>
           <div class="quick-adds">${PROTEIN_PRESETS.map(x => `<button type="button" class="qa-btn" data-action="nutri-add" data-date="${date}" data-p="${x.p}" data-w="0" data-lbl="${esc(x.lbl)}">${esc(x.lbl)}</button>`).join('')}</div>
         </div>
         <div class="nutri-item">
-          <div class="nutri-head"><span>💧 Nước ${wDone ? '✅' : ''}</span><span class="nv">${n.water} / ${goalW} ml</span></div>
+          <div class="nutri-head"><span>Nước ${wDone ? UI.icon('check') : ''}</span><span class="nv">${n.water} / ${goalW} ml</span></div>
           <div class="pbar wat ${wDone ? 'ok' : ''}"><i style="width:${pctW}%"></i></div>
           <div class="quick-adds">${WATER_PRESETS.map(x => `<button type="button" class="qa-btn" data-action="nutri-add" data-date="${date}" data-p="0" data-w="${x.w}" data-lbl="${esc(x.lbl)}">${esc(x.lbl)}</button>`).join('')}</div>
         </div>
@@ -1579,7 +1626,7 @@
     const names = (cal && cal.habits) || ['Đủ đạm', '8.000 bước', 'Ngủ 7 tiếng'];
     const hv = S.habits[date] || [];
     const sc = dayScore(date);
-    return `<h2>Thói quen hôm nay</h2><div class="card">
+    return `<h2>Thói quen</h2><div class="card">
       <div class="row"><div class="habits" style="flex:1">
       ${names.map((n, k) => `<label class="habit"><input type="checkbox" class="check" data-action="habit" data-date="${date}" data-k="${k}" ${hv[k] ? 'checked' : ''}> ${esc(n)}</label>`).join('')}
       </div><div style="text-align:center"><div class="score">${sc}/4</div><div class="muted small">Điểm ngày</div></div></div>
@@ -1649,8 +1696,8 @@
     let html = `<h3>${headWhen} không tập ${esc(sessionName(s))}?</h3>
       <div class="muted small">Chọn lý do để xem phương án sắp xếp lại lịch tuần này:</div>
       <div class="reason-row">
-        <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="busy" aria-pressed="${skipReason === 'busy'}">🗓️ Bận đột xuất</button>
-        <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="tired" aria-pressed="${skipReason === 'tired'}">🛌 Mệt, cần nghỉ</button>
+        <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="busy" aria-pressed="${skipReason === 'busy'}">Bận đột xuất</button>
+        <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="tired" aria-pressed="${skipReason === 'tired'}">Mệt, cần nghỉ</button>
       </div>`;
     opts.forEach(o => {
       html += `<div class="opt-card ${o.best ? 'best' : ''}">
@@ -1673,6 +1720,10 @@
     const [y, m] = ym.split('-').map(Number);
     const dt = new Date(y, m - 1 + delta, 1);
     return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`;
+  }
+  function calIcons(cal, hasNote, st, moved) {
+    return (st === 'done' ? UI.icon('check') : '') + (st === 'missed' ? '<em></em>' : '') + (moved ? UI.icon('moved') : '')
+      + (cal.measure ? UI.icon('scale') : '') + (cal.photo ? UI.icon('camera') : '') + (hasNote ? UI.icon('note') : '');
   }
   function renderCalendar() {
     const t = todayISO();
@@ -1699,12 +1750,15 @@
       }
     }
 
-    const legend = `<div class="legend">
-      <span><i style="background:var(--good-soft);border:1px solid var(--good)"></i>Đã tập</span>
-      <span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Tập dở</span>
-      <span><i style="background:var(--miss-soft);border:1px solid var(--miss)"></i>Bỏ lỡ</span>
-      <span><i style="background:color-mix(in srgb, var(--text-2) 14%, var(--surface-2));border:1px solid var(--line)"></i>Nghỉ chủ động</span>
-      <span>↷ đã dời · ⚖️ đo · 📷 ảnh · 📝 ghi chú</span>
+    const legend = `<div class="legend cal-legend">
+      <span class="lg-done">${UI.icon('check')}Đã tập</span>
+      <span class="lg-part"><i></i>Tập dở</span>
+      <span class="lg-miss"><em></em>Chưa tập</span>
+      <span class="lg-rest"><b>8</b>Ngày nghỉ</span>
+      <span>${UI.icon('moved')}Đã dời</span>
+      <span>${UI.icon('scale')}Cân đo</span>
+      <span>${UI.icon('camera')}Chụp ảnh</span>
+      <span>${UI.icon('note')}Có ghi chú</span>
     </div>`;
 
     if (range.weeks > 8) {
@@ -1725,12 +1779,12 @@
       }
       let h = `<h1>${esc(viewProg ? viewProg.name : 'Lịch tập')}</h1>
         ${switchHtml}
-        <div class="muted small">Đã tập ${done}/${sessions} buổi (${range.weeks} tuần) · Bấm vào một ngày để mở hoặc dời buổi.</div>
+        <div class="muted small">Đã tập ${done}/${sessions} buổi. Chạm một ngày để mở hoặc dời buổi.</div>
         ${legend}
         <div class="month-nav">
-          <button type="button" class="navbtn" data-action="cal-month-prev" ${calMonth <= minYM ? 'disabled' : ''} aria-label="Tháng trước">‹</button>
+          <button type="button" class="navbtn" data-action="cal-month-prev" ${calMonth <= minYM ? 'disabled' : ''} aria-label="Tháng trước">${UI.icon('chevronLeft')}</button>
           <div class="mtitle">Tháng ${cm}/${cy}</div>
-          <button type="button" class="navbtn" data-action="cal-month-next" ${calMonth >= maxYM ? 'disabled' : ''} aria-label="Tháng sau">›</button>
+          <button type="button" class="navbtn" data-action="cal-month-next" ${calMonth >= maxYM ? 'disabled' : ''} aria-label="Tháng sau">${UI.icon('chevronRight')}</button>
         </div>
         ${phasesInMonth.length ? `<div class="muted small" style="text-align:center;margin-bottom:8px">${esc(phasesInMonth.join(' · '))}</div>` : ''}
         <div class="card"><div class="grid7">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(w => `<div class="wdh">${w}</div>`).join('')}`;
@@ -1743,7 +1797,7 @@
           const s = sessionFor(d) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
           const st = dayStatus(d);
           const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
-          const icons = `${cal.measure ? '⚖️' : ''}${cal.photo ? '📷' : ''}${hasNote ? '📝' : ''}${st === 'done' ? '✓' : ''}`;
+          const icons = calIcons(cal, hasNote, st, s.moved);
           h += `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="cal-day" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
               <span class="dnum">${parseISO(d).getDate()}</span>
               <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
@@ -1756,7 +1810,7 @@
 
     let h = `<h1>${viewProg ? esc(viewProg.name) : 'Lịch 8 tuần'}</h1>
       ${switchHtml}
-      <div class="muted small">Đã tập ${done}/${sessions} buổi · Bấm vào một ngày để mở hoặc dời buổi.</div>
+      <div class="muted small">Đã tập ${done}/${sessions} buổi. Chạm một ngày để mở hoặc dời buổi.</div>
       ${legend}`;
     for (let mon = mondayOf(range.start); mon <= range.end; mon = addDays(mon, 7)) {
       const getCal = d => (viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d]);
@@ -1771,7 +1825,7 @@
         const s = sessionFor(d) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
         const st = dayStatus(d);
         const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
-        const icons = `${cal.measure ? '⚖️' : ''}${cal.photo ? '📷' : ''}${hasNote ? '📝' : ''}${st === 'done' ? '✓' : ''}`;
+        const icons = calIcons(cal, hasNote, st, s.moved);
         h += `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="cal-day" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
             <span class="dnum">${parseISO(d).getDate()}</span>
             <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
@@ -1785,12 +1839,12 @@
   function calDaySheet(date) {
     const s = sessionFor(date);
     const st = dayStatus(date);
-    const label = { done: 'Đã tập ✅', missed: 'Bỏ lỡ', partial: 'Tập dở', progress: 'Đang tập', rest: 'Nghỉ', skipped: 'Nghỉ chủ động 🛌', today: 'Hôm nay', future: 'Sắp tới' }[st] || '';
+    const label = { done: 'Đã tập', missed: 'Chưa tập', partial: 'Tập dở', progress: 'Đang tập', rest: 'Nghỉ', skipped: 'Nghỉ chủ động', today: 'Hôm nay', future: 'Sắp tới' }[st] || '';
     const title = s.rest ? (s.moved ? 'Nghỉ (buổi đã dời đi)' : 'Nghỉ') : s.day.title;
     const note = S.notes[date];
     const rpeLabel = note && note.feel ? (RPE_OPTS.find(o => o.key === note.feel) || {}).label : '';
     const noteHtml = note && (note.text || rpeLabel)
-      ? `<div class="note">📝 ${rpeLabel ? `<b>${esc(rpeLabel)}</b>` : ''}${rpeLabel && note.text ? ' · ' : ''}${esc(note.text || '')}</div>` : '';
+      ? `<div class="note">${rpeLabel ? `<b>${esc(rpeLabel)}</b>` : ''}${rpeLabel && note.text ? ': ' : ''}${esc(note.text || '')}</div>` : '';
     let html = `<h3>${wdLong(date)} ${dm(date)}</h3><div class="muted">${esc(title)}</div>
       <div class="head-meta"><span class="badge">${label}</span>${s.moved && !s.rest ? `<span class="badge gold">Dời từ ${wdShort(s.src)} ${dm(s.src)}</span>` : ''}</div>
       ${noteHtml}
@@ -1936,7 +1990,7 @@
       <div class="weekly-grid">
         <div class="weekly-item"><b>${doneWorkouts}/${planWorkouts}</b><span>Buổi tập xong</span></div>
         <div class="weekly-item"><b>${totalVol ? fmt(totalVol) + ' kg' : '0 kg'}</b><span>Khối lượng tạ</span></div>
-        <div class="weekly-item"><b>${nutriTxt}</b><span>Đạm / Nước TB</span></div>
+        <div class="weekly-item"><b>${nutriTxt}</b><span>Đạm / nước mỗi ngày</span></div>
       </div>
     </div>`;
   }
@@ -1979,17 +2033,17 @@
       if (dd && dd.measure) plannedMeasureDates.push(d);
     }
 
-    let h = `<div class="card hero">
-        ${range.isTet
-          ? `${UI.renderProgressRing(pct, { size: 112, stroke: 10, label: daysLeft, sub: 'ngày nữa' })}
-             <div class="muted">đến Mùng 1 Tết (${dm(TET)}) · chặng ${elapsed}/${totalSpan} ngày</div>`
-          : `${UI.renderProgressRing(pct, { size: 112, stroke: 10, label: `${pct}%`, sub: 'tiến độ' })}
-             <div class="muted">${esc(range.prog.name)} · ${dm(range.start)}–${dm(range.end)} (còn ${daysLeft} ngày)</div>`}
-      </div>
+    let h = `<h1 class="sr-only">Tiến độ</h1><section class="span-hero">
+        <div class="span-num">${range.isTet ? daysLeft : `${pct}%`}</div>
+        <div class="span-txt"><b>${range.isTet ? (daysLeft > 0 ? 'ngày nữa đến Tết' : 'Chúc mừng năm mới') : esc(range.prog.name)}</b>
+          <span>${range.isTet ? `Đã đi ${elapsed} trong ${totalSpan} ngày` : `Còn ${daysLeft} ngày`}</span></div>
+        <div class="span-bar" role="img" aria-label="Đã qua ${pct}% chặng"><i style="width:${pct}%"></i></div>
+        <div class="span-ends"><span>${dm(range.start)}</span><span>${range.isTet ? `Mùng 1 Tết, ${dm(TET)}` : dm(range.end)}</span></div>
+      </section>
       <div class="tiles">
-        <div class="tile"><div class="v">${doneSessions}/${pastSessions.length}</div><div class="k">Buổi đã tập (tính đến hôm nay)</div></div>
+        <div class="tile"><div class="v">${doneSessions}/${pastSessions.length}</div><div class="k">Buổi đã tập đến hôm nay</div></div>
         <div class="tile"><div class="v">${streak}</div><div class="k">Ngày liên tiếp không bỏ buổi</div></div>
-        <div class="tile"><div class="v">${fmt(Math.round(avg * 10) / 10)}/4</div><div class="k">Điểm ngày TB tuần này</div></div>
+        <div class="tile"><div class="v">${fmt(Math.round(avg * 10) / 10)}/4</div><div class="k">Điểm ngày trung bình tuần này</div></div>
         <div class="tile"><div class="v">${Object.keys(S.photos).filter(d => S.photos[d]).length}/${Math.max(1, plannedPhotoDates.length)}</div><div class="k">Lần chụp ảnh</div></div>
       </div>`;
 
@@ -1998,13 +2052,13 @@
     h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist, range)}</div>`;
 
     const mDates = [...new Set([...plannedMeasureDates, ...Object.keys(S.measures), ...extraMeasureDates])].sort();
-    h += `<h2>Bảng số đo & Mục tiêu</h2><div class="card">
+    h += `<h2>Số đo và mục tiêu</h2><div class="card">
       <div class="muted small">Đặt mục tiêu để hiện đường đứt nét trên biểu đồ.</div>
       <div class="inline-inputs" style="margin-bottom:10px">
         <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="${esc(weightPh)}" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
         <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="nhập cm" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
       </div>
-      ${!paceCheck.ok ? `<div class="pace-warn">⚠️ ${esc(paceCheck.message)}</div>` : ''}
+      ${!paceCheck.ok ? `<div class="pace-warn">${esc(paceCheck.message)}</div>` : ''}
       <table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
       ${mDates.map(d => { const m = S.measures[d] || {}; return `<tr><td>${wdShort(d)} ${dm(d)}</td>
         <td><input inputmode="decimal" data-measure="weight" data-date="${d}" value="${esc(m.weight ?? '')}" aria-label="Cân ngày ${dm(d)}"></td>
@@ -2017,8 +2071,8 @@
       </div>
     </div>`;
 
-    h += `<h2>Chụp ảnh & So sánh Before/After</h2><div class="card"><div class="habits">
-      ${plannedPhotoDates.slice(0, 8).map(d => `<label class="habit"><input type="checkbox" class="check" data-action="photo" data-date="${d}" ${S.photos[d] ? 'checked' : ''}> ${wdShort(d)} ${dm(d)}${d === '2027-02-05' ? ' · ảnh "after"' : ''}${d < t && !S.photos[d] ? ' <span class="muted small">(chưa chụp)</span>' : ''}</label>`).join('')}
+    h += `<h2>Ảnh trước và sau</h2><div class="card"><div class="habits">
+      ${plannedPhotoDates.slice(0, 8).map(d => `<label class="habit"><input type="checkbox" class="check" data-action="photo" data-date="${d}" ${S.photos[d] ? 'checked' : ''}> ${wdShort(d)} ${dm(d)}${d === '2027-02-05' ? ' (ảnh kết quả)' : ''}${d < t && !S.photos[d] ? ' <span class="muted small">(chưa chụp)</span>' : ''}</label>`).join('')}
       </div><div id="ba-container" style="margin-top:12px"><div class="muted small">Đang kiểm tra ảnh lưu trên máy...</div></div></div>`;
 
     const heatEnd = range.weeks > 13 ? addDays(range.start, 13 * 7 - 1) : range.end;
@@ -2067,7 +2121,7 @@
       const allDates = [...new Set(entries.map(e => e.date))];
       const angleTabs = `<div class="seg" style="margin-bottom:8px">${PHOTO_ANGLES.map(a => `<button type="button" data-action="ba-angle" data-angle="${a.key}" aria-pressed="${baAngle === a.key}">${a.label}</button>`).join('')}</div>`;
       if (allDates.length < 2) {
-        box.innerHTML = `${angleTabs}<div class="muted small">Ảnh lưu riêng trên máy bạn (IndexedDB), không gửi lên mạng. Cần ít nhất 2 ngày có ảnh cùng góc để kéo thanh so sánh Before / After (có thể tải ảnh ở các ngày chụp trên màn Hôm nay).</div>`;
+        box.innerHTML = `${angleTabs}<div class="muted small">Ảnh lưu riêng trên máy bạn, không gửi lên mạng. Cần ít nhất 2 ngày có ảnh cùng góc để kéo thanh so sánh trước và sau (có thể tải ảnh ở các ngày chụp trên màn Hôm nay).</div>`;
         return;
       }
       if (!allDates.includes(baBefore)) baBefore = allDates[0];
@@ -2091,9 +2145,9 @@
           </div>
           <input type="range" class="ba-range" min="0" max="100" value="50" data-action="ba-slide" aria-label="Thanh trượt so sánh trước và sau">
         </div>
-        <div class="muted small" style="margin-top:6px">Ảnh lưu riêng trên máy bạn (IndexedDB), không gửi lên mạng.</div>`;
+        <div class="muted small" style="margin-top:6px">Ảnh lưu riêng trên máy bạn, không gửi lên mạng.</div>`;
     } catch (e) {
-      box.innerHTML = '<div class="muted small">Trình duyệt hiện không hỗ trợ lưu ảnh cục bộ (IndexedDB).</div>';
+      box.innerHTML = '<div class="muted small">Trình duyệt hiện không hỗ trợ lưu ảnh trên máy.</div>';
     }
   }
 
@@ -2243,7 +2297,7 @@
         <div class="wiz-field"><span>Chọn đúng ${d.daysPerWeek} thứ tập (đang chọn ${d.trainingDays.length})</span>
           <div class="dow-grid">${WIZ_DOW_ORDER.map(dow => `<button type="button" class="dow-btn" data-action="wiz-dow" data-val="${dow}" aria-pressed="${d.trainingDays.includes(dow)}">${WIZ_DOW_LBL[dow]}</button>`).join('')}</div>
         </div>
-        ${consec >= 3 ? `<div class="warn-box">⚠️ Bạn đang chọn ${consec} ngày liên tiếp — nên xen ngày nghỉ để cơ hồi phục.
+        ${consec >= 3 ? `<div class="warn-box">Bạn đang chọn ${consec} ngày liên tiếp, nên xen ngày nghỉ để cơ hồi phục.
           <div style="margin-top:6px"><button type="button" class="btn sm" data-action="wiz-suggest-days">Gợi ý bộ ngày giãn đều (${suggestedDays.map(x => WIZ_DOW_LBL[x]).join(', ')})</button></div></div>` : ''}
         <div class="wiz-field"><span>Thời lượng mỗi buổi</span>
           <div class="seg">${[30, 45, 60].map(m => `<button type="button" data-action="wiz-min" data-val="${m}" aria-pressed="${d.minutes === m}">${m} phút</button>`).join('')}</div>
@@ -2381,9 +2435,8 @@
         </div>
       </div>
 
-      <h2>Chương trình tập & Lộ trình mở rộng</h2>
+      <h2>Chương trình tập</h2>
       <div class="card">
-        <div class="muted small" style="margin-bottom:8px">Kiến trúc app đã chuẩn bị sẵn bộ lọc giới tính (Nam/Nữ) và tự đổi bài theo dụng cụ đang có.</div>
         <div class="roadmap-list">${PROGRAMS.map(p => `<div class="roadmap-card ${p.status === 'active' ? 'active' : ''}">
           <div class="roadmap-head">
             <span>${esc(p.title)}</span>
@@ -2398,7 +2451,7 @@
       <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-action="default-mode" data-mode="${k}" aria-pressed="${S.defaultMode === k}">${v}</button>`).join('')}</div>
       <div class="muted small" style="margin-top:6px">Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>
 
-      <h2>Mục tiêu Đạm & Nước hằng ngày</h2>
+      <h2>Mục tiêu đạm và nước</h2>
       <div class="card">
         <div class="muted small">Khi cộng đủ mục tiêu Đạm trong ngày, app tự động tick thói quen <b>Đủ đạm</b>.${programForDate(todayISO()) ? ' (Đang áp dụng cho lịch hiện tại.)' : ''}</div>
         <div class="inline-inputs">
@@ -2410,7 +2463,7 @@
       <h2>Sao lưu dữ liệu</h2>
       <div class="card">
         <div class="muted small">Dữ liệu chỉ nằm trong trình duyệt của máy này. ${backupStatus}</div>
-        ${needBackupWarn ? `<div class="backup-warn">⚠️ Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
+        ${needBackupWarn ? `<div class="backup-warn">Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
         <div class="actions" style="display:grid;gap:8px;margin-top:10px">
           <button class="btn primary" id="export-btn" data-action="export">Xuất file sao lưu</button>
           <label class="btn" style="text-align:center">Nhập từ file sao lưu<input type="file" accept="application/json,.json" data-action="import" hidden></label>
@@ -2598,8 +2651,8 @@
     const date = el.dataset.date || curDate;
     const bi = el.dataset.block;
     switch (a) {
-      case 'day-prev': curDate = addDays(curDate, -1); render(true); window.scrollTo(0, 0); break;
-      case 'day-next': curDate = addDays(curDate, 1); render(true); window.scrollTo(0, 0); break;
+      case 'day-prev': turnPage(-1); break;
+      case 'day-next': turnPage(1); break;
       case 'day-today': go('today', todayISO()); break;
       case 'goto-date': closeSheet(); go('today', date); break;
       case 'mode': S.modeByDate[curDate] = el.dataset.mode; save(); rerender(); break;
@@ -2671,7 +2724,7 @@
         const open = !c.classList.contains('open');
         c.classList.toggle('open', open);
         el.setAttribute('aria-expanded', open ? 'true' : 'false');
-        el.textContent = open ? 'Ẩn hướng dẫn ▴' : 'Hướng dẫn ▾';
+        el.innerHTML = `${open ? 'Ẩn hướng dẫn' : 'Hướng dẫn'} ${UI.icon('chevronDown')}`;
         if (open) POSE.mountAll(c);
         else POSE.sync();
         break;

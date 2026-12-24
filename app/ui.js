@@ -8,7 +8,7 @@
     library: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     progress: '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/>',
     more: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-    flame: '<path d="M12 2c1 4-2 6-2 10a4 4 0 0 0 8 0c0-3-2-5-3-7-1 2-2 2-3-3z"/><path d="M8.5 14.5A3.5 3.5 0 0 0 12 18"/>',
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
     lotus: '<path d="M12 3c2 3 3 6 3 9a3 3 0 0 1-6 0c0-3 1-6 3-9z"/><path d="M5 10c3 1 5 3 6 6-3 1-6-1-7-4z"/><path d="M19 10c-3 1-5 3-6 6 3 1 6-1 7-4z"/>',
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
     heart: '<path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-4.5A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z"/>',
@@ -23,6 +23,10 @@
     close: '<path d="M18 6 6 18M6 6l12 12"/>',
     sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/>',
     sparkles: '<path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9z"/>',
+    chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+    chevronRight: '<polyline points="9 18 15 12 9 6"/>',
+    moved: '<path d="M4 17v-3a5 5 0 0 1 5-5h11"/><path d="m16 5 4 4-4 4"/>',
+    bed: '<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.5" r="1.5"/>',
     check: '<polyline points="20 6 9 17 4 12"/>',
     chevronDown: '<polyline points="6 9 12 15 18 9"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
@@ -34,6 +38,69 @@
     gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
     calendarPlus: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
   };
+
+  // ----- Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7) -----
+  const TZ = 7;
+  function jdOf(d, m, y) {
+    const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+    return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+  }
+  function newMoonDay(k) {
+    const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
+    let jd = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    jd += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    const Mp = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    let c = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+    c += -0.4068 * Math.sin(Mp * dr) + 0.0161 * Math.sin(dr * 2 * Mp) - 0.0004 * Math.sin(dr * 3 * Mp);
+    c += 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mp)) - 0.0074 * Math.sin(dr * (M - Mp));
+    c += 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mp));
+    c += 0.0010 * Math.sin(dr * (2 * F - Mp)) + 0.0005 * Math.sin(dr * (2 * Mp + M));
+    const dT = -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return Math.floor(jd + c - dT + 0.5 + TZ / 24);
+  }
+  function sunSector(jdn) {
+    const T = (jdn - 2451545.5 - TZ / 24) / 36525, T2 = T * T, dr = Math.PI / 180;
+    const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    const DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M)
+      + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    let L = (L0 + DL) * dr;
+    L -= Math.PI * 2 * Math.floor(L / (Math.PI * 2));
+    return Math.floor(L / Math.PI * 6);
+  }
+  function lunarMonth11(y) {
+    const k = Math.floor((jdOf(31, 12, y) - 2415021) / 29.530588853);
+    const nm = newMoonDay(k);
+    return sunSector(nm) >= 9 ? newMoonDay(k - 1) : nm;
+  }
+  function lunarDate(isoDate) {
+    const [y, m, d] = String(isoDate).split('-').map(Number);
+    const day = jdOf(d, m, y);
+    const k = Math.floor((day - 2415021.076998695) / 29.530588853);
+    let start = newMoonDay(k + 1);
+    if (start > day) start = newMoonDay(k);
+    let a11 = lunarMonth11(y), b11 = a11;
+    if (a11 >= start) a11 = lunarMonth11(y - 1);
+    else b11 = lunarMonth11(y + 1);
+    const diff = Math.floor((start - a11) / 29);
+    let month = diff + 11, leap = false;
+    if (b11 - a11 > 365) {
+      const kk = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+      let i = 1, last, arc = sunSector(newMoonDay(kk + 1));
+      do { last = arc; i++; arc = sunSector(newMoonDay(kk + i)); } while (arc !== last && i < 14);
+      const off = i - 1;
+      if (diff >= off) { month = diff + 10; leap = diff === off; }
+    }
+    if (month > 12) month -= 12;
+    return { day: day - start + 1, month, leap };
+  }
+  function lunarText(isoDate) {
+    const l = lunarDate(isoDate);
+    const mName = l.month === 1 ? 'tháng Giêng' : (l.month === 12 ? 'tháng Chạp' : `tháng ${l.month}`);
+    return `${l.day <= 10 ? 'mùng ' : ''}${l.day} ${mName}${l.leap ? ' nhuận' : ''}`;
+  }
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -70,7 +137,7 @@
     document.body.appendChild(cv);
     const ctx = cv.getContext('2d');
     ctx.scale(dpr, dpr);
-    const colors = ['#c8322a', '#e0a84a', '#2f7d4f', '#ff6a5c', '#f6c454'];
+    const colors = ['#c9202b', '#f4b81f', '#0f5a3c', '#f29bab', '#ffffff'];
     const parts = Array.from({ length: 68 }, () => ({
       x: W * (0.2 + Math.random() * 0.6),
       y: H * 0.58 + (Math.random() - 0.5) * 40,
@@ -143,5 +210,5 @@
     </div>`;
   }
 
-  window.APP_UI = { ICONS, icon, renderProgressRing, renderPoseViewer, launchTetConfetti };
+  window.APP_UI = { ICONS, icon, renderProgressRing, renderPoseViewer, launchTetConfetti, lunarDate, lunarText };
 })();
