@@ -56,14 +56,24 @@ window.Buddy = (() => {
   // FACE_GLSL dùng chung cho tranh nguyên và cho cái đầu rời của bộ khớp.
   const FACE_GLSL = `#version 300 es
 precision highp float;
-out vec4 o; uniform vec4 uUV; uniform sampler2D uT,uA; uniform float uPx,uTime,uSy,uJump,uLean,uNod,uNy,uBreath,uBlink,uHappy,uEar,uWind,uGlow,uArm,uArmX,uArmY,uDb,uMouth,uLookX,uLookY,uWink,uX,uRoll,uSpin,uZoom;
+out vec4 o; uniform vec4 uUV; uniform sampler2D uT,uA,uN,uD; uniform float uYaw,uPitch,uLod; uniform float uPx,uTime,uSy,uJump,uLean,uNod,uNy,uBreath,uBlink,uHappy,uEar,uWind,uGlow,uArm,uArmX,uArmY,uDb,uMouth,uLookX,uLookY,uWink,uX,uRoll,uSpin,uZoom;
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec2 rot(vec2 p,vec2 c,float a){p-=c;float s=sin(a),k=cos(a);return vec2(k*p.x-s*p.y,s*p.x+k*p.y)+c;}
 vec2 uvOf(vec2 P){return P*uUV.xy+uUV.zw;}
 float ga(vec2 p,vec2 c,float r){p-=c;return exp(-dot(p,p)/(r*r));}
 vec4 part(vec2 q,vec2 o0,vec2 sz){if(q.x<0.||q.y<0.||q.x>sz.x||q.y>sz.y)return vec4(0);return texture(uA,(o0+q)/512.,-.75);}
 float h1(float n){return fract(sin(n*91.7)*43758.5);}
-vec4 tex(vec2 P,float b){vec2 u=uvOf(P);if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return vec4(0);return texture(uT,u,b);}
+vec4 tex(vec2 P,float b){vec2 u=uvOf(P);if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return vec4(0);return textureLod(uT,u,max(0.,uLod+b));}
+// độ sâu và pháp tuyến của tranh (lan-sau.webp và nửa trái của lan-noi.webp)
+vec2 relUV(vec2 P){ return clamp((P-vec2(90.,115.))*.7+vec2(93.,1.),vec2(2),vec2(1214)); }
+vec2 nor(vec2 P){ return textureLod(uN,relUV(P)*.5/vec2(1280.,704.),0.).xy*2.-1.; }
+float dep(vec2 P){ return textureLod(uD,relUV(P)/1216.,0.).r*480.-80.; }
+// xoay khối: dò từ gần ra xa dọc tia nhìn, gặp bề mặt đầu tiên thì dừng nên phần khuất bị che đúng như vật thật
+vec2 turn(vec2 S,vec2 v,float zc){ if(abs(v.x)+abs(v.y)<.004||S.x<200.||S.x>1620.||S.y<60.) return S; float z=400.,h=33.; vec2 P=S; for(int i=0;i<14;i++){ P=S-v*(z-zc); if(dep(P)>=z) break; z-=h; } float a=z,b=z+h; for(int i=0;i<5;i++){ float m=(a+b)*.5; if(dep(S-v*(m-zc))>=m) a=m; else b=m; } return S-v*(a-zc); }
+// chiếu sáng theo khối: sáng từ trên bên trái, viền sáng ở mép, bóng loáng nhẹ
+vec3 lit(vec4 c,vec2 n,float gloss){ vec3 N=normalize(vec3(n,sqrt(max(.05,1.-dot(n,n))))), L=normalize(vec3(-.42,-.62,.85)); float d=dot(N,L), k=.80+.29*ss(-.25,1.,d), e=1.-N.z;
+  vec3 r=c.rgb*mix(vec3(.93,.90,1.0),vec3(1.03,1.015,.985),ss(-.1,.9,d))*k*1.03; r+=c.rgb*.2*e*e*max(0.,dot(N.xy,vec2(-.6,-.8)));   // mép đón sáng
+  r+=c.a*gloss*pow(max(0.,dot(N,normalize(L+vec3(0,0,1)))),22.)*vec3(1.,.97,.9); return r; }
 // mí mắt: M tâm, L nửa dài, T cao trên, B sâu dưới, s hướng đuôi mắt
 void lid(inout vec4 c,vec2 P,vec2 M,float ang,float L,float T,float B,float s){
   vec2 e=rot(P,M,ang)-M; float u=e.x/L; if(abs(u)>1.12) return; float k=max(0.,1.-u*u);
@@ -96,7 +106,7 @@ vec2 jaw(vec2 P,out vec4 m){
   const FRAG = FACE_GLSL + `void main(){
   vec2 q=vec2(gl_FragCoord.x,uPx-gl_FragCoord.y)/uPx, S=vec2(822.+(q.x-.5)*2000.,1815.-(.93-q.y)*2000.), P=S, F=vec2(720.,1790.), O=vec2(800.,1080.);
   P.x-=uX; P.y+=uJump; P=O+(P-O)/uZoom; P=rot(P,O,-uRoll);
-  float cs=cos(uSpin); P.x=O.x+(P.x-O.x)/(abs(cs)<.07?(cs<0.?-.07:.07):cs);
+  float cs=cos(uSpin); P.x=O.x+(P.x-O.x)/((cs<0.?-1.:1.)*(.62+.38*abs(cs)));
   P=rot(P,F,-uLean); P.y=F.y+(P.y-F.y)/uSy; P.x=F.x+(P.x-F.x)*mix(1.,sqrt(uSy),.8);
   // nhịp thở ở ngực
   vec2 C=vec2(800.,1390.); vec2 Q; P=C+(P-C)*(1.-.022*uBreath*ga(P,C,330.));
@@ -107,6 +117,9 @@ vec2 jaw(vec2 P,out vec4 m){
   // đầu nghiêng, gật
   float hw=ss(1330.,1060.,P.y)*(1.-ss(560.,430.,P.x)*ss(760.,880.,P.y));
   P=mix(P,rot(P-vec2(0.,uNy),vec2(840.,1190.),-uNod),hw); Q=mix(P,Q,ss(.0,.35,abs(uArm)+abs(uArmY)*.01));
+  // xoay đầu và thân quanh trục đứng
+  float tw3=ss(1240.,1080.,P.y); P=turn(P,vec2(sin(uYaw),sin(uPitch)*.8)*mix(.3*ss(1800.,1500.,P.y),1.,tw3),mix(0.,120.,tw3)); Q.x-=sin(uYaw)*42.*ss(1500.,1200.,Q.y);
+  vec2 rl=nor(P);
   // tai
   P=mix(P,rot(P,vec2(500.,760.),uEar),ga(P,vec2(385.,610.),125.)); P=mix(P,rot(P,vec2(1300.,790.),-uEar),ga(P,vec2(1465.,670.),125.));
   // chóp tóc, dải lụa, tua ngọc bội
@@ -116,8 +129,9 @@ vec2 jaw(vec2 P,out vec4 m){
   // gió lướt trên lông, chừa khuôn mặt
   float fw=(1.-ga(P,vec2(890.,930.),330.)); P+=fw*1.7*uWind*vec2(sin(P.y*.045+P.x*.02-uTime*3.),cos(P.x*.05-uTime*2.4));
   vec4 mo; P=jaw(P,mo); vec2 G=gaze(gaze(P,vec2(722.,889.),-.37,86.,60.),vec2(1076.,917.),.272,90.,66.);
-  vec4 c=tex(G,-.75); c.rgb=mix(c.rgb,mo.rgb*c.a,mo.a);
+  vec4 c=tex(G,-.35); c.rgb=mix(c.rgb,mo.rgb*c.a,mo.a);
   lid(c,P,vec2(722.,889.),-.37,86.,60.,37.,-1.); lid(c,P,vec2(1076.,917.),.272,90.,66.,40.,1.);
+  c.rgb=lit(c,rl+vec2(sin(uYaw)*tw3*.8,0.),.05);
   // cánh tay rời xoay quanh khuỷu; quả tạ nằm sau bàn tay
   vec2 E=vec2(1165.,1385.), A=rot(Q-vec2(uArmX,uArmY),E,-uArm); A+=1.2*uWind*vec2(sin(A.y*.05-uTime*3.),0.);
   // bắp tay nối vai với khuỷu, nằm sau thân
@@ -125,7 +139,7 @@ vec2 jaw(vec2 P,out vec4 m){
     c+=(1.-c.a)*part((z-vec2(1010.,1140.))*.7,vec2(210.,8.),vec2(182.,217.)); }
   float sd=0.; { vec2 B=A+vec2(16.,-14.); sd=part((B-vec2(1030.,1020.))*.7,vec2(8.),vec2(190.,330.)).a; } c.rgb*=1.-.22*sd*ss(.0,.3,uArm);
   if(uDb>.01){ vec4 d=part((A-vec2(959.,1028.))*.7,vec2(8.,360.),vec2(301.,140.))*uDb; c=d+c*(1.-d.a); }
-  vec4 am=part((A-vec2(1030.,1020.))*.7,vec2(8.),vec2(190.,330.)); c=am+c*(1.-am.a);
+  vec4 am=part((A-vec2(1030.,1020.))*.7,vec2(8.),vec2(190.,330.)); { vec2 a=(vec2(833.0,378.0)+(A-vec2(1030.,1019.3)-vec2(21.4,18.6))*.7)*.5+vec2(640.,0.); vec2 n=textureLod(uN,a/vec2(1280.,704.),0.).xy*2.-1.; am.rgb=lit(am,rot(n,vec2(0.),uArm),.03); } c=am+c*(1.-am.a);
   // sừng sáng và hào quang theo cấp
   if(uGlow>.5){ float an=ss(560.,470.,P.y)*(1.-ga(vec2(P.x,0.),vec2(930.,0.),180.)*1.)*step(.01,c.a); an*=ss(.45,.8,dot(c.rgb,vec3(.35,.45,.2))/max(c.a,.01));
     c.rgb+=c.a*an*vec3(.32,.26,.1)*(.75+.25*sin(uTime*2.4)); }
@@ -137,7 +151,7 @@ vec2 jaw(vec2 P,out vec4 m){
   if(uGlow>.5) for(int i=0;i<9;i++){ float n=float(i)+1., sp=.09+.07*h1(n), t=fract(uTime*sp+h1(n+7.)); vec2 g=vec2(300.+1080.*h1(n+3.)+40.*sin(uTime+n),1700.-1500.*t); float z=length(S-g); float w=ss(11.+5.*h1(n),0.,z)+.35*ss(38.,0.,z); w*=sin(t*3.1416); r=r*(1.-w*.3)+vec4(1.,.9,.5,1.)*w*.9; }
   o=clamp(r,0.,1.);
 }`;
-  const art = new Image(), armArt = new Image(), rigArt = new Image(); let artOk = false, rigOk = false;
+  const art = new Image(), armArt = new Image(), rigArt = new Image(), reliefArt = new Image(), depthArt = new Image(); let artOk = false, rigOk = false;
   let gc = null, gl = null, U = null, prog = null;
   function initGL() {
     U = null; rigOk = false;
@@ -163,26 +177,34 @@ vec2 jaw(vec2 P,out vec4 m){
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       });
-      gl.uniform1i(gl.getUniformLocation(p, 'uT'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 1);
+      gl.uniform1i(gl.getUniformLocation(p, 'uT'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uN'), 3);
+      gl.uniform1i(gl.getUniformLocation(p, 'uD'), 4);
       gl.uniform4f(gl.getUniformLocation(p, 'uUV'), .7 / 1216, .7 / 1216, 30 / 1216, -79.5 / 1216);
-      U = {}; ['Px', 'Time', 'Glow', ...Object.keys(REST)].forEach(k => { U[k] = gl.getUniformLocation(p, 'u' + k); });
+      [[reliefArt, 128], [depthArt, 43]].forEach(([im, v], i) => {      // thiếu tranh thì dùng mặt phẳng: vẫn hiện, chỉ không nổi khối
+        gl.activeTexture(gl.TEXTURE3 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        if (im.naturalWidth) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([v, v, v, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      });
+      U = {}; ['Px', 'Time', 'Glow', 'Lod', ...Object.keys(REST)].forEach(k => { U[k] = gl.getUniformLocation(p, 'u' + k); });
       rigOk = rigArt.naturalWidth > 0 && RIG.init(gl, rigArt, FACE_GLSL);
     } catch (e) { console.error(e); U = null; }
   }
-  let left = 3;
-  rigArt.onerror = () => { if (!--left) begin(); };
-  art.onload = armArt.onload = rigArt.onload = () => { if (!--left) begin(); };
+  let left = 5;
+  rigArt.onerror = reliefArt.onerror = depthArt.onerror = () => { if (!--left) begin(); };
+  art.onload = armArt.onload = rigArt.onload = reliefArt.onload = depthArt.onload = () => { if (!--left) begin(); };
   function begin() { artOk = true; initGL(); if (still()) paintAll(); else kick(); }
 
   // ---------- Dáng của từng động tác ----------
   // Mọi số đều là "lệch bao nhiêu so với tranh". Arm: góc cẳng tay (radian, dương là mở ra ngoài), Db: có cầm tạ.
-  const REST = { Sy: 1, Jump: 0, Lean: 0, Nod: 0, Ny: 0, Breath: 0, Blink: 0, Happy: 0, Ear: 0, Wind: 1, Arm: 0, ArmX: 0, ArmY: 0, Db: 0, Mouth: 0, LookX: 0, LookY: 0, Wink: 0, X: 0, Roll: 0, Spin: 0, Zoom: 1 };
+  const REST = { Sy: 1, Jump: 0, Lean: 0, Nod: 0, Ny: 0, Breath: 0, Blink: 0, Happy: 0, Ear: 0, Wind: 1, Arm: 0, ArmX: 0, ArmY: 0, Db: 0, Mouth: 0, LookX: 0, LookY: 0, Wink: 0, X: 0, Roll: 0, Spin: 0, Zoom: 1, Yaw: 0, Pitch: 0 };
   const TAU = Math.PI * 2, sin = Math.sin, cl = t => Math.max(0, Math.min(1, t)), ez = t => { t = cl(t); return t * t * (3 - 2 * t); };
   const up = (p, a, b) => ez((p - a) / (b - a));                       // 0 -> 1 trong khoảng a..b
   const hold = (p, a, b, c, d) => up(p, a, b) * (1 - up(p, c, d));     // lên, giữ, xuống
   const DOB = {                                                       // w: độ gắng sức 0..1; ph: vị trí trong vòng 0..1
     idle(m, k, p, t) { const b = sin(p * TAU); m.Nod = .018 * b; m.Ny = 5 * b; m.Sy = 1 + .006 * b; },
-    sleep(m, k, p) { const b = sin(p * TAU); m.Blink = 1; m.Nod = .085 + .012 * b; m.Ny = 26 + 9 * b; m.Sy = .955 + .012 * b; m.Breath = 1.6 * b; m.Wind = .45; m.Ear = -.12; m.Mouth = .1 + .08 * b; m.fx = 'zzz'; },
+    sleep(m, k, p) { const b = sin(p * TAU); m.Yaw = .3; m.Pitch = .2 + .03 * b; m.Blink = 1; m.Nod = .085 + .012 * b; m.Ny = 26 + 9 * b; m.Sy = .955 + .012 * b; m.Breath = 1.6 * b; m.Wind = .45; m.Ear = -.12; m.Mouth = .1 + .08 * b; m.fx = 'zzz'; },
     rest(m, k, p) { const b = sin(p * TAU); m.Breath = 1.9 * b; m.Ny = 10 * b; m.Sy = 1 + .014 * b; m.Ear = -.08; m.Mouth = .34 + .16 * b; m.fx = 'sweat'; },
     // --- tập ---
     squat(m, k) { m.Sy = 1 - .18 * k; m.Ny = 26 * k; m.Ear = -.2 * k; m.Wind = 1 + k; m.Arm = .42; m.ArmY = 26 * k; m.Db = 1; m.Mouth = .3 * k; m.fx = 'sweat'; },
@@ -195,20 +217,36 @@ vec2 jaw(vec2 P,out vec4 m){
     cheer(m, k, p, t) { const a = sin(Math.PI * p); m.Jump = 100 * a; m.Sy = 1 - .13 * Math.pow(1 - a, 4) + .05 * a; m.Nod = .06 * sin(t * 3.3); m.Ear = .32 * a - .1; m.Happy = 1; m.Wind = 2; m.Arm = .55 + .3 * sin(t * 13); m.ArmY = -60 * a; m.Mouth = .55 + .35 * a; m.fx = 'star'; },
     // --- trò diễn ---
     wave(m, k, p, t) { const e = hold(p, 0, .16, .82, 1); m.Arm = e * (.62 + .24 * sin(t * 11)); m.ArmY = -34 * e; m.Nod = -.07 * e; m.Happy = hold(p, .1, .2, .7, .8); m.Mouth = .55 * e; m.Ear = .1 * sin(t * 9) * e; },
-    look(m, k, p) { const e = hold(p, 0, .12, .88, 1), s = sin(p * TAU); m.LookX = 14 * cl(1.6 * Math.abs(s)) * Math.sign(s) * e; m.LookY = -3 * e; m.Nod = .05 * s * e; m.Ear = .12 * sin(p * TAU * 2) * e; },
-    curious(m, k, p) { const e = hold(p, 0, .2, .8, 1); m.Nod = .15 * e; m.Ny = -8 * e; m.LookX = 7 * e; m.LookY = -6 * e; m.Ear = .26 * e; m.Mouth = .16 * e; m.fx = 'ask'; },
-    yawn(m, k, p) { const e = hold(p, .05, .38, .62, .88); m.Mouth = 1.15 * e; m.Blink = hold(p, .08, .3, .7, .92); m.Ny = -24 * e; m.Nod = -.05 * e; m.Ear = -.26 * e; m.Sy = 1 + .035 * e; m.Arm = .12 * e; },
-    shake(m, k, p, t) { const e = hold(p, .05, .2, .7, 1); m.Nod = .1 * sin(t * 34) * e; m.Lean = .016 * sin(t * 34 + 1.2) * e; m.Ear = .3 * sin(t * 34 + .8) * e; m.Wind = 1 + 5 * e; m.Blink = e; m.X = 7 * sin(t * 34 + 2) * e; },
-    wink(m, k, p) { const e = hold(p, .08, .22, .72, .9); m.Wink = e; m.Nod = .08 * e; m.Mouth = .42 * e; m.Ear = .15 * e; m.Sy = 1 + .015 * e; m.fx = 'heart'; },
+    look(m, k, p) { const e = hold(p, 0, .12, .88, 1), s = sin(p * TAU); m.LookX = 14 * cl(1.6 * Math.abs(s)) * Math.sign(s) * e; m.LookY = -3 * e; m.Yaw = .56 * cl(1.5 * Math.abs(s)) * Math.sign(s) * e; m.Nod = .04 * s * e; m.Ear = .12 * sin(p * TAU * 2) * e; },
+    curious(m, k, p) { const e = hold(p, 0, .2, .8, 1); m.Yaw = .3 * e; m.Pitch = -.1 * e; m.Nod = .15 * e; m.Ny = -8 * e; m.LookX = 7 * e; m.LookY = -6 * e; m.Ear = .26 * e; m.Mouth = .16 * e; m.fx = 'ask'; },
+    yawn(m, k, p) { const e = hold(p, .05, .38, .62, .88); m.Pitch = -.26 * e; m.Yaw = -.16 * e; m.Mouth = 1.15 * e; m.Blink = hold(p, .08, .3, .7, .92); m.Ny = -24 * e; m.Nod = -.05 * e; m.Ear = -.26 * e; m.Sy = 1 + .035 * e; m.Arm = .12 * e; },
+    shake(m, k, p, t) { const e = hold(p, .05, .2, .7, 1); m.Yaw = .45 * sin(t * 30) * e; m.Nod = .1 * sin(t * 34) * e; m.Lean = .016 * sin(t * 34 + 1.2) * e; m.Ear = .3 * sin(t * 34 + .8) * e; m.Wind = 1 + 5 * e; m.Blink = e; m.X = 7 * sin(t * 34 + 2) * e; },
+    wink(m, k, p) { const e = hold(p, .08, .22, .72, .9); m.Yaw = -.3 * e; m.Wink = e; m.Nod = .08 * e; m.Mouth = .42 * e; m.Ear = .15 * e; m.Sy = 1 + .015 * e; m.fx = 'heart'; },
     stretch(m, k, p) { const d = hold(p, 0, .18, .24, .4), e = hold(p, .28, .48, .74, .95); m.Sy = 1 - .15 * d + .1 * e; m.Ny = 14 * d - 24 * e; m.Blink = e; m.Arm = .55 * e; m.ArmX = 18 * e; m.ArmY = -130 * e; m.Mouth = .5 * e; m.Lean = -.05 * e; m.Ear = -.2 * e; },
     hop(m, k, p) { const q = (p * 4) % 1, a = sin(Math.PI * q), i = Math.floor(p * 4), xs = [0, 110, 0, -110, 0]; m.Jump = 90 * a; m.X = xs[i] + (xs[i + 1] - xs[i]) * ez(q); m.Sy = 1 - .1 * Math.pow(1 - a, 4) + .04 * a; m.Lean = .05 * Math.sign(xs[i + 1] - xs[i]) * a; m.Ear = .3 * a - .1; m.Mouth = .35; m.Arm = .4 * a; m.Wind = 1.8; },
     flip(m, k, p) { const d = hold(p, 0, .13, .16, .26), a = cl((p - .2) / .56), h = sin(Math.PI * a), l = hold(p, .75, .81, .84, 1); m.Sy = 1 - .2 * d - .16 * l; m.Jump = 300 * h; m.Roll = -TAU * ez(a); m.Zoom = 1 - .24 * h; m.Happy = up(p, .76, .84); m.Mouth = .6 * up(p, .2, .4); m.Wind = 2; m.Arm = .5 * h; m.fx = p > .76 ? 'star' : ''; },
-    spin(m, k, p) { const a = up(p, .1, .8), h = hold(p, .08, .2, .7, .82); m.Spin = TAU * 2 * a; m.Jump = 60 * h; m.Sy = 1 + .05 * h - .1 * hold(p, 0, .06, .08, .14) - .1 * hold(p, .8, .85, .87, 1); m.Arm = .7 * h; m.Happy = up(p, .74, .84); m.Mouth = .5 * up(p, .6, .8); m.Wind = 2; m.fx = p > .78 ? 'star' : ''; },
-    laugh(m, k, p, t) { const e = hold(p, 0, .12, .85, 1), j = Math.abs(sin(t * 11)); m.Happy = e; m.Mouth = e * (.62 + .3 * j); m.Sy = 1 - .035 * j * e; m.Ny = 12 * j * e; m.Nod = -.07 * e; m.Lean = .02 * sin(t * 5.5) * e; m.Ear = .12 * j * e; },
+    spin(m, k, p) { const a = up(p, .1, .8), h = hold(p, .08, .2, .7, .82); m.Spin = TAU * 2 * a; m.Yaw = .6 * sin(m.Spin * 2) * h; m.Jump = 60 * h; m.Sy = 1 + .05 * h - .1 * hold(p, 0, .06, .08, .14) - .1 * hold(p, .8, .85, .87, 1); m.Arm = .7 * h; m.Happy = up(p, .74, .84); m.Mouth = .5 * up(p, .6, .8); m.Wind = 2; m.fx = p > .78 ? 'star' : ''; },
+    laugh(m, k, p, t) { const e = hold(p, 0, .12, .85, 1), j = Math.abs(sin(t * 11)); m.Pitch = -.2 * e; m.Yaw = .22 * sin(t * 2.4) * e; m.Happy = e; m.Mouth = e * (.62 + .3 * j); m.Sy = 1 - .035 * j * e; m.Ny = 12 * j * e; m.Nod = -.07 * e; m.Lean = .02 * sin(t * 5.5) * e; m.Ear = .12 * j * e; },
     highfive(m, k, p) { const e = hold(p, 0, .18, .85, 1), hit = hold(p, .26, .36, .44, .6); m.Arm = .55 * e - .12 * hit; m.ArmX = 10 * e - 30 * hit; m.ArmY = -50 * e - 70 * hit; m.Jump = 60 * hit; m.Lean = -.04 * hit; m.Sy = 1 + .04 * hit; m.Mouth = .75 * e; m.Happy = up(p, .34, .4) * (1 - up(p, .85, 1)); m.Ear = .28 * hit; m.fx = p > .34 ? 'star' : ''; },
-    dance(m, k, p, t) { const e = hold(p, 0, .1, .9, 1), b = sin(t * 7.4); m.X = 46 * b * e; m.Lean = .07 * b * e; m.Nod = -.12 * b * e; m.Sy = 1 - .06 * Math.abs(sin(t * 7.4 + .8)) * e; m.Arm = e * (.6 + .4 * b); m.ArmY = -40 * e; m.Happy = p > .45 && p < .9 ? 1 : 0; m.Mouth = .45 * e; m.Ear = .2 * b * e; m.Wind = 1.8; m.fx = 'note'; },
-    flex(m, k, p, t) { const e = hold(p, 0, .1, .9, 1), c = .5 - .5 * Math.cos(cl((p - .1) / .64) * TAU * 2); m.Db = hold(p, .02, .08, .9, .96); m.Arm = e * (1.5 - 1.15 * c); m.ArmX = 16 * e; m.LookX = 11 * e; m.LookY = (6 - 9 * c) * e; m.Mouth = .3 * c * e; m.Nod = .05 * c * e; m.Wink = hold(p, .76, .8, .88, .94); m.fx = p > .74 ? 'star' : 'sweat'; },
+    dance(m, k, p, t) { const e = hold(p, 0, .1, .9, 1), b = sin(t * 7.4); m.Yaw = -.34 * b * e; m.X = 46 * b * e; m.Lean = .07 * b * e; m.Nod = -.12 * b * e; m.Sy = 1 - .06 * Math.abs(sin(t * 7.4 + .8)) * e; m.Arm = e * (.6 + .4 * b); m.ArmY = -40 * e; m.Happy = p > .45 && p < .9 ? 1 : 0; m.Mouth = .45 * e; m.Ear = .2 * b * e; m.Wind = 1.8; m.fx = 'note'; },
+    flex(m, k, p, t) { m.Yaw = .42 * hold(p, 0, .1, .7, .78); const e = hold(p, 0, .1, .9, 1), c = .5 - .5 * Math.cos(cl((p - .1) / .64) * TAU * 2); m.Db = hold(p, .02, .08, .9, .96); m.Arm = e * (1.5 - 1.15 * c); m.ArmX = 16 * e; m.LookX = 11 * e; m.LookY = (6 - 9 * c) * e; m.Mouth = .3 * c * e; m.Nod = .05 * c * e; m.Wink = hold(p, .76, .8, .88, .94); m.fx = p > .74 ? 'star' : 'sweat'; },
   };
+  // Đầu quay tự nhiên: vài giây lại đổi hướng nhìn, mắt liếc trước rồi đầu mới theo
+  const rnd = n => { const x = sin(n * 127.1 + 11.7) * 43758.5; return x - Math.floor(x); };
+  function gazeAt(sec, seed) {
+    const T = 2.7, i = Math.floor(sec / T), f = sec / T - i, at = n => { const q = rnd(n + seed * 17), s = rnd(n * 1.7 + seed * 5 + 3); return n % 3 === 0 ? [.05 * (q - .5), 0] : [(q < .5 ? -1 : 1) * (.24 + .3 * Math.abs(q * 2 - 1)), (s - .55) * .34]; };
+    const a = at(i - 1), b = at(i), h = ez(f / .26), e = ez(f / .12), mx = (x, y, k) => x + (y - x) * k;
+    return { yaw: mx(a[0], b[0], h), pitch: mx(a[1], b[1], h), ex: mx(a[0], b[0], e) * 24, ey: mx(a[1], b[1], e) * 22 };
+  }
+  // Hướng đầu cuối cùng = hướng của dáng + ngó nghiêng tự nhiên, hoặc nhìn theo ngón tay của người dùng
+  const CALM = { sleep: 0, rest: .5, yawn: .3, laugh: .4, flip: 0, spin: 0, wink: .5, look: 0, highfive: .3, shake: 0 };
+  function aim(a, m, anim, sec, now) {
+    const g = gazeAt(sec, a.seed), n = CALM[anim] == null ? (RIG.MOVES[anim] ? .55 : 1) : CALM[anim], t = a.touch, k = t ? ez((now - t.from) / 220) * (1 - ez((now - t.last - 1100) / 700)) : 0;
+    if (t && now - t.last > 1900) a.touch = null;
+    const w = n * (1 - k); m.Yaw += g.yaw * w; m.Pitch += g.pitch * w; m.LookX += g.ex * w; m.LookY += g.ey * w;
+    if (k > 0) { m.Yaw = m.Yaw * (1 - k) + t.x * .55 * k; m.Pitch = m.Pitch * (1 - k) + t.y * .34 * k; m.LookX = m.LookX * (1 - k) + t.x * 14 * k; m.LookY = m.LookY * (1 - k) + t.y * 10 * k; }
+    m.Yaw = Math.max(-.6, Math.min(.6, m.Yaw)); m.Pitch = Math.max(-.32, Math.min(.32, m.Pitch)); m.LookX = Math.max(-15, Math.min(15, m.LookX)); m.LookY = Math.max(-11, Math.min(11, m.LookY));
+  }
   function shape(anim, w, ph, sec) {
     const m = { ...REST, Breath: sin(sec * 1.75), fx: '' };
     const bt = sec % 4.3; if (bt > 3.9) m.Blink = sin((bt - 3.9) / .4 * Math.PI);
@@ -262,7 +300,7 @@ vec2 jaw(vec2 P,out vec4 m){
   }
 
   // ---------- Vẽ ----------
-  let actors = [];
+  let actors = [], quality = 1, slow = 0, last = 0;
   let raf = 0;
   const seen = window.IntersectionObserver ? new IntersectionObserver(es => {
     es.forEach(e => { const a = actors.find(x => x.cv === e.target); if (a) a.visible = e.isIntersecting; });
@@ -311,6 +349,7 @@ vec2 jaw(vec2 P,out vec4 m){
     const f = phaseOf(anim, t);
     if (a.pose != null && !a.react) f.w = a.pose;
     const m = still() ? { ...REST, Wind: 0, Blink: anim === 'sleep' ? 1 : 0, Happy: anim === 'cheer' ? 1 : 0, fx: '' } : shape(anim, f.w, f.ph, sec);
+    if (!still()) aim(a, m, anim, sec, now);
     // Nối mềm khi đổi động tác để không giật; đổi giữa hai bộ dáng khác nhau thì thu người rồi bật ra dáng mới
     const isRig = x => rigOk && !!RIG.MOVES[x];
     if (a.anim !== anim) {
@@ -328,7 +367,7 @@ vec2 jaw(vec2 P,out vec4 m){
     }
     a.m = m; a.f = f; a.at = now;
 
-    const css = a.cv.clientWidth || 200, px = Math.min(960, Math.round(css * Math.min(devicePixelRatio || 1, 3)));
+    const css = a.cv.clientWidth || 200, px = Math.min(960, Math.round(css * Math.min(devicePixelRatio || 1, 3) * (css > 150 ? quality : 1)));
     if (a.cv.width !== px || a.cv.height !== px) { a.cv.width = a.cv.height = px; }
     const g = a.g; let info = null;
     if (U && !gl.isContextLost()) {
@@ -337,10 +376,11 @@ vec2 jaw(vec2 P,out vec4 m){
       const glow = (d.stage || 1) - 1;
       if (isRig(show)) {
         const face = still() ? { ...REST } : rigFace(sec);
+        if (!still()) face.aim = () => aim(a, face, show, sec, now);
         info = RIG.draw(show, face, still() ? .35 : ez(sf.w), still() ? .2 : sf.ph, still() ? 0 : sec, px, { sx, sy }, glow);
         if (face.Happy) face.Blink = 0; sm = face;
       } else {
-        gl.useProgram(prog); gl.uniform1f(U.Px, px); gl.uniform1f(U.Time, still() ? 0 : sec); gl.uniform1f(U.Glow, glow);
+        gl.useProgram(prog); gl.uniform1f(U.Px, px); gl.uniform1f(U.Lod, Math.log2(Math.max(1, 1400 / px / sm.Zoom))); gl.uniform1f(U.Time, still() ? 0 : sec); gl.uniform1f(U.Glow, glow);
         for (const k in REST) gl.uniform1f(U[k], k === 'Sy' ? sm[k] * sy : sm[k]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
@@ -364,6 +404,9 @@ vec2 jaw(vec2 P,out vec4 m){
     actors = actors.filter(a => a.cv.isConnected);
     const live = actors.filter(a => a.visible && a.cv.clientWidth);
     if (!live.length || document.hidden || still()) return;
+    // Máy yếu bị giật liên tục thì giảm độ nét của hình lớn cho mượt lại
+    const gap = now - last; last = now;
+    if (gap < 200 && live.some(a => a.cv.clientWidth > 150)) { slow = slow * .96 + gap * .04; if (slow > 27 && quality > .5) { quality -= .18; slow = 14; } }
     // Hình lớn chạy 60 khung/giây, hình nhỏ 30 cho đỡ tốn pin
     live.forEach(a => { if (now - (a.at || 0) > (a.cv.clientWidth > 150 ? 14 : 30)) paint(a, now); });
     raf = requestAnimationFrame(loop);
@@ -424,6 +467,19 @@ vec2 jaw(vec2 P,out vec4 m){
     kick();
   }
 
+  // Ngón tay (hoặc chuột) lướt gần linh thú thì nó quay đầu nhìn theo
+  const follow = e => {
+    const now = performance.now();
+    actors.forEach(a => {
+      if (!a.visible || a.cv.clientWidth < 100) return;
+      const b = a.cv.getBoundingClientRect(), x = (e.clientX - b.left - b.width / 2) / (b.width * .6), y = (e.clientY - b.top - b.height * .42) / (b.height * .6);
+      if (Math.abs(x) > 2.4 || Math.abs(y) > 2.4) return;
+      const lim = v => Math.max(-1, Math.min(1, v)), t = a.touch || (a.touch = { from: now, x: lim(x), y: lim(y) });
+      t.x += (lim(x) - t.x) * .3; t.y += (lim(y) - t.y) * .3; t.last = now;
+    });
+  };
+  if (window.addEventListener) { addEventListener('pointermove', follow, { passive: true }); addEventListener('pointerdown', follow, { passive: true }); }
+
   // Chạm vào: mỗi lần một trò khác nhau, xoay hết vòng rồi mới lặp
   let bag = [];
   function tap(cv) {
@@ -431,7 +487,7 @@ vec2 jaw(vec2 P,out vec4 m){
     react(cv, bag.pop());
   }
   const ready = () => artOk;
-  art.src = 'img/buddy/lan.webp'; armArt.src = 'img/buddy/lan-tay.webp'; rigArt.src = 'img/buddy/lan-khop.webp';
+  art.src = 'img/buddy/lan.webp'; armArt.src = 'img/buddy/lan-tay.webp'; rigArt.src = 'img/buddy/lan-khop.webp'; reliefArt.src = 'img/buddy/lan-noi.webp'; depthArt.src = 'img/buddy/lan-sau.webp';
 
   // ---------- Pháo giấy lẫn hoa mai khi xong buổi ----------
   function confetti() {

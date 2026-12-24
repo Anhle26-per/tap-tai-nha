@@ -14,34 +14,34 @@ window.BuddyRig = (() => {
   // ---------- WebGL ----------
   let gl = null, art = null, partP = null, headP = null, buf = null, tex = null;
   const VS = `#version 300 es
-in vec2 aP,aU; in float aS; uniform vec4 uF; uniform vec2 uG; out vec2 vU; out float vS;
-void main(){ vec2 p=vec2(822.+(aP.x-822.)*uF.x+uF.z, 1800.-(1800.-aP.y)*uF.y-uF.w); vec2 q=vec2((p.x-822.)/2000.+.5,.93-(1815.-p.y)/2000.); vU=aU; vS=aS; gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0,1); }`;
-  const PFS = `#version 300 es
-precision highp float; in vec2 vU; in float vS; out vec4 o; uniform sampler2D uT; uniform float uTime;
-void main(){ vec2 p=vU+vec2(sin(vU.y*60.-uTime*3.),cos(vU.x*70.-uTime*2.4))*.0006; vec4 c=texture(uT,p,-.6); c.rgb*=pow(vec3(vS),vec3(.88,1.,1.1)); o=c; }`;
+in vec2 aP,aU; in float aS; in vec4 aR; out vec4 vR; uniform vec4 uF; uniform vec2 uG; out vec2 vU; out float vS;
+void main(){ vec2 p=vec2(822.+(aP.x-822.)*uF.x+uF.z, 1800.-(1800.-aP.y)*uF.y-uF.w); vec2 q=vec2((p.x-822.)/2000.+.5,.93-(1815.-p.y)/2000.); vU=aU; vS=aS; vR=aR; gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0,1); }`;
+  const PFS = ` in vec2 vU; in float vS; in vec4 vR;
+void main(){ vec2 p=vU+vec2(sin(vU.y*60.-uTime*3.),cos(vU.x*70.-uTime*2.4))*.0006; vec4 c=texture(uT,p,-.6); vec2 n=textureLod(uN,(vU*vec2(1280.,1408.)*.5+vec2(640.,0.))/vec2(1280.,704.),0.).xy*2.-1.; n=vec2(dot(vR.xy,n),dot(vR.zw,n)); c.rgb=lit(c,n,.03)*pow(vec3(vS),vec3(.88,1.,1.1)); o=c; }`;
   const HMAIN = `in vec2 vU; in float vS; uniform vec4 uBox;
-void main(){ vec2 P=vU;
+void main(){ vec2 P=turn(vU,vec2(sin(uYaw),sin(uPitch)*.8),120.); vec2 rl=nor(P);
   P=mix(P,rot(P,vec2(500.,760.),uEar),ga(P,vec2(385.,610.),125.)); P=mix(P,rot(P,vec2(1300.,790.),-uEar),ga(P,vec2(1465.,670.),125.));
   P.x+=ss(430.,310.,P.y)*ga(vec2(P.x,0.),vec2(930.,0.),130.)*9.*sin(uTime*2.3)*uWind;
   float fw=1.-ga(P,vec2(890.,930.),330.); P+=fw*1.7*uWind*vec2(sin(P.y*.045+P.x*.02-uTime*3.),cos(P.x*.05-uTime*2.4));
   vec4 mo; P=jaw(P,mo); vec2 G=gaze(gaze(P,vec2(722.,889.),-.37,86.,60.),vec2(1076.,917.),.272,90.,66.);
   vec2 u=uvOf(G); if(any(lessThan(u,uBox.xy))||any(greaterThan(u,uBox.zw))) discard;
-  vec4 c=texture(uT,u,-.75); c.rgb=mix(c.rgb,mo.rgb*c.a,mo.a);
+  vec4 c=textureLod(uT,u,max(0.,uLod-.35)); c.rgb=mix(c.rgb,mo.rgb*c.a,mo.a);
   lid(c,P,vec2(722.,889.),-.37,86.,60.,37.,-1.); lid(c,P,vec2(1076.,917.),.272,90.,66.,40.,1.);
+  c.rgb=lit(c,rl+vec2(sin(uYaw)*.8,0.),.05);
   if(uGlow>.5){ float an=ss(560.,470.,P.y)*(1.-ga(vec2(P.x,0.),vec2(930.,0.),180.)); an*=ss(.45,.8,dot(c.rgb,vec3(.35,.45,.2))/max(c.a,.01)); c.rgb+=c.a*an*vec3(.32,.26,.1)*(.75+.25*sin(uTime*2.4)); }
   o=clamp(c,0.,1.); }`;
-  const FACE = ['Blink', 'Happy', 'Ear', 'Wind', 'Mouth', 'LookX', 'LookY', 'Wink'];
+  const FACE = ['Yaw', 'Pitch', 'Blink', 'Happy', 'Ear', 'Wind', 'Mouth', 'LookX', 'LookY', 'Wink'];
   function init(g, image, common) {
     gl = null; art = image;
     const make = (vs, fs) => {
       const p = g.createProgram(), add = (t, src) => { const x = g.createShader(t); g.shaderSource(x, src); g.compileShader(x); g.attachShader(p, x); return x; };
       add(g.VERTEX_SHADER, vs); const f = add(g.FRAGMENT_SHADER, fs);
-      g.bindAttribLocation(p, 0, 'aP'); g.bindAttribLocation(p, 1, 'aU'); g.bindAttribLocation(p, 2, 'aS'); g.linkProgram(p);
+      g.bindAttribLocation(p, 0, 'aP'); g.bindAttribLocation(p, 1, 'aU'); g.bindAttribLocation(p, 2, 'aS'); g.bindAttribLocation(p, 3, 'aR'); g.linkProgram(p);
       if (!g.getProgramParameter(p, g.LINK_STATUS)) { if (!g.isContextLost()) console.error('Khớp linh thú: ' + g.getShaderInfoLog(f)); return null; }
       const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(p, i).name; u[a] = g.getUniformLocation(p, a); }
       return { p, u };
     };
-    partP = make(VS, PFS); headP = make(VS, common + HMAIN);
+    partP = make(VS, common + PFS); headP = make(VS, common + HMAIN);
     if (!partP || !headP) return false;
     buf = g.createBuffer(); tex = g.createTexture();
     g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, tex);
@@ -58,9 +58,9 @@ void main(){ vec2 P=vU;
   const box = n => { const a = ATLAS[n]; return [a[4], a[5], a[4] + a[2] / K, a[5] + a[3] / K]; };
   // Khớp cứng: điểm neo (ax, ay) trong khung khớp đặt vào (x, y), xoay r, co giãn sx, sy (âm là lật)
   function rigid(n, ax, ay, x, y, r = 0, sx = 1, sy = sx, shade = 1) {
-    const [x0, y0, x1, y1] = box(n), c = cos(r), s = sin(r);
+    const [x0, y0, x1, y1] = box(n), c = cos(r), s = sin(r), fx = Math.sign(sx), fy = Math.sign(sy), R = [c * fx, -s * fy, s * fx, c * fy];
     const w = (px, py) => { const u = (px - ax) * sx, v = (py - ay) * sy; return [x + c * u - s * v, y + s * u + c * v]; };
-    const p = (px, py) => [...w(px, py), ...uv(n, px, py), shade], A = p(x0, y0), B = p(x1, y0), C = p(x0, y1), D = p(x1, y1);
+    const p = (px, py) => [...w(px, py), ...uv(n, px, py), shade, ...R], A = p(x0, y0), B = p(x1, y0), C = p(x0, y1), D = p(x1, y1);
     tri(A, B, C); tri(B, D, C); return w;
   }
   // Khớp mềm: từng hàng ngang của khớp đặt theo một đường cong
@@ -68,7 +68,7 @@ void main(){ vec2 P=vU;
     const [bx0, , bx1] = box(n); let prev = null;
     for (let i = 0; i <= rows; i++) {
       const y = mix(y0, y1, i / rows), q = at(y), c = cos(q.r), s = sin(q.r), sh = shade * (q.sh || 1);
-      const p = x => [q.x + c * (x - q.ax) * q.w, q.y + s * (x - q.ax) * q.w, ...uv(n, x, y), sh], L = p(bx0), R = p(bx1);
+      const p = x => [q.x + c * (x - q.ax) * q.w, q.y + s * (x - q.ax) * q.w, ...uv(n, x, y), sh, c * Math.sign(q.w), -s, s * Math.sign(q.w), c], L = p(bx0), R = p(bx1);
       if (prev) { tri(prev[0], prev[1], L); tri(prev[1], R, L); } prev = [L, R];
     }
   }
@@ -120,9 +120,9 @@ void main(){ vec2 P=vU;
   const HP = [872, 1150];             // điểm cổ trong tranh gốc
   function head(x, y, r = 0, sc = .78) {
     const x0 = HEAD0[0] - 6, y0 = HEAD0[1] - 14, x1 = 1530, y1 = 1196, c = cos(r) * sc, s = sin(r) * sc;
-    const p = (px, py) => [x + c * (px - HP[0]) - s * (py - HP[1]), y + s * (px - HP[0]) + c * (py - HP[1]), px, py, 1], A = p(x0, y0), B = p(x1, y0), C = p(x0, y1), D = p(x1, y1);
+    const p = (px, py) => [x + c * (px - HP[0]) - s * (py - HP[1]), y + s * (px - HP[0]) + c * (py - HP[1]), px, py, 1, 1, 0, 0, 1], A = p(x0, y0), B = p(x1, y0), C = p(x0, y1), D = p(x1, y1);
     headAt = [x + sin(r) * 430 * sc, y - cos(r) * 430 * sc];
-    split = V.length / 5; headQ = [...A, ...B, ...C, ...B, ...D, ...C];
+    split = V.length / 9; headQ = [...A, ...B, ...C, ...B, ...D, ...C];
   }
 
   // ---------- Các bộ dáng ----------
@@ -139,7 +139,7 @@ void main(){ vec2 P=vU;
     const n = at(270, 72);
     const sh = [at(76, 142), at(448, 142)], two = (p, x = {}) => [0, 1].map(i => armA(sh[i][0], sh[i][1], i ? 1 : -1, ...(Array.isArray(o.ang[0]) ? o.ang[i] : o.ang), { ...(o.armo || {}), ...x, part: p }));
     const arms = p => o.arms && o.arms.forEach((a, i) => { if (a) { const sd = i ? 1 : -1; arm(sh[i][0], sh[i][1], hx + a[0], a[1], { bend: (a[2] || 1) * (i ? -1 : 1), flip: i ? 1 : -1, db: a[3] == null ? null : a[3], ...(a[4] || {}), part: p }); } });
-    if (o.xa) rigid('xa', 330, 30, 822, o.xa, 0, 1.55, 1.1);
+    if (o.xa) rigid('xa', 330, 30, 822, o.xa, 0, 2.35, 1.5);
     if (o.armsBack) arms('all');
     if (o.mid) o.mid(at);
     head(n[0], n[1] + (o.ny || 0), (o.nod || 0) + ln * .5);
@@ -208,7 +208,7 @@ void main(){ vec2 P=vU;
     jack(m, k, p, t) { const a = .5 - .5 * cos(p * TAU), j = Math.abs(sin(p * TAU)), g = mix(.35, 2.55, a); m.Mouth = .45; m.Ear = .25 * j; stand({ legs: [[mix(-85, -260, a), GY], [mix(85, 260, a), GY]], hy: 1500 + 18 * a, ang: [g, g + .1], armo: { st: 1 + .1 * a } }, t); return { jump: 70 * j }; },
     knees(m, k, p, t) { const a = sin(p * TAU), l = Math.max(0, a), r = Math.max(0, -a), j = Math.abs(a); m.Mouth = .4; m.Ear = .12 * j; stand({ lean: .03 * a, legs: [[-105, GY - 250 * l, -.25 * l, l > .1 ? 1 : 0], [105, GY - 250 * r, .25 * r, r > .1 ? 1 : 0]], ang: [[.55 + .2 * r, 1.6 + 1.1 * r], [.55 + .2 * l, 1.6 + 1.1 * l]] }, t); return { jump: 34 * j }; },
     carry(m, k, p, t) { const a = sin(p * TAU), l = Math.max(0, a), r = Math.max(0, -a); m.fx = 'sweat'; stand({ lean: .045 * a, legs: [[-105, GY - 75 * l, 0, l > .1 ? 1 : 0], [105, GY - 75 * r, 0, r > .1 ? 1 : 0]], ang: [.34, .12], armo: { db: 0 } }, t); return { x: 26 * a }; },
-    twist(m, k, p, t) { const a = sin(p * TAU); work(m, Math.abs(a)); m.LookX = 11 * a; stand({ hy: 1690, lean: .1 * a, nod: .05 * a, legs: [[-215, 1735 + 12 * a, .35, 1], [215, 1735 - 12 * a, -.35, 1]], knee: 1, twist: a }, t); },
+    twist(m, k, p, t) { const a = sin(p * TAU); work(m, Math.abs(a)); m.LookX = 9 * a; m.Yaw = .42 * a; stand({ hy: 1690, lean: .1 * a, nod: .05 * a, legs: [[-215, 1735 + 12 * a, .35, 1], [215, 1735 - 12 * a, -.35, 1]], knee: 1, twist: a }, t); },
     fly(m, k, p, t) { work(m, k); m.LookY = 6; const a = mix(.05, 1.5, k), d = 370; stand({ hy: 1530, sy: .84, ny: 26, legs: [[-130, GY, .05, 0], [130, GY, -.05, 0]], arms: [[-150 - d * sin(a), 1290 + d * .85 * cos(a), 1, 0], [150 + d * sin(a), 1290 + d * .85 * cos(a), 1, 0]] }, t); },
     pullup(m, k, p, t) { work(m, k); const u = 250 * k; stand({ xa: 420, hy: 1500 - u, legs: [[-80, 1760 - u, .25, 0], [80, 1770 - u, -.25, 0]], arms: [[-405, 425, -1, null, { sc: 1.18 }], [405, 425, -1, null, { sc: 1.18 }]] }, t); return { z: .92, air: 1 }; },
     hangknee(m, k, p, t) { work(m, k); stand({ xa: 420, hy: 1480, legs: [[-120, mix(1750, 1530, k), .2, k > .2 ? 1 : 0], [120, mix(1750, 1530, k), -.2, k > .2 ? 1 : 0]], arms: [[-405, 425, -1, null, { sc: 1.18 }], [405, 425, -1, null, { sc: 1.18 }]] }, t); return { z: .92, air: 1 }; },
@@ -251,24 +251,30 @@ void main(){ vec2 P=vU;
   const LOW_FIRST = { squat: 1, pushup: 1, lunge: 1, hinge: 1, swing: 1, pike: 1 };      // k = 1 là vị trí thấp nhất
   const CYCLE = { jumpsquat: 1, jack: 1, knees: 1, carry: 1, twist: 1, plank: 1, climber: 1, bicycle: 1 };   // chạy vòng tròn theo p
 
+  // Hướng mặt của từng dáng: quay ngang, ngước (âm) hoặc cúi, ngước thêm khi gắng sức
+  const DIR = { press: [.12, 0, -.2], thruster: [-.12, 0, -.16], triceps: [-.2, .06], raise: [-.22, 0], frontraise: [.22, .04], curl: [.3, .1, -.06], barcurl: [-.26, .12, -.08], squat: [.2, -.04], lunge: [-.24, 0], calf: [.2, 0], fly: [0, .18], pullup: [.16, -.1, -.14], hangknee: [-.18, .14], twist: [0, .06], carry: [.12, 0],
+    hinge: [.42, .06], swing: [.42, 0], row: [.46, .1], kickback: [.42, .1], pushup: [.42, .04, .1], plank: [.44, .06], climber: [.42, 0], renegade: [.4, .06], planktap: [.4, .04], pike: [.4, .16], birddog: [.46, 0, -.08], kick: [.44, 0], superman: [.42, 0, -.16],
+    floorpress: [.34, -.14], pullover: [.2, -.12], crunch: [.4, 0], bridge: [.3, -.12], hipthrust: [.34, -.04], legraise: [.4, 0], bicycle: [.42, 0], sideleg: [.3, 0] };
+
   // ---------- Vẽ một khung hình ----------
   function draw(name, m, k, p, t, px, frame, glow) {
     if (!gl || !MOVES[name]) return null;
     V = []; split = 0; headQ = null;
-    const f = MOVES[name](m, k, p, t) || {}, z = (f.z || 1) * .98, F = [z * (frame.sx || 1), z * (f.sy || 1) * (frame.sy || 1), f.x || 0, (f.jump || 0) + (frame.jump || 0)];
+    const f = MOVES[name](m, k, p, t) || {}; const d = DIR[name] || [0, 0]; m.Yaw += d[0]; m.Pitch += d[1] + (d[2] || 0) * k; if (m.aim) m.aim();
+    const z = (f.z || 1) * .98, F = [z * (frame.sx || 1), z * (f.sy || 1) * (frame.sy || 1), f.x || 0, (f.jump || 0) + (frame.jump || 0)];
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const n = V.length / 5; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V.concat(headQ)), gl.STREAM_DRAW);
-    for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 8); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 16);
-    const use = q => { gl.useProgram(q.p); gl.uniform1i(q.u.uT, 2); gl.uniform4f(q.u.uF, ...F); gl.uniform1f(q.u.uTime, t); };
+    const n = V.length / 9; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V.concat(headQ)), gl.STREAM_DRAW);
+    for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 36, 8); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 36, 16); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 36, 20);
+    const use = q => { gl.useProgram(q.p); gl.uniform1i(q.u.uT, 2); gl.uniform1i(q.u.uN, 3); if (q.u.uD) gl.uniform1i(q.u.uD, 4); gl.uniform4f(q.u.uF, ...F); gl.uniform1f(q.u.uTime, t); };
     use(partP); gl.drawArrays(gl.TRIANGLES, 0, split);
     use(headP); const H = ATLAS.head, sx = K / AW, sy = K / AH, bx = H[0] / AW, by = H[1] / AH;
     gl.uniform4f(headP.u.uUV, sx, sy, bx - (HEAD0[0] + H[4]) * sx, by - (HEAD0[1] + H[5]) * sy); gl.uniform4f(headP.u.uBox, bx, by, bx + H[2] / AW, by + H[3] / AH);
-    FACE.forEach(x => gl.uniform1f(headP.u['u' + x], m[x])); gl.uniform1f(headP.u.uGlow, glow);
+    FACE.forEach(x => gl.uniform1f(headP.u['u' + x], m[x])); gl.uniform1f(headP.u.uGlow, glow); gl.uniform1f(headP.u.uLod, Math.log2(Math.max(1, 1400 / px / .76)));
     gl.drawArrays(gl.TRIANGLES, n, 6);
     if (n > split) { use(partP); gl.drawArrays(gl.TRIANGLES, split, n - split); }
-    for (let i = 0; i < 3; i++) gl.disableVertexAttribArray(i);
+    for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.BLEND);
     return { x: f.x || 0, jump: F[3], air: f.air, hx: ((headAt[0] - 822) * F[0] + F[2]) / 2000 + .5, hy: .93 - (15 + (GY - headAt[1]) * F[1] + F[3]) / 2000 };
   }
