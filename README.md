@@ -9,7 +9,7 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
 *Số liệu trong ảnh là dữ liệu thử.*
 
 ## App có gì
-- **Linh thú bạn tập**: chú kỳ lân Lân đeo kính, sừng ngọc, đuôi lửa, vẽ như tranh và biết cử động. Nó cầm tạ ngọc cuốn tay, đẩy vai, chèo, squat theo loại động tác của buổi hôm đó, thở dốc khi bạn nghỉ giữa hiệp, nhảy mừng khi xong buổi và ngủ vào ngày nghỉ. Đứng chơi thì tự bày trò: vẫy tay, ngáp, giũ lông, nháy mắt, vươn vai. **Chạm vào** để nó nhào lộn, xoay vòng, cười, đập tay hoặc nhảy múa. Cứ **4 buổi lên một cấp**; buổi thứ 8 sừng phát sáng, buổi thứ 24 có hào quang vàng. Đặt tên cho nó trong tab **Thêm**. Đứng yên nếu máy bật giảm chuyển động.
+- **Linh thú bạn tập**: chú kỳ lân Lân đeo kính, sừng ngọc, đuôi lửa. Nó **làm đúng động tác của bài bạn đang tập**: chống đất hít đất, plank, nằm đẩy ngực, đẩy vai, cuốn tạ, squat, lunge, RDL, chèo tạ, cầu mông, gập bụng, đu xà… Nghỉ giữa hiệp thì thở dốc, xong buổi thì nhảy mừng, ngày nghỉ thì ngủ. Đứng chơi thì tự bày trò hoặc tập vài cái. **Chạm vào** để nó nhào lộn, xoay vòng, cười, đập tay hoặc nhảy múa. Cứ **4 buổi lên một cấp**; buổi thứ 8 sừng phát sáng, buổi thứ 24 có hào quang vàng. Đặt tên cho nó trong tab **Thêm**. Đứng yên nếu máy bật giảm chuyển động.
 - **Hôm nay**: mỗi loại buổi một màu riêng, dải 7 ngày trong tuần, nút **Vào buổi tập**, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
 - **50/50 Video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng` với video MP4 **`720p`, `4 giây`** (chỉ **`17.86 MB`** cho cả 50 bài). Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
 - **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
@@ -29,7 +29,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
 - **Đang chạy trên app, chưa gắn tag (24/12/2026)**: linh thú bạn tập và bảng màu thể thao.
-  - Linh thú kỳ lân (`app/buddy.js`, `app/img/buddy/lan.webp`): tranh được bẻ cong bằng WebGL, cánh tay có khớp riêng, 25 kiểu cử động, 3 mức phát sáng, có mặt ở Hôm nay, thanh buổi tập, đồng hồ nghỉ, đồng hồ 40/20, màn chúc mừng, Tiến độ và Thêm. Thay cho cảnh cành mai trước đó.
+  - Linh thú kỳ lân (`app/buddy.js`, `app/img/buddy/lan.webp`): tranh được bẻ cong bằng WebGL, 57 kiểu cử động; động tác tập nằm ở `buddy-rig.js`, 3 mức phát sáng, có mặt ở Hôm nay, thanh buổi tập, đồng hồ nghỉ, đồng hồ 40/20, màn chúc mừng, Tiến độ và Thêm. Thay cho cảnh cành mai trước đó.
   - Mỗi loại buổi một màu: Đẩy hồng san hô, Kéo xanh dương, Chân tím, Tay vàng, Cardio cam, Toàn thân xanh lá, ngày nghỉ xanh nhạt. Biểu tượng app mới.
   - Sửa màn đồng hồ 40/20 và giãn cơ bị mất màu nền.
   - Bộ tạo lịch được sửa để đạt 0 lỗi khi thêm bài mới; nạp 3 bài mới: *Hít đất tựa bàn*, *Hít đất chống gối*, *Squat tay không*.
@@ -81,7 +81,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 |---|---|
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
 | `app/buddy.js` | Linh thú bạn tập: chọn động tác theo bài, phát khung hình, phản ứng khi chạm, pháo giấy khi xong buổi. |
-| `app/img/buddy/` | Tranh linh thú đã tách nền (`lan.webp`) và cánh tay, bắp tay, quả tạ rời (`lan-tay.webp`), tổng cộng khoảng 210 KB. |
+| `app/img/buddy/` | Tranh linh thú đã tách nền (`lan.webp`), cánh tay rời (`lan-tay.webp`) và bộ khớp đầu, thân, tay, chân, đuôi, tạ (`lan-khop.webp`), tổng cộng khoảng 440 KB. |
 | `app/ui.js` | Bộ icon SVG, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và tính ngày âm lịch. |
 | `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
