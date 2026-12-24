@@ -6,14 +6,16 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 2026-12-24 — Làm lại giao diện "tờ lịch bloc" (Claude, người dùng cho Claude toàn quyền chỉnh giao diện)
-- **Phạm vi:** chỉ giao diện và câu chữ trong `app/style.css`, `app/app.js`, `app/ui.js`, `app/index.html`, `app/manifest.webmanifest`. Cache nâng đồng bộ lên **`tap-den-tet-v15`**. Không đổi dữ liệu, bộ tạo lịch, key `tlt_state_v1`, `normalizeState()`. **Chưa gắn tag.**
-- **Ý tưởng:** màn Hôm nay mở đầu bằng một tờ lịch bloc đếm ngược đến Tết. Ngày tập in mực xanh, ngày nghỉ và Chủ nhật in mực đỏ, có ngày âm lịch, dải 7 ngày bấm được, chồng giấy phía dưới mỏng dần khi gần Tết, đổi ngày thì tờ lịch bị xé đi (tắt khi máy bật giảm chuyển động).
-- **Quy ước màu, giữ khi làm tiếp:** xanh (`--leaf`, `--bar`) là đã tập hoặc đang chọn; đỏ (`--accent`, `--band`) là hành động chính, hôm nay, ngày nghỉ; vàng mai (`--mai`, `--warn-soft`) là tiến độ và nhắc nhở. Không dùng lại nền kem, chuyển sắc, nhãn VIẾT HOA hay emoji làm icon trạng thái (dùng `UI.icon`). Ảnh bài vẫn giữ nền `#f7f3ed`, không cần tạo lại.
-- **Hàm mới:** `renderBloc()`, `turnPage()`, `calIcons()` (`app/app.js`); `UI.lunarDate()`, `UI.lunarText()` (`app/ui.js`, thuật toán Hồ Ngọc Đức, múi giờ +7). Các mục trong buổi tập nằm chung trong `.session-list`; id `blk-N` và `session-bar` giữ nguyên.
-- **Kiểm thử:** `node --check` đạt; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; chụp 33 màn bằng Edge ẩn, sáng 390px + 320px và tối 390px, 0 lỗi console, không tràn ngang; tương phản chữ >= 4,5 ở cả hai chế độ; âm lịch đúng 10 mốc đối chiếu, có tháng nhuận 2025.
+### 2026-12-24 — Giao diện mới "Cành mai rạng đông" (Claude, người dùng cho Claude toàn quyền chỉnh giao diện)
+- **Phạm vi:** giao diện, câu chữ và biểu tượng app. File: `app/scene.js` (mới), `app/style.css`, `app/app.js`, `app/ui.js`, `app/index.html`, `app/manifest.webmanifest`, `app/sw.js`, `app/icons/*`. Cache nâng đồng bộ lên **`tap-den-tet-v16`** và thêm `scene.js` vào `SHELL`. Không đổi dữ liệu, bộ tạo lịch, key `tlt_state_v1`, `normalizeState()`. **Chưa gắn tag.** (Commit `ab171e5` là bản "tờ lịch bloc" trung gian, đã được thay.)
+- **Ý tưởng:** mỗi buổi tập là một nụ mai, tập xong thì nở. Trời chuyển từ đêm sang bình minh khi gần Tết. Nụ của buổi hôm nay phát sáng và hé dần theo số hiệp đã tick. Xong buổi: hoa lớn bung nở, cánh mai rơi, bấm "Xem trên cành mai" để thấy bông mới. Chạm vào cảnh thì cành rung. Đổi ngày thì có gió.
+- **`app/scene.js`** (`window.Scene`): vẽ bằng canvas, không ảnh, không thư viện, chạy khi mất mạng. Khoảng 30 hình/giây, dừng khi cuộn khỏi màn hoặc ẩn app, đứng yên khi máy bật giảm chuyển động. Hàm: `sync`, `syncBud`, `setOpening`, `gust`, `pop`, `bigBloom`, `storm`, `flowerURL` (đưa hình hoa vào biến CSS `--flower` cho lịch).
+- **`app/app.js`:** `bloomStats()`, `renderHero()`, `turnPage()`, `calIcons()`. **`app/ui.js`:** `UI.lunarDate()`, `UI.lunarText()` (âm lịch, thuật toán Hồ Ngọc Đức, múi giờ +7). Id `blk-N` và `session-bar` giữ nguyên.
+- **Quy ước màu, giữ khi làm tiếp:** vàng mai (`--cta`) là hành động chính; xanh (`--leaf`, `--bar`) là chữ bấm được và mục đang chọn; hồng (`--accent`) là ngày nghỉ; bông mai là đã tập. Không quay lại nền kem, nhãn VIẾT HOA hay emoji làm icon trạng thái (dùng `UI.icon`).
+- **Ảnh và video bài tập:** giữ nguyên file. CSS hòa nền kem vào phông `--studio` bằng `mix-blend-mode: multiply`, nên **ảnh mới vẫn làm nền phẳng `#f7f3ed` như quy trình cũ**, không cần tạo lại.
+- **Kiểm thử:** `node --check` đạt; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; chụp hơn 30 màn bằng Edge ẩn (390px sáng và tối, 320px sáng), 0 lỗi console, không tràn ngang; mất mạng vẫn chạy; CPU chậm 4 lần vẫn mượt; tương phản chữ >= 4,5; âm lịch đúng 10 mốc, có tháng nhuận 2025. Chưa thử trên iPhone/Android thật.
 - **Claude review `v3.1.0-img`:** Việc 1 và Việc 2 đạt. Còn vết ố vàng rất nhạt cạnh bắp chân trong `squat-tay-khong.webp`, sửa khi tiện, không chặn phát hành.
-- **Antigravity:** `git pull` trước khi sửa `app/`. Việc 3 (thử lại máy tạo ảnh) vẫn như phiếu bên dưới.
+- **Antigravity:** đọc lại `app/` trước khi sửa. Việc 3 (thử lại máy tạo ảnh) vẫn như phiếu bên dưới.
 
 ### 2026-12-23 — `v3.1.0-img` (Việc 1 & Việc 2 xong, Antigravity bàn giao → Claude)
 - **Trạng thái:** hoàn thành **Việc 1 (bộ tạo lịch)** và **Việc 2 (san nền ảnh + xóa chấm đỏ + sửa cross-fade Canvas)** của phiếu `v3.1.0-img`, đồng thời đã nạp **3 ảnh nam đã được người dùng duyệt** (`hit-dat-tua-ban`, `hit-dat-chong-goi`, `squat-tay-khong`, đã qua bước san nền `#f7f3ed`) vào `app/` (`ready: 53`, `ready_f: 0`, `video: 50`, `video_f: 0`). Nâng cache đồng bộ lên **`tap-den-tet-v14`**. **Chưa gắn tag** (đang chuyển sang Việc 3: thử máy tạo ảnh nội bộ).
