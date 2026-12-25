@@ -1,7 +1,7 @@
 """Gộp data/*.json thành app/data.js để app chạy được cả khi mở file trực tiếp.
 
 Chạy lại script này mỗi khi sửa plan.json, exercises.json, weights.json, media.json,
-catalog.json hoặc program_rules.json:
+demos.json, catalog.json hoặc program_rules.json:
     python tools/build_data.py
 """
 import json
@@ -82,11 +82,28 @@ for name, entry in catalog_raw.items():
     if has_video_f:
         video_f_count += 1
 
+# Hình minh họa cho động tác không nằm trong kho bài (circuit cardio, giãn cơ).
+# Để riêng để bộ xếp lịch không lấy nhầm làm bài tập chính.
+demos_raw = load("demos.json")
+demos = {}
+for name, entry in demos_raw["items"].items():
+    d = dict(entry)
+    img = f"img/exercises/{d['slug']}.webp"
+    video = f"video/exercises/{d['slug']}.mp4"
+    if not (APP / img).is_file():
+        print(f"Chưa có hình: {name} ({img})")
+        continue
+    d["img"] = img
+    if (APP / video).is_file():
+        d["video"] = video
+    demos[name] = d
+
 bundle = {
     "plan": load("plan.json"),
     "exercises": load("exercises.json"),
     "weights": load("weights.json"),
     "media": out_media,
+    "demos": {"alias": demos_raw["alias"], "items": demos},
     "catalog": catalog,
     "program_rules": program_rules,
 }

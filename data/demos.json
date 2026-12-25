@@ -1,0 +1,79 @@
+{
+  "alias": {
+    "nâng cao đùi": "Chạy nâng gối cao"
+  },
+  "items": {
+    "Bật nhảy": {
+      "slug": "bat-nhay",
+      "muscles": ["Toàn thân", "Bắp chân", "Vai"],
+      "group": "Circuit",
+      "equipment": "Tay không",
+      "cue": "Bật dang hai chân rộng hơn vai, đồng thời vung hai tay lên cao, rồi bật khép về. Tiếp đất nhẹ bằng nửa trước bàn chân, gối hơi chùng.",
+      "mistakes": "Tránh tiếp đất thẳng gối hoặc nện cả bàn chân xuống sàn."
+    },
+    "Burpee": {
+      "slug": "burpee",
+      "muscles": ["Toàn thân"],
+      "group": "Circuit",
+      "equipment": "Tay không",
+      "cue": "Ngồi xổm chống tay xuống sàn, bật chân ra sau thành plank cao, bật chân về, rồi nhảy lên vươn tay. Mệt thì bước từng chân thay vì bật.",
+      "mistakes": "Tránh võng lưng khi ra plank hoặc tiếp đất thẳng gối."
+    },
+    "Đùi trước (kéo gót về mông)": {
+      "slug": "gian-dui-truoc",
+      "muscles": ["Đùi trước"],
+      "group": "Giãn cơ",
+      "equipment": "Tay không",
+      "cue": "Đứng một chân, tay nắm cổ chân kéo gót về mông, hai gối sát nhau. Vịn tường nếu khó giữ thăng bằng. Đổi chân giữa chừng.",
+      "mistakes": "Tránh ưỡn lưng hoặc dang gối ra ngoài."
+    },
+    "Đùi sau (ngồi duỗi chân gập người)": {
+      "slug": "gian-dui-sau",
+      "muscles": ["Đùi sau"],
+      "group": "Giãn cơ",
+      "equipment": "Tay không",
+      "cue": "Ngồi duỗi thẳng hai chân, gập từ hông và với tay về phía mũi chân. Chỉ cần thấy căng nhẹ, thở đều.",
+      "mistakes": "Tránh giật người hoặc gù lưng cố chạm mũi chân."
+    },
+    "Tư thế bồ câu (mở hông)": {
+      "slug": "bo-cau",
+      "muscles": ["Mông", "Hông"],
+      "group": "Giãn cơ",
+      "equipment": "Tay không",
+      "cue": "Từ tư thế chống tay và gối, đưa một chân gập ra trước, chân kia duỗi thẳng ra sau, rồi hạ người xuống. Đổi chân giữa chừng.",
+      "mistakes": "Đau gối thì dừng ngay, kéo gót chân trước sát người hơn."
+    },
+    "Giãn ngực (tay chống khung cửa)": {
+      "slug": "gian-nguc",
+      "muscles": ["Ngực", "Vai trước"],
+      "group": "Giãn cơ",
+      "equipment": "Khung cửa",
+      "cue": "Chống tay vào khung cửa, bước một chân tới cho ngực mở ra. Giữ vai thấp, thở chậm. Đổi tay giữa chừng.",
+      "mistakes": "Tránh nhún vai hoặc ưỡn lưng dưới."
+    },
+    "Giãn vai (kéo tay ngang ngực)": {
+      "slug": "gian-vai",
+      "muscles": ["Vai sau"],
+      "group": "Giãn cơ",
+      "equipment": "Tay không",
+      "cue": "Đưa một tay ngang ngực, tay kia ôm kéo sát vào người. Vai thả lỏng, không nhún lên. Đổi tay giữa chừng.",
+      "mistakes": "Tránh xoay cả thân người theo tay kéo."
+    },
+    "Tư thế em bé (thả lỏng lưng)": {
+      "slug": "em-be",
+      "muscles": ["Lưng", "Vai"],
+      "group": "Giãn cơ",
+      "equipment": "Tay không",
+      "cue": "Quỳ ngồi trên gót, gập người về trước, trán chạm sàn, hai tay duỗi xa. Thả lỏng và thở sâu vào lưng.",
+      "mistakes": "Đau gối thì kê gối mềm dưới mông."
+    },
+    "Tư thế rắn hổ mang (giãn bụng)": {
+      "slug": "ran-ho-mang",
+      "muscles": ["Bụng"],
+      "group": "Giãn cơ",
+      "equipment": "Tay không",
+      "cue": "Nằm sấp, tay đặt cạnh ngực, duỗi tay nâng ngực lên, hông vẫn chạm sàn, mắt nhìn trước.",
+      "mistakes": "Tránh rụt cổ hoặc nhấc hông. Đau lưng dưới thì chống bằng khuỷu tay."
+    }
+  }
+}

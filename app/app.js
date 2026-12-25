@@ -643,9 +643,14 @@
   }
 
   const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
+  // Hình của động tác ngoài kho bài (circuit cardio, giãn cơ) và tên gọi khác của bài trong kho.
+  const DEMOS = (DATA.demos && DATA.demos.items) || {};
+  const DEMO_ALIAS = (DATA.demos && DATA.demos.alias) || {};
+  const DEMO_BY_LOWER = Object.fromEntries(Object.keys(DEMOS).map(k => [k.toLowerCase(), k]));
   const MEDIA_KEYS_DESC = Object.keys(MEDIA).sort((a, b) => b.length - a.length);
   const getMedia = name => {
-    const raw = MEDIA[name] || MEDIA[MEDIA_BY_LOWER[String(name || '').toLowerCase()]] || null;
+    const low = String(name || '').toLowerCase();
+    const raw = MEDIA[name] || MEDIA[MEDIA_BY_LOWER[low]] || MEDIA[DEMO_ALIAS[low]] || DEMOS[DEMO_BY_LOWER[low]] || null;
     if (!raw || !raw.img) return null;
     const isFemale = S.profile && S.profile.gender === 'female';
     if (isFemale && raw.img_f) {
@@ -941,12 +946,15 @@
     iv.timer = setInterval(tickInterval, 100);
     tickInterval();
   }
+  function intervalNames(block) {
+    const listMatch = (block.cue || '').match(/bài:\s*([^.]+)\./);
+    return listMatch ? listMatch[1].split('→').map(s => s.trim()) : [];
+  }
   function startInterval(block) {
     const m = block.text.match(/(\d+)\s*\/\s*(\d+)\s*×\s*(\d+)\s*bài\s*×\s*(\d+)\s*vòng/);
     if (!m) return;
     const [work, rest, nEx, rounds] = m.slice(1).map(Number);
-    const listMatch = (block.cue || '').match(/bài:\s*([^.]+)\./);
-    let names = listMatch ? listMatch[1].split('→').map(s => s.trim()) : [];
+    let names = intervalNames(block);
     if (names.length !== nEx) names = Array.from({ length: nEx }, (_, i) => `Bài ${i + 1}`);
     const steps = [{ kind: 'prep', secs: 10, name: names[0], meta: `Vòng 1/${rounds} · Bài 1/${nEx}` }];
     for (let r = 1; r <= rounds; r++) {
@@ -1606,6 +1614,16 @@
     });
   }
 
+  function demoChips(names) {
+    const chips = names.map(name => {
+      const m = getMedia(name);
+      if (!m) return '';
+      const label = name.replace(/\s*\([^)]*\)$/, '').replace(/^./, c => c.toUpperCase());
+      return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(name)}"><img src="${esc(m.img)}" alt="" width="800" height="450" decoding="async" loading="lazy"><span>${esc(label)}</span></button>`;
+    }).join('');
+    return chips ? `<div class="abs-chips">${chips}</div>` : '';
+  }
+
   function renderSimpleBlock(date, i, b, log) {
     const titles = { warmup: `Khởi động ${b.minutes || ''} phút`, cooldown: `Giãn cơ ${b.minutes || ''} phút`, abs: 'Bụng', cardio: 'Cardio' };
     const icons = { warmup: UI.icon('flame'), cooldown: UI.icon('lotus'), abs: UI.icon('target'), cardio: UI.icon('heart') };
@@ -1627,8 +1645,10 @@
       if (chips) extra += `<div class="abs-chips">${chips}</div>`;
       if (pills) extra += `<div class="timer-pills">${pills}</div>`;
     } else if (b.type === 'cooldown') {
+      extra += demoChips(STRETCH_STEPS);
       extra += `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="cooldown-timer">▶ Bấm giờ giãn cơ (7 tư thế × 35s)</button></div>`;
     } else if (isInterval) {
+      extra += demoChips(intervalNames(b));
       extra += `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>`;
     }
     return `<div class="card ${ok ? 'done' : ''}" id="blk-${i}">
@@ -3556,7 +3576,7 @@
   async function precacheAllMedia() {
     const btn = document.getElementById('precache-btn');
     const status = document.getElementById('precache-status');
-    const urls = [...new Set(Object.keys(MEDIA).map(name => (getMedia(name) || {}).img).filter(Boolean))];
+    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).filter(Boolean))];
     if (!('caches' in window)) { toast('Trình duyệt không hỗ trợ lưu cache offline'); return; }
     if (btn) btn.disabled = true;
     try {

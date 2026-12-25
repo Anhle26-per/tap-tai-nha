@@ -24,6 +24,7 @@ window.Buddy = (() => {
   // ---------- Bài tập nào thì linh thú làm động tác nào ----------
   // Xem theo tên trước (từ trên xuống), không thấy thì theo nhóm động tác trong kho bài
   const BY_NAME = [
+    [/giãn|kéo gót|gập người|bồ câu|em bé|rắn hổ mang/i, 'idle'],   // giãn cơ: chưa có dáng riêng nên đứng thư giãn
     [/pike/i, 'pike'], [/renegade/i, 'renegade'], [/plank chạm vai/i, 'planktap'], [/plank|con nhện/i, 'plank'], [/leo núi/i, 'climber'],
     [/floor press|đẩy ngực/i, 'floorpress'], [/pullover/i, 'pullover'], [/hít đất|chống đẩy/i, 'pushup'],
     [/treo xà co vai|kéo xà|hít xà/i, 'pullup'], [/treo xà/i, 'hangknee'],

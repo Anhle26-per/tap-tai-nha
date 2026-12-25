@@ -2670,7 +2670,34 @@
     "equipment": "Tay không",
     "cue": "Hạ người vào tư thế squat, đánh tay ra sau rồi bật nhảy thẳng lên cao. Tiếp đất êm bằng mũi bàn chân và lập tức hạ gối giảm chấn về nhịp tiếp theo.",
     "mistakes": "Tránh tiếp đất cứng bằng gót chân thẳng gối hoặc để đầu gối chụm vào trong.",
-    "isNew": true
+    "isNew": true,
+    "pose": {
+      "split": 400,
+      "a": [
+        118,
+        146,
+        302,
+        434,
+        220.0,
+        434
+      ],
+      "b": [
+        456,
+        12,
+        657,
+        429,
+        543.0,
+        429
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.057,
+      "dy": -0.199,
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   },
   "Đạp xe trên không": {
     "slug": "dap-xe-tren-khong",
@@ -3045,7 +3072,34 @@
     "equipment": "Tay không",
     "cue": "Chạy tại chỗ nhanh và gọn, nâng luân phiên từng gối lên ngang hông, đánh tay nhịp nhàng và tiếp đất êm trên nửa trước bàn chân.",
     "mistakes": "Tránh dậm mạnh cả gót chân xuống sàn hoặc ngả lưng ra sau.",
-    "isNew": true
+    "isNew": true,
+    "pose": {
+      "split": 400,
+      "a": [
+        68,
+        36,
+        311,
+        426,
+        205.0,
+        426
+      ],
+      "b": [
+        435,
+        36,
+        662,
+        433,
+        552.0,
+        433
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.035,
+      "dy": 0.008,
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Cuốn tay với dây": {
     "slug": "cuon-tay-voi-day",

@@ -182,7 +182,7 @@
     const openAttrs = zoomable ? ` data-action="open-ex" data-name="${safeName}" style="cursor:pointer"` : '';
     const modeLabel = mode === 'anim' ? '2 tư thế' : '▶ Động';
     const firstPhase = hasVideo
-      ? 'Video 3D · Veo'
+      ? 'Video 3D'
       : ((media.pose && Array.isArray(media.pose.phases) && media.pose.phases[0]) ? media.pose.phases[0] : 'Bắt đầu · Hít vào');
     const stageMedia = hasVideo
       ? `<video class="pose-video" src="${esc(media.video)}" poster="${imgSrc}" autoplay loop muted playsinline preload="metadata" aria-label="${safeName}"></video>`

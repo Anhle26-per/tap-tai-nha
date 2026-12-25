@@ -310,7 +310,7 @@
         }
         if (v && v.duration && Number.isFinite(v.duration)) {
           const r = clamp(v.currentTime / v.duration, 0, 1);
-          const lbl = player.paused ? `Soi video · ${Math.round(r * 100)}%` : 'Video 3D · Veo';
+          const lbl = player.paused ? `Soi video · ${Math.round(r * 100)}%` : 'Video 3D';
           updateHud(player, r * 100, lbl, r >= 0.5);
         }
         if (!player.paused) needMore = true;
@@ -395,7 +395,7 @@
       video.addEventListener('timeupdate', () => {
         if (video.duration && Number.isFinite(video.duration)) {
           const r = clamp(video.currentTime / video.duration, 0, 1);
-          const lbl = player.paused ? `Soi video · ${Math.round(r * 100)}%` : 'Video 3D · Veo';
+          const lbl = player.paused ? `Soi video · ${Math.round(r * 100)}%` : 'Video 3D';
           updateHud(player, r * 100, lbl, r >= 0.5);
         }
       });
@@ -496,7 +496,7 @@
     if (p.kind === 'video') {
       syncVideoPlayback(p);
       const r = (p.video.duration && Number.isFinite(p.video.duration)) ? p.video.currentTime / p.video.duration : 0;
-      updateHud(p, r * 100, p.paused ? `Tạm dừng · ${Math.round(r * 100)}%` : 'Video 3D · Veo', r >= 0.5);
+      updateHud(p, r * 100, p.paused ? `Tạm dừng · ${Math.round(r * 100)}%` : 'Video 3D', r >= 0.5);
     } else if (!p.paused) {
       p.scrubbing = false;
       p.lastTs = performance.now();

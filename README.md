@@ -11,7 +11,7 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
 ## App có gì
 - **Linh thú bạn tập**: chú kỳ lân Lân đeo kính, sừng ngọc, đuôi lửa, **nổi khối 3D**: đầu quay từ chính diện sang nhìn ngang hẳn, ngước lên cúi xuống, ánh sáng đổ theo khối, nhìn theo ngón tay bạn, và xoay trọn một vòng thấy cả lưng. Nó **làm đúng động tác của bài bạn đang tập**: chống đất hít đất, plank, nằm đẩy ngực, đẩy vai, cuốn tạ, squat, lunge, RDL, chèo tạ, cầu mông, gập bụng, đu xà… **Hình 3D hướng dẫn và Lân cùng hiện**: ở màn đếm giờ và phần hướng dẫn, video 3D ở trên, Lân tập theo ở ngay bên dưới. Nghỉ giữa hiệp thì thở dốc, xong buổi thì nhảy mừng, ngày nghỉ thì ngủ. Đứng chơi thì tự bày trò hoặc tập vài cái. **Chạm vào** để nó nhào lộn, xoay vòng, cười, đập tay hoặc nhảy múa. Cứ **4 buổi lên một cấp**; buổi thứ 8 sừng phát sáng, buổi thứ 24 có hào quang vàng. Đặt tên cho nó trong tab **Thêm**. Đứng yên nếu máy bật giảm chuyển động.
 - **Hôm nay**: mỗi loại buổi một màu riêng, dải 7 ngày trong tuần, nút **Vào buổi tập**, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
-- **50/50 Video chuyển động 3D thật (Google Flow / `Veo 3.1 - Lite`)**: phủ kín toàn bộ bài `1 quả tạ`, `Đủ dụng cụ`, `Circuit` và `Bụng` với video MP4 **`720p`, `4 giây`** (chỉ **`17.86 MB`** cho cả 50 bài). Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
+- **61 video chuyển động (Google Flow)**: phủ kín bài `1 quả tạ`, `Đủ dụng cụ`, `Bụng`, cả **5 bài circuit cardio** và **7 tư thế giãn cơ** (tổng khoảng **`20 MB`**). Thẻ Cardio và thẻ Giãn cơ có hàng hình nhỏ, chạm vào để xem video và lỗi cần tránh. Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
 - **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
 - **Thư viện Động tác**: tra cứu nhanh 53 động tác (50 bài 3D và 3 bài mới dùng người mẫu AI), hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
 - **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
@@ -33,6 +33,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
   - Mỗi loại buổi một màu: Đẩy hồng san hô, Kéo xanh dương, Chân tím, Tay vàng, Cardio cam, Toàn thân xanh lá, ngày nghỉ xanh nhạt. Biểu tượng app mới.
   - Sửa màn đồng hồ 40/20 và giãn cơ bị mất màu nền.
   - Bộ tạo lịch được sửa để đạt 0 lỗi khi thêm bài mới; nạp 3 bài mới: *Hít đất tựa bàn*, *Hít đất chống gối*, *Squat tay không*.
+  - Thêm 11 ảnh và 11 video: bật nhảy, squat nhảy, nâng cao đùi, burpee và 7 tư thế giãn cơ. Đồng hồ 40/20 và đồng hồ giãn cơ giờ luôn có video của động tác đang tập.
   - Nâng cache lên **`tap-den-tet-v18`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
@@ -87,11 +88,11 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
 | `app/ics.js` | Xuất file lịch nhắc giờ tập (`.ics`, chuẩn RFC 5545, hỗ trợ `BYDAY` theo thứ tập) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
-| `app/img/exercises/` | Bộ 53 ảnh hướng dẫn động tác định dạng `.webp` (`800×450`, tối ưu offline). |
-| `app/video/exercises/` | Bộ 50 video chuyển động 3D thật (`.mp4`, `720p`, `4 giây`, tổng `17.86 MB`) tạo từ Google Flow (`Veo 3.1 - Lite`). |
+| `app/img/exercises/` | Bộ 64 ảnh hướng dẫn động tác định dạng `.webp` (`800×450`, tối ưu offline). |
+| `app/video/exercises/` | Bộ 61 video chuyển động (`.mp4`, tổng khoảng `20 MB`) tạo từ Google Flow: 50 video `Veo 3.1 - Lite` và 11 video `Omni 1.2 Flash` (960×540, 3–6 giây). |
 | `app/data.js` | Giáo án & metadata ảnh/video/pose đã gộp từ `data/*.json`. **Không sửa tay.** |
 | `docs/KIEN_TRUC_MO_RONG.md` | Hướng dẫn thêm chương trình Gym (Nam/Nữ) và Yoga (Nam/Nữ). |
-| `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`), thẻ phân loại (`catalog.json`), luật tạo lịch (`program_rules.json`). |
+| `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`), hình cho circuit và giãn cơ (`demos.json`), thẻ phân loại (`catalog.json`), luật tạo lịch (`program_rules.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`, tự tính `ready` / `ready_f` và kiểm tra khớp khóa catalog/media. |
 | `tools/test_generator.js` | Bộ kiểm thử tự động (784 tổ hợp lịch + các bất biến mục 9) cho `app/generator.js`. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
