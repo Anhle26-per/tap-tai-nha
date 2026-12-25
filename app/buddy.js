@@ -12,7 +12,8 @@ window.Buddy = (() => {
   // Trạng thái lặp vòng tròn
   const STATE = { idle: 3.6, sleep: 4.6, rest: 2.2 };
   // Trò diễn một lượt: số là độ dài (giây)
-  const ACT = { wave: 2.6, look: 3.2, curious: 2.6, yawn: 3, shake: 1.5, wink: 1.7, stretch: 2.8, hop: 1.9, flip: 1.7, spin: 1.8, laugh: 2.3, highfive: 2.2, dance: 3.4, flex: 3.4 };
+  const ACT = { wave: 2.6, look: 3.2, curious: 2.6, yawn: 3, shake: 1.5, wink: 1.7, stretch: 2.8, hop: 1.9, flip: 1.7, spin: 1.8, laugh: 2.3, highfive: 2.2, dance: 3.4, flex: 3.4,
+    petted: 2.4, tickle: 2.3, sneeze: 2.2, startle: 2.4, earflick: 1.6, eat: 2.8, spicy: 2.8, dizzy: 3 };      // dòng này: khi được vuốt, chọc, cho ăn
   const PERIOD = { ...EXERCISE, ...STATE, ...ACT };
   const ANIMS = Object.keys(PERIOD);
   const LOOP = { ...STATE, ...ACT };
@@ -236,6 +237,15 @@ vec2 jaw(vec2 P,out vec4 m){
     highfive(m, k, p) { const e = hold(p, 0, .18, .85, 1), hit = hold(p, .26, .36, .44, .6); m.Arm = .55 * e - .12 * hit; m.ArmX = 10 * e - 30 * hit; m.ArmY = -50 * e - 70 * hit; m.Jump = 60 * hit; m.Lean = -.04 * hit; m.Sy = 1 + .04 * hit; m.Mouth = .75 * e; m.Happy = up(p, .34, .4) * (1 - up(p, .85, 1)); m.Ear = .28 * hit; m.fx = p > .34 ? 'star' : ''; },
     dance(m, k, p, t) { const e = hold(p, 0, .1, .9, 1), b = sin(t * 7.4); m.Yaw = -.34 * b * e; m.X = 46 * b * e; m.Lean = .07 * b * e; m.Nod = -.12 * b * e; m.Sy = 1 - .06 * Math.abs(sin(t * 7.4 + .8)) * e; m.Arm = e * (.6 + .4 * b); m.ArmY = -40 * e; m.Happy = p > .45 && p < .9 ? 1 : 0; m.Mouth = .45 * e; m.Ear = .2 * b * e; m.Wind = 1.8; m.fx = 'note'; },
     flex(m, k, p, t) { m.Yaw = .42 * hold(p, 0, .1, .7, .78); const e = hold(p, 0, .1, .9, 1), c = .5 - .5 * Math.cos(cl((p - .1) / .64) * TAU * 2); m.Db = hold(p, .02, .08, .9, .96); m.Arm = e * (1.5 - 1.15 * c); m.ArmX = 16 * e; m.LookX = 11 * e; m.LookY = (6 - 9 * c) * e; m.Mouth = .3 * c * e; m.Nod = .05 * c * e; m.Wink = hold(p, .76, .8, .88, .94); m.fx = p > .74 ? 'star' : 'sweat'; },
+    // --- được chạm, vuốt, cho ăn ---
+    petted(m, k, p) { const b = sin(p * TAU); m.Happy = 1; m.Yaw = .16 * b; m.Pitch = -.08; m.Nod = .06 * b; m.Ny = 10; m.Sy = .985 + .01 * sin(p * TAU * 2); m.Ear = -.16; m.Wind = 1.6; m.Mouth = .12; m.fx = 'heart'; },
+    tickle(m, k, p, t) { const e = hold(p, 0, .08, .86, 1), j = sin(t * 17); m.Happy = e; m.Mouth = e * (.66 + .26 * Math.abs(sin(t * 12))); m.X = 16 * j * e; m.Lean = .05 * j * e; m.Sy = 1 - .05 * e * Math.abs(j); m.Ear = .25 * j * e; m.Arm = .4 * e; m.Pitch = -.12 * e; m.Wind = 2.2; },
+    sneeze(m, k, p) { const i = hold(p, .05, .4, .46, .52), o = hold(p, .46, .54, .62, .9); m.Pitch = -.28 * i + .24 * o; m.Mouth = .6 * i + .9 * o * (1 - up(p, .6, .76)); m.Blink = hold(p, .2, .4, .68, .84); m.Ny = -16 * i + 34 * o; m.Sy = 1 + .04 * i - .09 * o; m.Ear = -.2 * i + .35 * o; m.Wind = 1 + 2 * o; },
+    startle(m, k, p) { const e = hold(p, 0, .06, .3, .5), q = hold(p, .3, .45, .85, 1); m.Jump = 130 * sin(Math.PI * cl(p / .24)); m.Ear = .35 * e; m.Mouth = .5 * e; m.Yaw = -.5 * q; m.LookX = -13 * q; m.LookY = 7 * q; m.Wind = 1 + 1.6 * e; },
+    earflick(m, k, p, t) { const e = hold(p, 0, .08, .75, 1); m.Ear = .38 * sin(t * 20) * e; m.Nod = .09 * e; m.Wink = e; m.Mouth = .2 * e; },
+    eat(m, k, p) { const e = hold(p, 0, .05, .72, .8), c = Math.abs(sin(p * TAU * 2.6)); m.Mouth = e * (.1 + .5 * c); m.Ny = 9 * c * e; m.Nod = .03 * c * e; m.Ear = .12 * c * e; m.Happy = hold(p, .7, .78, .95, 1); m.fx = p > .72 ? 'heart' : ''; },
+    spicy(m, k, p, t) { const e = hold(p, .1, .2, .88, 1); m.Yaw = .34 * sin(t * 15) * e; m.Mouth = e * (.8 + .2 * sin(t * 21)); m.Blink = e; m.Jump = 34 * Math.abs(sin(t * 9)) * e; m.Ear = .3 * sin(t * 15) * e; m.Wind = 1 + 2 * e; m.fx = 'sweat'; },
+    dizzy(m, k, p, t) { const e = hold(p, 0, .12, .85, 1); m.Nod = .17 * sin(t * 3.4) * e; m.Lean = .05 * sin(t * 3.4 + 1) * e; m.Yaw = .3 * Math.cos(t * 3.4) * e; m.Pitch = .1 * sin(t * 6.8) * e; m.Mouth = .25 * e; m.Ear = -.15 * e; m.fx = 'star'; },
   };
   // Đầu quay tự nhiên: vài giây lại đổi hướng nhìn, mắt liếc trước rồi đầu mới theo
   const rnd = n => { const x = sin(n * 127.1 + 11.7) * 43758.5; return x - Math.floor(x); };
@@ -245,7 +255,7 @@ vec2 jaw(vec2 P,out vec4 m){
     return { yaw: mx(a[0], b[0], h), pitch: mx(a[1], b[1], h), ex: mx(a[0], b[0], e) * 24, ey: mx(a[1], b[1], e) * 22 };
   }
   // Hướng đầu cuối cùng = hướng của dáng + ngó nghiêng tự nhiên, hoặc nhìn theo ngón tay của người dùng
-  const CALM = { sleep: 0, rest: .5, yawn: .3, laugh: .4, flip: 0, spin: 0, wink: .5, look: 0, highfive: .3, shake: 0 };
+  const CALM = { sleep: 0, rest: .5, yawn: .3, laugh: .4, flip: 0, spin: 0, wink: .5, look: 0, highfive: .3, shake: 0, petted: .3, tickle: .2, sneeze: 0, startle: 0, eat: .1, spicy: 0, dizzy: 0 };
   function aim(a, m, anim, sec, now) {
     const g = gazeAt(sec, a.seed), n = CALM[anim] == null ? (RIG.MOVES[anim] ? .7 : 1) : CALM[anim], t = a.touch, k = t ? ez((now - t.from) / 220) * (1 - ez((now - t.last - 1100) / 700)) : 0;
     if (t && now - t.last > 1900) a.touch = null;
@@ -274,13 +284,13 @@ vec2 jaw(vec2 P,out vec4 m){
   // ---------- Hình nhỏ quanh linh thú: mồ hôi, sao, tim, nốt nhạc, tiếng ngáy ----------
   function heart(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.7, y - r * .2, x - r * .9, y - r * 1.3, x, y - r * .4); g.bezierCurveTo(x + r * .9, y - r * 1.3, x + r * 1.7, y - r * .2, x, y + r); g.fill(); }
   function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .32 : r; g.lineTo(x + Math.cos(a) * q, y + sin(a) * q); } g.closePath(); g.fill(); }
-  function drawFx(g, px, kind, t, at) {
+  function drawFx(g, px, kind, t, at, night) {
     const u = px / 100; if (px < 150) return;     // hình bé quá thì bỏ cho gọn
     g.save(); g.lineJoin = 'round';
     for (let i = 0; i < (kind === 'sweat' ? 2 : 3); i++) {
       const q = (t * (kind === 'zzz' ? .34 : kind === 'sweat' ? .8 : .55) + i / 3) % 1, al = Math.min(1, q * 6) * Math.min(1, (1 - q) * 3);
       g.globalAlpha = al;
-      if (kind === 'zzz') { g.font = `800 ${(5 + q * 6) * u}px system-ui, sans-serif`; g.fillStyle = '#1b1424'; g.fillText('z', (70 + q * 14 + sin(q * 9) * 1.5) * u, (36 - q * 26) * u); }
+      if (kind === 'zzz') { g.font = `800 ${(5 + q * 6) * u}px system-ui, sans-serif`; g.fillStyle = night ? '#fff' : '#1b1424'; g.fillText('z', (70 + q * 14 + sin(q * 9) * 1.5) * u, (36 - q * 26) * u); }
       else if (kind === 'sweat') { const x = (at ? at.hx * 100 + (i ? 20 : -20) : i ? 77 : 24) * u + (i ? 1 : -1) * q * 5 * u, y = ((at ? at.hy * 100 - 9 : 30) + q * 13) * u, r = 1.5 * u; g.fillStyle = '#e8f8ff'; g.strokeStyle = 'rgba(40,120,170,.75)'; g.lineWidth = .45 * u; g.beginPath(); g.moveTo(x, y - r * 2.1); g.quadraticCurveTo(x + r * 1.5, y, x, y + r); g.quadraticCurveTo(x - r * 1.5, y, x, y - r * 2.1); g.fill(); g.stroke(); }
       else if (kind === 'star') { g.fillStyle = i % 2 ? '#fff' : '#fff3b0'; const a = i * 2.3 + Math.floor(t * .55 + i / 3) * 1.7; star(g, (50 + Math.cos(a) * 41) * u, (40 + sin(a) * 30) * u, (1.5 + 3 * sin(q * Math.PI)) * u); }
       else if (kind === 'heart') { g.fillStyle = '#ff4d6d'; heart(g, (76 + i * 5 + sin(q * 8 + i) * 2) * u, (42 - q * 26) * u, (1.6 + q * 1.3) * u); }
@@ -346,7 +356,7 @@ vec2 jaw(vec2 P,out vec4 m){
       if (anim === 'idle' && a.pose == null && !still()) {      // đứng chơi: cứ vài giây lại bày một trò
         if (!a.next) a.next = now + 2500 + Math.random() * 2500;
         if (now > a.next) {
-          const bag = SHOWOFF.length && Math.random() < .35 ? SHOWOFF : PLAY; let x; do x = bag[Math.floor(Math.random() * bag.length)]; while (x === a.lastPlay);
+          const bag = SHOWOFF.length && !d.sit && Math.random() < .35 ? SHOWOFF : PLAY; let x; do x = bag[Math.floor(Math.random() * bag.length)]; while (x === a.lastPlay);
           a.lastPlay = x; a.react = { anim: x, from: now, until: now + PERIOD[x] * (ACT[x] ? 1 : PERIOD[x] < 2 ? 3 : 2) * 1000 }; a.next = a.react.until + 2500 + Math.random() * 3500;
           anim = x; t = 0;
         }
@@ -357,6 +367,7 @@ vec2 jaw(vec2 P,out vec4 m){
     if (a.pose != null && !a.react) f.w = a.pose;
     const m = still() ? { ...REST, Wind: 0, Blink: anim === 'sleep' ? 1 : 0, Happy: anim === 'cheer' ? 1 : 0, fx: '' } : shape(anim, f.w, f.ph, sec);
     if (!still()) aim(a, m, anim, sec, now);
+    if (a.open || a.openTo) { a.open = (a.open || 0) + ((a.openTo || 0) - (a.open || 0)) * .22; if (a.open < .01 && !a.openTo) a.open = 0; m.Mouth = Math.max(m.Mouth, a.open); m.Blink *= 1 - Math.min(1, a.open); }      // há miệng chờ ăn
     // Nối mềm khi đổi động tác để không giật; đổi giữa hai bộ dáng khác nhau thì thu người rồi bật ra dáng mới
     const isClip = x => CLIP.has(x), isRig = x => isClip(x) || rigOk && !!RIG.MOVES[x];
     if (a.anim !== anim) {
@@ -406,7 +417,7 @@ vec2 jaw(vec2 P,out vec4 m){
       g.drawImage(art, x0, y0, w, h);
       g.drawImage(armArt, 8, 8, 190, 330, x0 + (658 + 93) * q, y0 + (633 + 1) * q * m.Sy, 190 * q, 330 * q * m.Sy);
     }
-    if (sm.fx && !still()) drawFx(g, px, sm.fx, sec, info);
+    if (sm.fx && !still()) drawFx(g, px, sm.fx, sec, info, d.night);
     if (a.old && !still()) puff(g, px, (now - a.bt - 60) / 420);
     a.drawn = true;
   }
@@ -479,6 +490,28 @@ vec2 jaw(vec2 P,out vec4 m){
     kick();
   }
 
+  // Giữ một phản ứng chừng nào còn gọi (dùng khi vuốt ve)
+  function keep(cv, anim) {
+    if (!cv) return;
+    const a = mount(cv), now = performance.now();
+    if (a.react && a.react.anim === anim) a.react.until = Math.max(a.react.until, now + 500); else a.react = { anim, from: now, until: now + 900 };
+    kick();
+  }
+  // Há miệng (0..1) khi đồ ăn tới gần
+  function mouth(cv, k) { if (cv) { mount(cv).openTo = k; kick(); } }
+  // Chạm trúng chỗ nào trên người: tọa độ tính theo tranh ngồi (lan.webp, cạnh 1216)
+  function zoneAt(cv, cx, cy) {
+    const b = cv.getBoundingClientRect(), x = ((cx - b.left) / b.width - .066) / .868 * 1216, y = ((cy - b.top) / b.height - .077) / .868 * 1216;
+    if (x < 60 || x > 1160 || y < -10 || y > 1240) return '';
+    if (y < 330 && (x < 545 || x > 825)) return 'horn';
+    if (x < 390 && y > 480) return y > 1050 && x > 330 ? 'foot' : 'tail';
+    if (y > 260 && y < 540 && (x < 410 || x > 950)) return 'ear';
+    if (y < 480) return 'head';
+    if (Math.hypot(x - 655, y - 632) < 72) return 'nose';
+    if (y < 740) return 'cheek';
+    return y > 1050 ? 'foot' : 'belly';
+  }
+
   // Ngón tay (hoặc chuột) lướt gần linh thú thì nó quay đầu nhìn theo
   const follow = e => {
     const now = performance.now();
@@ -535,5 +568,5 @@ vec2 jaw(vec2 P,out vec4 m){
     requestAnimationFrame(step);
   }
 
-  return { ANIMS, animFor, sync, set, pose, free, react, tap, ready, confetti };
+  return { ANIMS, animFor, sync, set, pose, free, react, keep, mouth, zoneAt, tap, ready, confetti };
 })();

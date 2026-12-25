@@ -6,6 +6,15 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-25 (tối) — Chơi với linh thú: chạm, vuốt, cho ăn, dỗ ngủ (Claude, cache v21)
+- **Khung chơi:** nút "Chơi" ở màn Hôm nay mở `openChat(view)`. `data-view="play"` là màn chơi (linh thú to, 4 nút Cho ăn, Dỗ ngủ, Làm trò, Nhắn tin); `data-view="talk"` là khung nhắn tin cũ. Màn chơi nói bằng bong bóng qua `petSays()`.
+- **Chạm theo chỗ:** `Buddy.zoneAt(cv, x, y)` đổi điểm chạm sang vùng `head, horn, ear, nose, cheek, belly, tail, foot`, tính theo dáng ngồi của `lan.webp`. Câu và động tác từng vùng nằm ở `TOUCH` trong `buddy-chat.js`. Kéo ngón tay là vuốt ve (`Buddy.keep`), chọc 6 cái liền thì chóng mặt.
+- **Cho ăn:** thêm món vào `FOODS`. Chạm thì món bay vào miệng, kéo thì linh thú há miệng chờ (`Buddy.mouth(cv, 0..1)`). Ăn 6 món liền thì no, 20 giây tiêu một món. Chỉ để vui, **không** ghi vào dinh dưỡng của người dùng và không lưu lại.
+- **Dỗ ngủ:** `setNight()`; chọc 3 cái, cho ăn hoặc nhắn tin thì thức.
+- **Hiểu câu phủ định:** "không buồn", "hết mệt", "không khỏe", "bạn có buồn không" đã hiểu đúng. Các luật này đứng ngay trước luật đau nhức, sau luật an toàn.
+- **Không làm nhại giọng** theo ý chủ dự án, nên app không xin quyền micro.
+- **Kiểm thử:** `node --check` đạt; `test_buddy_chat.js` và `test_generator.js` (hiện tại, `--assume-ready 1..4`) 0 lỗi; Edge ẩn 390px sáng và 320px tối, giả lập ngón tay chạm, vuốt, kéo đồ ăn, cùng phím Enter: 0 lỗi console, không tràn ngang. Chưa thử trên iPhone/Android thật. **Chưa gắn tag.**
+
 ### 2026-12-25 (chiều, tiếp) — Linh thú trò chuyện và làm trò (Claude, cache v20)
 - **Vai của linh thú:** đang tập dở thì nó làm động tác của buổi; ngoài buổi tập (chưa bắt đầu, đã xong, ngày nghỉ) thì đứng chơi, làm trò, cứ 14 giây tự nói một câu. Chạm vào thì nó nói và làm trò khớp với câu đó.
 - **`app/buddy-chat.js`** (`window.BuddyChat`): chỉ là hàm thuần, không đụng giao diện. `create(getCtx)` trả về `open()` và `send(câu)`; mỗi câu trả lời là `{ text, anim, ms, chips, set }`. Bảng ý định `R` xét **từ trên xuống**, nên ý cụ thể phải đứng trước ý chung (ví dụ "buồn ngủ" trước "buồn"). Người dùng gõ có dấu thì so có dấu, gõ không dấu thì so không dấu. Mẫu bắt đầu bằng `=` là phải khớp cả câu.

@@ -34,6 +34,13 @@ window.BuddyChat = (() => {
     'Có người hỏi plank một phút có lâu không. Mình bảo tùy, bạn đang plank hay đang ngồi xem?',
     'Bánh chưng nói với dưa hành: "Tết này gặp nhau nha." Quả tạ đứng nghe rồi thở dài: "Ra Giêng tới lượt tao."',
     'Mình tập vai xong, giờ gãi sừng cũng phải nhờ người khác.',
+    'Mình đặt báo thức dậy tập lúc 5 giờ. Báo thức dậy đúng giờ, mình thì không.',
+    'Con ốc sên đi tập tạ. Hỏi sao tới trễ, nó bảo: "Tui phải vác cả nhà theo."',
+    'Thằn lằn khoe: "Tao leo tường không cần dây." Mình nói: "Còn tao leo lên giường không cần ai đỡ."',
+    'Mình hỏi quả chuối sao cong vậy. Nó nói: "Tại gập bụng nhiều quá."',
+    'Cái cân nhà mình lịch sự lắm. Thấy mình bước lên là nó run.',
+    'Trứng gà hỏi trứng vịt: "Sao bạn to vậy?" Trứng vịt đáp: "Tui tập đều."',
+    'Uống nước nhiều có cái hay là đi bộ nhiều theo. Đi vô nhà vệ sinh.',
     'Leo cầu thang sau buổi tập chân, mình mới biết nhà mình cao cỡ nào.',
   ];
   const RIDDLES = [
@@ -46,8 +53,37 @@ window.BuddyChat = (() => {
     ['Có răng mà không nhai được gì?', ['Cái lược', 'Cái nồi', 'Cái muỗng'], 0],
     ['Càng tập càng có, bỏ tập thì mất dần. Là gì?', ['Cái ghế', 'Sức khỏe', 'Tiền lẻ'], 1],
     ['Mồm bò mà không phải mồm bò, lại là mồm bò?', ['Con bê', 'Con trâu', 'Con ốc'], 2],
+    ['Nhà nào nghe tên đã lạnh mà ai cũng muốn vô lấy tiền?', ['Nhà kho', 'Nhà hàng', 'Nhà băng'], 2],
+    ['Cái gì bạn cho đi rồi mà vẫn phải giữ?', ['Lời hứa', 'Cái bánh', 'Tiền lì xì'], 0],
+    ['Cái gì càng lấy đi thì càng to ra?', ['Cái túi', 'Cái hố', 'Cái bụng'], 1],
+    ['Có mặt mà không có mắt, có kim mà không may vá?', ['Đồng hồ', 'Cái gối', 'Cái cân'], 0],
+    ['Trùng trục như con bò thui, chín mắt chín mũi chín đuôi chín đầu?', ['Con bò', 'Con rồng', 'Con cua'], 0],
     ['Đi thì nằm, đứng thì cũng nằm, mà nằm thì lại đứng?', ['Bàn chân', 'Cái gối', 'Cái mũi'], 0],
   ];
+  // Chạm vào từng chỗ trên người
+  const TOUCH = {
+    head: [['Xoa đầu đã ghê!', 'petted'], ['Ừm, chỗ đó đó.', 'petted'], ['Rối tóc mình rồi nè!', 'laugh']],
+    horn: [['Sừng thiệt đó, hông phải gắn đâu.', 'shake'], ['Nhẹ tay, mới đánh bóng sáng nay.', 'look'], ['Gõ cốc cốc, ai đó?', 'curious']],
+    ear: [['Nhột lỗ tai!', 'earflick'], ['Nói nhỏ thôi, mình nghe rõ mà.', 'earflick']],
+    nose: [['Ắt... ắt... xì!', 'sneeze'], ['Hắt xì! Ai nhắc mình vậy?', 'sneeze']],
+    cheek: [['Đừng véo má mà!', 'wink'], ['Má mình phúng phính hông?', 'petted'], ['Coi chừng lệch kính!', 'shake']],
+    belly: [['Há há, nhột quá!', 'tickle'], ['Thôi thôi, cười đau bụng!', 'tickle'], ['Bụng này toàn bánh chưng.', 'laugh']],
+    tail: [['Ê, đuôi của mình!', 'startle'], ['Ai kéo đuôi đó?', 'startle'], ['Lửa mát thôi, hông phỏng đâu.', 'spin']],
+    foot: [['Nhột lòng bàn chân!', 'hop'], ['Móng mới sơn vàng đó.', 'look'], ['Đạp xe hông? Mình có bốn chân.', 'hop']],
+  };
+  const DIZZY = ['Từ từ, mình chóng mặt!', 'Thấy sao bay vòng vòng rồi nè.'];
+  // Món ăn: câu nói khi ăn xong và động tác theo sau
+  const FOODS = {
+    banhchung: { name: 'Bánh chưng', say: ['Bánh chưng! Tết tới sớm rồi!', 'Dẻo thơm, thêm miếng dưa hành nữa.'], then: 'dance' },
+    melon: { name: 'Dưa hấu', icon: '🍉', say: ['Mát rượi!', 'Nuốt luôn hột rồi, có sao hông?'] },
+    banana: { name: 'Chuối', icon: '🍌', say: ['Ăn chuối trước buổi tập là đúng bài.', 'Vỏ để đâu cho khỏi trượt đây?'] },
+    chicken: { name: 'Đùi gà', icon: '🍗', say: ['Đủ đạm rồi nha!', 'Giòn rụm!'], then: 'flex' },
+    milk: { name: 'Sữa', icon: '🥛', say: ['Ực ực, có ria trắng chưa?', 'Uống sữa cho sừng chắc.'] },
+    chili: { name: 'Ớt', icon: '🌶️', say: ['CAY! Nước, nước!', 'Bạn chơi mình hả!'], eat: 'spicy' },
+  };
+  const FULL = ['No căng rồi, để lát nữa nha.', 'Bụng tròn vo rồi nè, hông nhét nổi.'];
+  const SLEEPY = ['Khò... năm phút nữa thôi...', 'Ưm... đừng chọc mà...'];
+  const WAKE = ['Oáp... ai kêu mình đó?', 'Dậy rồi dậy rồi! Mơ thấy bánh chưng.'];
   const TRICKS = [
     ['nhảy múa|múa|nhảy đi|nhảy nhót|quẩy|nhảy', 'dance', 'Nhạc lên! Lắc cái đuôi nè.'], ['lộn nhào|nhào lộn|lộn', 'flip', 'Coi nè, hấp!'],
     ['xoay|quay vòng|xoay vòng', 'spin', 'Chóng mặt quá nhưng vui.'], ['đập tay|high five', 'highfive', 'Đập tay cái nào!'],
@@ -150,12 +186,15 @@ window.BuddyChat = (() => {
         ['chơi|chơi game|trò chơi|chơi gì|chán|chán quá|buồn chán|rảnh', () => say('Chơi gì đây? Mình rành mấy trò này nè.', 'hop', [c('Oẳn tù tì'), c('Đố vui'), c('Đoán số'), c('Thách mình đi')])],
         ['làm trò|làm trò đi|diễn|biểu diễn|trò khác|trò gì', () => { const [, a, t] = pick('trick', TRICKS); return say(t, a, [c('Trò khác'), c('Nhảy đi'), c('Lộn nhào'), c('Gồng cơ'), c('Hít đất'), c('Đập tay')], { ms: 5200 }); }],
         ['buồn cười|chuyện cười|kể chuyện|kể chuyện cười|chuyện khác|hài|tấu hài', () => say(pick('joke', JOKES), 'laugh', [c('Chuyện khác'), c('Hông vui gì hết'), c('Đố vui'), c('Làm trò đi')])],
-        ['(?:hông|không|ko) vui(?: gì hết)?|dở ẹc|nhạt|nhạt quá', () => say(pick('flat', ['Trời ơi, để mình lộn nhào chuộc lỗi.', 'Nhạt thì chấm thêm muối. Mình có câu khác nè.', 'Ghi nhận. Mình về tập kể chuyện thêm.']), 'flip', [c('Chuyện khác'), c('Đố vui'), c('Làm trò đi')])],
+        ['(?:hông|không|ko) vui gì hết|dở ẹc|nhạt|nhạt quá', () => say(pick('flat', ['Trời ơi, để mình lộn nhào chuộc lỗi.', 'Nhạt thì chấm thêm muối. Mình có câu khác nè.', 'Ghi nhận. Mình về tập kể chuyện thêm.']), 'flip', [c('Chuyện khác'), c('Đố vui'), c('Làm trò đi')])],
 
         ['tên (?:mình|tui|tôi|em|anh|chị) là gì|nhớ tên (?:mình|tui|tôi|em|anh|chị).*', () => (x.call ? say(`Bạn là ${x.call} chứ ai!`, 'highfive') : say('Bạn chưa nói mà. Gõ "gọi mình là..." rồi tên bạn, mình nhớ liền.', 'curious'))],
-        ['buồn ngủ|ngủ|mất ngủ|khó ngủ|ngủ ngon|đi ngủ|thức khuya', () => say(x.h >= 20 || x.h < 5 ? `Khuya rồi, cất điện thoại đi ${you} ơi. Ngủ ngon nha, mai gặp.` : 'Buồn ngủ thì chợp mắt 20 phút thôi, ngủ lâu quá tối khó ngủ lắm.', x.h >= 20 || x.h < 5 ? 'sleep' : 'yawn', null, { ms: 6000 })],
+        ['buồn ngủ|ngủ|mất ngủ|không ngủ được|ngủ không được|khó ngủ|ngủ ngon|đi ngủ|thức khuya', () => say(x.h >= 20 || x.h < 5 ? `Khuya rồi, cất điện thoại đi ${you} ơi. Ngủ ngon nha, mai gặp.` : 'Buồn ngủ thì chợp mắt 20 phút thôi, ngủ lâu quá tối khó ngủ lắm.', x.h >= 20 || x.h < 5 ? 'sleep' : 'yawn', null, { ms: 6000 })],
         ['khỏe không|khỏe hông|sao rồi|ổn không|đang làm gì|làm gì đó|làm gì vậy', () => say(pick('how', ['Mình khỏe re, vừa tập đuôi xong. Còn bạn sao rồi?', 'Đang ngồi chờ bạn nói chuyện nè. Hôm nay bạn sao?', 'Mình đang đếm vảy, tới cái thứ 48 thì bạn gọi. Bạn ổn hông?']), 'curious', FEEL())],
         ['bệnh|bị bệnh|bị ốm|ốm rồi|sốt|bị cảm|cảm cúm|cảm lạnh|cúm|đau đầu|đau bụng', () => say('Bệnh thì nghỉ tập hẳn nha, uống nước ấm rồi ngủ. Khỏe lại mình tập tiếp, lịch dời được mà. Sốt cao hay lâu hết thì đi khám.', 'look', [c('Mình nghỉ hôm nay'), c('Kể chuyện cười')])],
+        ['(?:bạn|lân|mày|em) (?:có |đang )?(?:buồn|mệt|chán|đói|khát|lười|cô đơn|giận|đau)(?: \\S+){0,2} (?:không|hông|hả|chưa|ko)', () => say(pick('self', ['Có bạn ở đây thì mình ổn hết.', 'Hơi hơi, mà bạn chơi với mình là hết liền.', 'Hông sao, mình khỏe re. Còn bạn?']), 'wink', FEEL())],
+        ['(?:hết|không|hông|ko|chẳng|đâu có|chưa)(?: (?:còn|có|bị|thấy|hề|phải|quá|hơi)){0,2} (?:buồn|mệt|đau|nhức|chán|stress|căng thẳng|lo|giận|bực|đói|khát|lười|nản)(?: \\S+)*', () => say(pick('fine', ['Vậy là ngon lành rồi!', 'Nghe vậy mình yên tâm.', 'Tốt quá, giữ phong độ nha.']), 'highfive')],
+        ['(?:không|hông|ko|chẳng|chưa) (?:được )?(?:khỏe|ổn|vui)', () => say(pick('notok', ['Vậy hả... Kể mình nghe được hông? Hay ngồi chơi chút cho khuây.', 'Có mình đây. Uống miếng nước, thở chậm vài hơi, rồi mình làm trò cho coi.']), 'look', [c('Mình mệt'), c('Mình buồn'), c('Làm trò đi'), c('Ngồi chung thôi')])],
         ['đau|nhức|chấn thương|trật|bong gân|đau (?:lưng|vai|gối|cổ tay|cổ|tay|chân)', () => say('Đau nhói thì dừng bài đó liền, đừng ráng. Trong buổi tập có nút "Đổi bài" để chọn bài khác. Đau quá vài ngày thì đi khám nha.', 'look', [...(x.canGo ? [c('Vào buổi tập', '', 'go')] : []), c('Mình nghỉ hôm nay'), c('Kể chuyện cười')])],
         ['mệt|mệt quá|hơi mệt|đuối|kiệt sức|oải|uể oải', () => say(pick('tired', ['Mệt thì nghỉ, hông ai trách đâu. Ngồi đây thở với mình: hít vào bốn giây, thở ra sáu giây.', `Hôm nay ${you} vất vả rồi. Uống miếng nước, duỗi lưng cái nha.`, 'Mệt vừa thì tập nhẹ hơn, mệt nhiều thì ngủ sớm. Cả hai đều được tính là chăm mình.']), 'stretch', [c('Kể chuyện cười'), c('Uống nước'), c('Mình nghỉ hôm nay'), ...(x.canGo ? [c('Tập nhẹ thôi', 'Hôm nay tập gì?')] : [])])],
         ['nghỉ hôm nay|mình nghỉ hôm nay|nghỉ chút(?: đã)?|để lát(?: nữa)?|lát nữa(?: tập)?|để khi khác', () => say('Ok, mình chờ. Khi nào sẵn sàng thì gọi, mình ở đây hoài à.', 'wink')],
@@ -200,10 +239,19 @@ window.BuddyChat = (() => {
     return { send, open: () => { game = null; return greet(getCtx()); } };
   }
 
+  const touch = zone => { const [text, anim] = pick(`touch-${zone}`, TOUCH[zone]); return { text, anim }; };
+  // n: đã ăn mấy món liền nhau. Ăn no thì từ chối, tiêu dần theo thời gian (app lo phần đếm)
+  function feed(id, n) {
+    const f = FOODS[id];
+    if (n >= 6) return { text: pick('full', FULL), anim: 'shake', ate: false };
+    return { text: pick(`feed-${id}`, f.say), anim: f.eat || 'eat', then: f.then || '', ate: true };
+  }
+  const line = k => pick(k, { dizzy: DIZZY, sleepy: SLEEPY, wake: WAKE }[k]);
+
   // Câu tự nói trong bong bóng ở màn Hôm nay, kèm một trò
   function chatter(x) {
     const L = [
-      ['Buồn thì bấm "Trò chuyện" nha, mình rảnh lắm.', 'wave'], ['Coi mình lộn nhào nè!', 'flip'], ['Chơi oẳn tù tì hông?', 'hop'], ['Gãi sừng giùm mình cái.', 'shake'],
+      ['Bấm "Chơi" đi, mình rảnh lắm.', 'wave'], ['Coi mình lộn nhào nè!', 'flip'], ['Chơi oẳn tù tì hông?', 'hop'], ['Gãi sừng giùm mình cái.', 'shake'],
       ['Hôm nay bạn cười chưa?', 'laugh'], ['Đuôi mình phát sáng đẹp hông?', 'spin'], ['Nhạc lên là mình quẩy liền.', 'dance'], ['Mình có câu đố khó lắm nha.', 'curious'], ['Đập tay cái coi!', 'highfive'],
     ];
     if (x.water < x.waterGoal) L.push(['Uống miếng nước nha?', 'look']);
@@ -215,5 +263,5 @@ window.BuddyChat = (() => {
     const [text, anim] = pick(`chatter${L.length}`, L);
     return { text, anim };
   }
-  return { create, chatter };
+  return { create, chatter, touch, feed, line, FOODS, ZONES: Object.keys(TOUCH) };
 })();

@@ -14,7 +14,7 @@
   const CATALOG = DATA.catalog || {};
   const RULES = DATA.program_rules || {};
   const GEN = window.Generator;
-  const BUDDY = window.Buddy || { animFor: () => 'idle', sync() {}, set() {}, pose() {}, free() {}, react() {}, prefetch() {}, confetti() {} };
+  const BUDDY = window.Buddy || { animFor: () => 'idle', keep() {}, mouth() {}, zoneAt: () => 'head', tap() {}, sync() {}, set() {}, pose() {}, free() {}, react() {}, prefetch() {}, confetti() {} };
   const UI = window.APP_UI || { icon: () => '', renderProgressRing: () => '', renderPoseViewer: () => '', launchTetConfetti: () => {}, lunarText: () => '' };
   const POSE = window.APP_POSE || { mountAll: () => {}, sync: () => {}, setMode: () => {}, togglePlay: () => {}, cycleSpeed: () => {}, setScrub: () => {} };
   const ICS = window.APP_ICS || { downloadWorkoutICS: () => false };
@@ -29,7 +29,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v20';
+  const CACHE_NAME = 'tap-den-tet-v21';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -1309,30 +1309,156 @@
   if (window.visualViewport) { visualViewport.addEventListener('resize', chatFit); visualViewport.addEventListener('scroll', chatFit); }
   function endChat() {
     const ov = $('#overlay');
-    clearTimeout(chatTimer); chat = null;
+    clearTimeout(chatTimer); clearTimeout(play.timer); chat = null;
+    document.querySelectorAll('.food-fly').forEach(x => x.remove());
     ov.classList.remove('chatting', 'typing'); ov.style.top = ov.style.height = ov.style.bottom = '';
     $('#sheet').innerHTML = '';
     const b = $('#view [data-action="buddy-chat"]'); if (b) b.focus({ preventScroll: true });
   }
-  function openChat() {
+  // Khung chơi: màn "play" (chạm, vuốt, cho ăn, dỗ ngủ) và màn "talk" (nhắn tin)
+  const FOOD_ART = { banhchung: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="6" fill="#2f7d3b"/><path d="M5 17l38-6M5 31l38 5M16 5l-4 38M33 5l3 38" stroke="#3f9a4c" stroke-width="3" opacity=".7"/><path d="M5 18h38M5 30h38M18 5v38M30 5v38" stroke="#f3dfa6" stroke-width="2.4"/></svg>' };
+  const play = { fed: 0, fedAt: 0, pokes: [], night: 0, busy: 0, timer: 0 };
+  function openChat(view = 'play') {
     if (!CHAT) return;
     const s = sessionFor(todayISO()), nm = esc(buddyName());
     chat = CHAT.create(buddyContext);
-    openSheet(`<div class="chat" data-tone="${sessionTone(s && s.day, !s || s.rest)}">
-      <div class="chat-stage">
-        <button type="button" class="chat-pet" data-action="chat-poke" aria-label="Chạm vào ${nm} để xem làm trò">${buddyCanvas('idle', 'chat-buddy').replace('<canvas', '<canvas id="chat-buddy"')}</button>
+    play.pokes = []; play.night = 0; play.busy = 0;
+    openSheet(`<div class="chat" id="chat" data-view="${view}" data-tone="${sessionTone(s && s.day, !s || s.rest)}">
+      <div class="chat-stage" id="chat-stage">
+        <button type="button" class="chat-pet" data-action="chat-poke" aria-label="Chạm vào ${nm} để xem làm trò">${buddyCanvas('idle', 'chat-buddy').replace('<canvas', '<canvas id="chat-buddy" data-sit="1"')}</button>
         <b class="chat-name">${nm}</b>
-        <button type="button" class="hs-nav chat-x" data-action="chat-close" aria-label="Đóng trò chuyện">${UI.icon('close')}</button>
+        <p class="chat-bubble" id="chat-bubble" role="status"></p>
+        <button type="button" class="hs-nav chat-x" data-action="chat-close" aria-label="Đóng">${UI.icon('close')}</button>
+      </div>
+      <div class="play-foods" id="play-foods" hidden>${Object.entries(CHAT.FOODS).map(([k, f]) => `<button type="button" class="food" data-action="play-food" data-food="${k}" aria-label="Cho ăn ${esc(f.name.toLowerCase())}"><span class="food-pic">${FOOD_ART[k] || f.icon}</span><span>${esc(f.name)}</span></button>`).join('')}</div>
+      <div class="play-bar">
+        <button type="button" data-action="play-feed" id="play-feed" aria-expanded="false" aria-controls="play-foods">${UI.icon('food')}<span>Cho ăn</span></button>
+        <button type="button" data-action="play-sleep" id="play-sleep" aria-pressed="false">${UI.icon('moon')}<span>Dỗ ngủ</span></button>
+        <button type="button" data-action="play-trick">${UI.icon('spark')}<span>Làm trò</span></button>
+        <button type="button" data-action="play-talk">${UI.icon('chat')}<span>Nhắn tin</span></button>
       </div>
       <div class="chat-log" id="chat-log" role="log" aria-label="Cuộc trò chuyện"></div>
       <div class="chips chat-chips" id="chat-chips"></div>
-      <form class="chat-form" id="chat-form"><input type="text" id="chat-in" maxlength="120" placeholder="Nói gì với ${nm} đi" aria-label="Tin nhắn cho ${nm}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Gửi">${UI.icon('send')}</button></form>
+      <form class="chat-form" id="chat-form"><button type="button" class="chat-back" data-action="play-back" aria-label="Quay lại chơi với ${nm}">${UI.icon('chevronLeft')}</button><input type="text" id="chat-in" maxlength="120" placeholder="Nói gì với ${nm} đi" aria-label="Tin nhắn cho ${nm}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Gửi">${UI.icon('send')}</button></form>
     </div>`);
     $('#overlay').classList.add('chatting');
     chatFit();
     BUDDY.sync($('#sheet'));
+    bindPet($('.chat-pet'));
+    $('#play-foods').querySelectorAll('.food').forEach(bindFood);
     chatReply(chat.open());
     $('.chat-x').focus({ preventScroll: true });
+  }
+  // Lân nói trong bong bóng ở màn chơi, kèm một động tác
+  function petSays(o) {
+    const b = $('#chat-bubble'); if (!b) return;
+    b.textContent = o.text; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    if (o.anim) BUDDY.react($('#chat-buddy'), o.anim, o.ms);
+  }
+  function setNight(on) {
+    play.night = on ? 1 : 0; play.pokes = [];
+    $('#chat-stage').classList.toggle('night', on); $('#chat-buddy').dataset.night = on ? '1' : '';
+    $('#play-sleep').setAttribute('aria-pressed', on);
+    $('#play-sleep').querySelector('span').textContent = on ? 'Gọi dậy' : 'Dỗ ngủ';
+    clearTimeout(play.timer);
+    if (on) { toggleFoods(false); petSays({ text: 'Ngáp... ngủ ngon nha.', anim: 'yawn' }); play.timer = setTimeout(() => { if (play.night && $('#chat-buddy')) { BUDDY.set($('#chat-buddy'), 'sleep'); $('#chat-bubble').textContent = ''; } }, 2900); }
+    else { BUDDY.set($('#chat-buddy'), 'idle'); petSays({ text: CHAT.line('wake'), anim: 'stretch' }); }
+  }
+  function toggleFoods(on) { $('#play-foods').hidden = !on; $('#play-feed').setAttribute('aria-expanded', on); }
+  function petTouch(zone) {
+    if (!zone || !$('#chat-buddy')) return;
+    buzz(12);
+    const now = Date.now();
+    play.pokes = play.pokes.filter(t => now - t < 2600).concat(now);
+    if (play.night) {
+      if (play.pokes.length >= 3) setNight(false);
+      else { $('#chat-bubble').textContent = CHAT.line('sleepy'); }
+      return;
+    }
+    if (play.pokes.length >= 6) { play.pokes = []; petSays({ text: CHAT.line('dizzy'), anim: 'dizzy' }); play.busy = now + 2600; return; }
+    if (now < play.busy) return;
+    petSays(CHAT.touch(zone));
+  }
+  // Chạm là chọc, kéo qua lại trên đầu hay mặt là vuốt ve
+  function bindPet(btn) {
+    const cv = btn.querySelector('canvas'); let p = null;
+    btn.addEventListener('pointerdown', ev => { p = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, len: 0, zone: BUDDY.zoneAt(cv, ev.clientX, ev.clientY), said: 0 }; try { btn.setPointerCapture(ev.pointerId); } catch (e) { /* bỏ qua */ } });
+    btn.addEventListener('pointermove', ev => {
+      if (!p) return;
+      p.len += Math.hypot(ev.clientX - p.x, ev.clientY - p.y); p.x = ev.clientX; p.y = ev.clientY;
+      if (p.len < 46 || play.night) return;
+      if (!BUDDY.zoneAt(cv, p.x, p.y)) return;
+      BUDDY.keep(cv, 'petted');
+      if (!p.said) { p.said = 1; petSays({ text: CHAT.touch('head').text }); }
+      const n = Math.floor(p.len / 160); if (n !== p.n) { p.n = n; buzz(6); heartAt(p.x, p.y); }
+    });
+    const end = ev => { if (p && ev.type === 'pointerup' && p.len < 14) petTouch(p.zone); p = null; };
+    btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+  }
+  function heartAt(x, y) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const h = document.createElement('i'), b = $('#chat-stage').getBoundingClientRect();
+    h.className = 'pet-heart'; h.style.left = `${x - b.left}px`; h.style.top = `${y - b.top}px`;
+    $('#chat-stage').append(h); setTimeout(() => h.remove(), 1000);
+  }
+  // Đồ ăn: chạm là tự bay vào miệng, kéo thì Lân há miệng chờ
+  const mouthPos = () => { const b = $('#chat-buddy').getBoundingClientRect(); return { x: b.left + b.width * .53, y: b.top + b.height * .575, r: b.width * .2 }; };
+  function flyFood(btn, x, y, done) {
+    const f = btn.querySelector('.food-pic').cloneNode(true);
+    f.classList.add('food-fly'); f.style.left = `${x}px`; f.style.top = `${y}px`;
+    document.body.append(f);
+    return { el: f, to(px, py, ms, scale) { f.style.transition = `left ${ms}ms var(--ease-out), top ${ms}ms var(--ease-out), transform ${ms}ms var(--ease-out)`; void f.offsetWidth; f.style.left = `${px}px`; f.style.top = `${py}px`; f.style.transform = `translate(-50%,-50%) scale(${scale})`; setTimeout(() => { f.remove(); if (done) done(); }, ms); } };
+  }
+  function eatFood(id) {
+    const cv = $('#chat-buddy'); if (!cv) return;
+    BUDDY.mouth(cv, 0);
+    const now = Date.now();
+    play.fed = Math.max(0, play.fed - Math.floor((now - play.fedAt) / 20000));      // cứ 20 giây tiêu một món
+    const r = CHAT.feed(id, play.fed);
+    if (r.ate) { play.fed++; play.fedAt = now; }
+    buzz(20);
+    const ms = r.anim === 'eat' ? 1700 : 0;
+    BUDDY.react(cv, r.anim);
+    play.busy = now + 2600;
+    clearTimeout(play.timer);
+    $('#chat-bubble').textContent = r.ate && ms ? 'Nhai nhai...' : r.text;
+    if (ms) play.timer = setTimeout(() => { petSays({ text: r.text }); if (r.then) play.timer = setTimeout(() => BUDDY.react($('#chat-buddy'), r.then), 1100); }, ms);
+  }
+  function bindFood(btn) {
+    let d = null;
+    btn.addEventListener('pointerdown', ev => { d = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, fly: null }; });
+    btn.addEventListener('pointermove', ev => {
+      if (!d) return;
+      if (!d.fly) {
+        if (d.y - ev.clientY < 10 || Math.abs(ev.clientX - d.x) > Math.abs(ev.clientY - d.y) * 1.6) return;      // vuốt ngang để xem thêm món
+        d.fly = flyFood(btn, ev.clientX, ev.clientY); try { btn.setPointerCapture(ev.pointerId); } catch (e) { /* bỏ qua */ }
+        if (play.night) setNight(false);
+      }
+      d.fly.el.style.left = `${ev.clientX}px`; d.fly.el.style.top = `${ev.clientY}px`;
+      const m = mouthPos(), q = Math.hypot(ev.clientX - m.x, ev.clientY - m.y);
+      BUDDY.mouth($('#chat-buddy'), Math.max(0, Math.min(1, 1.7 - q / (m.r * 1.6))));
+    });
+    const end = ev => {
+      if (!d || !d.fly) { d = null; return; }
+      const f = d.fly, m = mouthPos(), near = ev.type === 'pointerup' && Math.hypot(ev.clientX - m.x, ev.clientY - m.y) < m.r * 1.7;
+      d = null; btn.dataset.dragged = '1'; setTimeout(() => { delete btn.dataset.dragged; }, 60);
+      if (near) { f.to(m.x, m.y, 160, .3); setTimeout(() => eatFood(btn.dataset.food), 160); }
+      else { BUDDY.mouth($('#chat-buddy'), 0); const b = btn.getBoundingClientRect(); f.to(b.left + b.width / 2, b.top + 30, 260, .8); }
+    };
+    btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+  }
+  function tapFood(btn) {
+    if (btn.dataset.dragged || !$('#chat-buddy')) return;
+    if (play.night) setNight(false);
+    const b = btn.getBoundingClientRect(), m = mouthPos();
+    BUDDY.mouth($('#chat-buddy'), 1);
+    flyFood(btn, b.left + b.width / 2, b.top + 30, () => eatFood(btn.dataset.food)).to(m.x, m.y, 460, .35);
+  }
+  function chatView(v) {
+    if (v === 'talk' && play.night) setNight(false);
+    toggleFoods(false);
+    $('#chat').dataset.view = v;
+    const log = $('#chat-log'); log.scrollTop = log.scrollHeight;
   }
   function chatLine(who, text) {
     const log = $('#chat-log'), p = document.createElement('p');
@@ -1353,7 +1479,7 @@
     chatTimer = setTimeout(() => {
       if (!chat) return;
       w.remove(); chatLine('pet', r.text);
-      BUDDY.react($('#chat-buddy'), r.anim, r.ms);
+      if ($('#chat').dataset.view === 'play') petSays(r); else BUDDY.react($('#chat-buddy'), r.anim, r.ms);
     }, Math.min(900, 380 + r.text.length * 5));
   }
   function chatSend(shown, value) {
@@ -1407,7 +1533,7 @@
         <span class="bubble" id="bubble" aria-live="off">${o.say}</span>
       </button>
       <div class="hs-act">
-        <div class="hs-btns">${o.cta}<button type="button" class="btn hs-chat" data-action="buddy-chat"${o.cta ? ` aria-label="Trò chuyện với ${esc(buddyName())}"` : ''}>${UI.icon('chat')}<span>${o.cta ? 'Trò chuyện' : `Trò chuyện với ${esc(buddyName())}`}</span></button></div>
+        <div class="hs-btns">${o.cta}<button type="button" class="btn hs-chat" data-action="buddy-chat"${o.cta ? ` aria-label="Chơi với ${esc(buddyName())}"` : ''}>${UI.icon('chat')}<span>${o.cta ? 'Chơi' : `Chơi với ${esc(buddyName())}`}</span></button></div>
         <div class="hs-level"><b>${esc(buddyName())} cấp ${b.level}</b>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp</span></div>
       </div>
     </section>
@@ -2275,7 +2401,7 @@
     const b = buddyStats();
     let h = `<h1 class="sr-only">Tiến độ</h1><section class="hero short" data-tone="arms">
         <div class="hs-duo">
-          <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Trò chuyện với ${esc(buddyName())}">${buddyCanvas('idle', 'hs-buddy', 'prog')}</button>
+          <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'hs-buddy', 'prog')}</button>
           <div class="hs-big"><span>${esc(buddyName())} đang ở</span><strong>Cấp ${b.level}</strong>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp ${b.level + 1}</span></div>
         </div>
         <div class="span-bar" role="img" aria-label="Đã qua ${pct}% chặng"><i style="width:${pct}%"></i></div>
@@ -2670,7 +2796,7 @@
 
       <h2>Bạn tập</h2>
       <div class="card buddy-card">
-        <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Trò chuyện với ${esc(buddyName())}">${buddyCanvas('idle', 'bc-buddy', 'more')}</button>
+        <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'bc-buddy', 'more')}</button>
         <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Lân" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
       </div>
 
@@ -3100,11 +3226,21 @@
       case 'high-five': closeSheet(); buzz([20, 40, 20]); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => BUDDY.react($('.hs-buddy'), 'highfive'), 380); break;
       case 'buddy-tap': {
         buzz(15);
-        if (CHAT) buddySays(CHAT.chatter(buddyContext())); else BUDDY.tap($('.hs-buddy'));
+        // Có lúc phản ứng đúng chỗ được chạm, có lúc nói chuyện trong ngày
+        if (CHAT) {
+          const zone = ev.detail ? BUDDY.zoneAt($('.hs-stage .hs-buddy'), ev.clientX, ev.clientY) : '';
+          buddySays(zone && Math.random() < .7 ? CHAT.touch(zone) : CHAT.chatter(buddyContext()));
+        } else BUDDY.tap($('.hs-buddy'));
         break;
       }
       case 'buddy-chat': openChat(); break;
-      case 'chat-poke': buzz(15); BUDDY.tap($('#chat-buddy')); break;
+      case 'chat-poke': if (!ev.detail) petTouch(CHAT.ZONES[Math.floor(Math.random() * CHAT.ZONES.length)]); break;      // ngón tay do bindPet lo, đây là bàn phím
+      case 'play-feed': if (play.night) setNight(false); toggleFoods($('#play-foods').hidden); break;
+      case 'play-food': tapFood(el); break;
+      case 'play-sleep': setNight(!play.night); break;
+      case 'play-trick': { if (play.night) { setNight(false); break; } const t = chat.send('làm trò'); petSays(t); break; }
+      case 'play-talk': chatView('talk'); break;
+      case 'play-back': chatView('play'); break;
       case 'chat-chip': chatChip(el); break;
       case 'chat-close': closeSheet(); break;
       case 'go-session': { const bar = $('#session-bar'); if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
