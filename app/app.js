@@ -1345,6 +1345,7 @@
     chatFit();
     BUDDY.sync($('#sheet'));
     bindPet($('.chat-pet'));
+    if (window.BuddyClips) setTimeout(() => BuddyClips.warm(['tickle', 'eat', 'petted', 'sneeze', 'startle', 'shy', 'sleep', 'spicy', 'full', 'dizzy', 'dance']), 600);
     $('#play-foods').querySelectorAll('.food').forEach(bindFood);
     chatReply(chat.open());
     $('.chat-x').focus({ preventScroll: true });
@@ -1361,8 +1362,8 @@
     $('#play-sleep').setAttribute('aria-pressed', on);
     $('#play-sleep').querySelector('span').textContent = on ? 'Gọi dậy' : 'Dỗ ngủ';
     clearTimeout(play.timer);
-    if (on) { toggleFoods(false); petSays({ text: 'Ngáp... ngủ ngon nha.', anim: 'yawn' }); play.timer = setTimeout(() => { if (play.night && $('#chat-buddy')) { BUDDY.set($('#chat-buddy'), 'sleep'); $('#chat-bubble').textContent = ''; } }, 2900); }
-    else { BUDDY.set($('#chat-buddy'), 'idle'); petSays({ text: CHAT.line('wake'), anim: 'stretch' }); }
+    if (on) { toggleFoods(false); BUDDY.free($('#chat-buddy'), true); BUDDY.set($('#chat-buddy'), 'sleep'); petSays({ text: 'Oáp... ngủ ngon nha.' }); play.timer = setTimeout(() => { if (play.night && $('#chat-buddy')) $('#chat-bubble').textContent = ''; }, 3200); }
+    else { BUDDY.set($('#chat-buddy'), 'idle'); petSays({ text: CHAT.line('wake'), anim: 'wake' }); }
   }
   function toggleFoods(on) { $('#play-foods').hidden = !on; $('#play-feed').setAttribute('aria-expanded', on); }
   function petTouch(zone) {
@@ -1375,7 +1376,7 @@
       else { $('#chat-bubble').textContent = CHAT.line('sleepy'); }
       return;
     }
-    if (play.pokes.length >= 6) { play.pokes = []; petSays({ text: CHAT.line('dizzy'), anim: 'dizzy' }); play.busy = now + 2600; return; }
+    if (play.pokes.length >= 6) { play.pokes = []; petSays({ text: CHAT.line('dizzy'), anim: 'dizzy' }); play.busy = now + 3600; return; }
     if (now < play.busy) return;
     petSays(CHAT.touch(zone));
   }
@@ -1417,12 +1418,12 @@
     const r = CHAT.feed(id, play.fed);
     if (r.ate) { play.fed++; play.fedAt = now; }
     buzz(20);
-    const ms = r.anim === 'eat' ? 1700 : 0;
+    const ms = r.anim === 'eat' ? 2300 : 0;
     BUDDY.react(cv, r.anim);
-    play.busy = now + 2600;
+    play.busy = now + 3300;
     clearTimeout(play.timer);
     $('#chat-bubble').textContent = r.ate && ms ? 'Nhai nhai...' : r.text;
-    if (ms) play.timer = setTimeout(() => { petSays({ text: r.text }); if (r.then) play.timer = setTimeout(() => BUDDY.react($('#chat-buddy'), r.then), 1100); }, ms);
+    if (ms) play.timer = setTimeout(() => { petSays({ text: r.text }); if (r.then) play.timer = setTimeout(() => BUDDY.react($('#chat-buddy'), r.then), 1150); }, ms);
   }
   function bindFood(btn) {
     let d = null;

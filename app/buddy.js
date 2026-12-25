@@ -6,14 +6,15 @@
 window.Buddy = (() => {
   'use strict';
   const RIG = window.BuddyRig || { MOVES: {}, PERIOD: {}, LOW_FIRST: {}, CYCLE: {}, ATLAS: { fore: [0, 0, 1, 1, 0, 0] }, SIZE: { NW: 1664, NH: 896, DW: 816, DH: 448 }, init: () => false };
-  const CLIP = window.BuddyClips || { CLIPS: {}, PERIOD: {}, ALT: {}, has: () => false, ready: () => false, onReady() {} };
+  const CLIP = window.BuddyClips || { CLIPS: {}, PLAYS: {}, PERIOD: {}, ALT: {}, has: () => false, soft: () => false, ready: () => false, onReady() {} };
   // Động tác tập: đi rồi về, số là giây cho một lần
   const EXERCISE = { squat: 2.8, press: 2.6, pushup: 2.4, row: 2.4, curl: 2.4, jack: 1.05, crunch: 2.4, cheer: .95, ...RIG.PERIOD, ...CLIP.PERIOD };
   // Trạng thái lặp vòng tròn
   const STATE = { idle: 3.6, sleep: 4.6, rest: 2.2 };
   // Trò diễn một lượt: số là độ dài (giây)
   const ACT = { wave: 2.6, look: 3.2, curious: 2.6, yawn: 3, shake: 1.5, wink: 1.7, stretch: 2.8, hop: 1.9, flip: 1.7, spin: 1.8, laugh: 2.3, highfive: 2.2, dance: 3.4, flex: 3.4,
-    petted: 2.4, tickle: 2.3, sneeze: 2.2, startle: 2.4, earflick: 1.6, eat: 2.8, spicy: 2.8, dizzy: 3 };      // dòng này: khi được vuốt, chọc, cho ăn
+    petted: 2.4, tickle: 2.3, sneeze: 2.2, startle: 2.4, earflick: 1.6, eat: 2.8, spicy: 2.8, dizzy: 3, shy: 2.4, full: 1.8, wake: 2.8 };      // dòng này: khi được vuốt, chọc, cho ăn
+  Object.keys(CLIP.PLAYS).forEach(k => { if (ACT[k]) ACT[k] = CLIP.PLAYS[k].T; });      // có hoạt hình riêng thì theo độ dài của nó
   const PERIOD = { ...EXERCISE, ...STATE, ...ACT };
   const ANIMS = Object.keys(PERIOD);
   const LOOP = { ...STATE, ...ACT };
@@ -247,6 +248,7 @@ vec2 jaw(vec2 P,out vec4 m){
     spicy(m, k, p, t) { const e = hold(p, .1, .2, .88, 1); m.Yaw = .34 * sin(t * 15) * e; m.Mouth = e * (.8 + .2 * sin(t * 21)); m.Blink = e; m.Jump = 34 * Math.abs(sin(t * 9)) * e; m.Ear = .3 * sin(t * 15) * e; m.Wind = 1 + 2 * e; m.fx = 'sweat'; },
     dizzy(m, k, p, t) { const e = hold(p, 0, .12, .85, 1); m.Nod = .17 * sin(t * 3.4) * e; m.Lean = .05 * sin(t * 3.4 + 1) * e; m.Yaw = .3 * Math.cos(t * 3.4) * e; m.Pitch = .1 * sin(t * 6.8) * e; m.Mouth = .25 * e; m.Ear = -.15 * e; m.fx = 'star'; },
   };
+  DOB.shy = DOB.petted; DOB.full = DOB.shake; DOB.wake = DOB.stretch;      // dáng tạm khi hoạt hình chưa tải xong
   // Đầu quay tự nhiên: vài giây lại đổi hướng nhìn, mắt liếc trước rồi đầu mới theo
   const rnd = n => { const x = sin(n * 127.1 + 11.7) * 43758.5; return x - Math.floor(x); };
   function gazeAt(sec, seed) {
@@ -337,9 +339,17 @@ vec2 jaw(vec2 P,out vec4 m){
     const d = a.cv.dataset, list = (d.buddy || 'idle').split(',');
     const sec = (now - a.t0) / 1000;
     let anim, t = sec;
-    if (a.react && now < a.react.until) { anim = a.react.anim; t = (now - a.react.from) / 1000; }
+    // Hoạt hình có sẵn trong máy nhưng cần chút xíu để mở: đứng yên chờ tối đa nửa giây, quá thì dùng dáng tạm
+    const r = a.react; let hold = false;
+    if (r && r.raw === undefined && CLIP.soft(r.anim)) {
+      if (CLIP.ready(r.anim)) r.raw = false;
+      else if (now - (r.t0 = r.t0 || now) > 500) r.raw = true;
+      else hold = true;
+      r.until += now - r.from; r.from = now;
+    }
+    if (a.react && !hold && now < a.react.until) { anim = a.react.anim; t = (now - a.react.from) / 1000; }
     else {
-      a.react = null;
+      if (!hold) a.react = null;
       if (list.length > 1) {
         // Chào một lần, rồi lần lượt làm từng động tác của buổi, xen giữa là một trò cho vui
         const seq = [];
@@ -355,7 +365,7 @@ vec2 jaw(vec2 P,out vec4 m){
       } else anim = list[0];
       if (anim === 'idle' && a.pose == null && !still()) {      // đứng chơi: cứ vài giây lại bày một trò
         if (!a.next) a.next = now + 2500 + Math.random() * 2500;
-        if (now > a.next) {
+        if (now > a.next && !hold) {
           const bag = SHOWOFF.length && !d.sit && Math.random() < .35 ? SHOWOFF : PLAY; let x; do x = bag[Math.floor(Math.random() * bag.length)]; while (x === a.lastPlay);
           a.lastPlay = x; a.react = { anim: x, from: now, until: now + PERIOD[x] * (ACT[x] ? 1 : PERIOD[x] < 2 ? 3 : 2) * 1000 }; a.next = a.react.until + 2500 + Math.random() * 3500;
           anim = x; t = 0;
@@ -363,6 +373,8 @@ vec2 jaw(vec2 P,out vec4 m){
       }
     }
     if (CLIP.has(anim) && !CLIP.ready(anim)) anim = CLIP.ALT[anim];      // tranh đang tải thì làm dáng gần giống
+    // Hoạt hình màn chơi: đang diễn dở bằng dáng tạm thì diễn cho hết, lượt sau mới dùng hoạt hình
+    const soft = CLIP.soft(anim) && CLIP.ready(anim) && !(a.react && a.react.raw);
     const f = phaseOf(anim, t);
     if (a.pose != null && !a.react) f.w = a.pose;
     const m = still() ? { ...REST, Wind: 0, Blink: anim === 'sleep' ? 1 : 0, Happy: anim === 'cheer' ? 1 : 0, fx: '' } : shape(anim, f.w, f.ph, sec);
@@ -370,8 +382,14 @@ vec2 jaw(vec2 P,out vec4 m){
     if (a.open || a.openTo) { a.open = (a.open || 0) + ((a.openTo || 0) - (a.open || 0)) * .22; if (a.open < .01 && !a.openTo) a.open = 0; m.Mouth = Math.max(m.Mouth, a.open); m.Blink *= 1 - Math.min(1, a.open); }      // há miệng chờ ăn
     // Nối mềm khi đổi động tác để không giật; đổi giữa hai bộ dáng khác nhau thì thu người rồi bật ra dáng mới
     const isClip = x => CLIP.has(x), isRig = x => isClip(x) || rigOk && !!RIG.MOVES[x];
+    const softOld = a.soft;
+    if ((a.anim !== anim || a.soft !== soft) && a.m && (soft || softOld) && !isRig(a.anim) && !isRig(anim)) {      // cùng dáng ngồi: hòa từ hình cũ sang hình mới
+      if (!still() && a.cv.width) { const s = a.snap || (a.snap = document.createElement('canvas')); s.width = a.cv.width; s.height = a.cv.height; s.getContext('2d').drawImage(a.cv, 0, 0); a.st = now; }
+      a.from = a.old = null; a.anim = anim; d.now = anim;
+    }
+    a.soft = soft;
     if (a.anim !== anim) {
-      if (a.m && (isRig(a.anim) || isRig(anim))) { a.old = { anim: a.anim, m: a.m, f: a.f, t: a.t }; a.from = null; a.bt = now; }
+      if (a.m && (isRig(a.anim) || isRig(anim))) { a.old = { anim: a.anim, m: a.m, f: a.f, t: a.t, soft: softOld }; a.from = null; a.bt = now; }
       else if (a.m) { a.old = null; a.from = { ...a.m }; a.from.Roll %= TAU; a.from.Spin %= TAU; if (a.from.Roll < -Math.PI) a.from.Roll += TAU; if (a.from.Spin > Math.PI) a.from.Spin -= TAU; a.bt = now; }
       a.anim = anim; d.now = anim;
     }
@@ -388,7 +406,13 @@ vec2 jaw(vec2 P,out vec4 m){
     const css = a.cv.clientWidth || 200, px = Math.min(960, Math.round(css * Math.min(devicePixelRatio || 1, 3) * (css > 150 ? quality : 1)));
     if (a.cv.width !== px || a.cv.height !== px) { a.cv.width = a.cv.height = px; }
     const g = a.g; let info = null;
-    if (isClip(show) && CLIP.ready(show)) {
+    const past = a.old && show === a.old.anim;
+    if (past ? a.old.soft : soft) {
+      g.clearRect(0, 0, px, px);
+      info = CLIP.drawPlay(g, show, past ? a.old.t : t, px, sx, sy, still());
+      g.save(); g.globalCompositeOperation = 'destination-over'; under(g, px, info, (d.stage || 1) - 1, sec); g.restore();
+      sm = { fx: info.fx };
+    } else if (isClip(show) && CLIP.ready(show)) {
       g.clearRect(0, 0, px, px);
       info = CLIP.draw(g, show, ez(sf.w), sf.ph, a.old && show === a.old.anim ? a.old.t : t, px, sx, sy, still());
       g.save(); g.globalCompositeOperation = 'destination-over'; under(g, px, info, (d.stage || 1) - 1, sec); g.restore();
@@ -417,6 +441,7 @@ vec2 jaw(vec2 P,out vec4 m){
       g.drawImage(art, x0, y0, w, h);
       g.drawImage(armArt, 8, 8, 190, 330, x0 + (658 + 93) * q, y0 + (633 + 1) * q * m.Sy, 190 * q, 330 * q * m.Sy);
     }
+    if (a.st && now - a.st < 130 && a.snap) { g.save(); g.globalAlpha = 1 - ez((now - a.st) / 130); g.drawImage(a.snap, 0, 0, px, px); g.restore(); }
     if (sm.fx && !still()) drawFx(g, px, sm.fx, sec, info, d.night);
     if (a.old && !still()) puff(g, px, (now - a.bt - 60) / 420);
     a.drawn = true;
@@ -482,11 +507,11 @@ vec2 jaw(vec2 P,out vec4 m){
     }, 30);
     kick();
   }
-  function free(cv) { const a = actors.find(x => x.cv === cv); if (a) { clearInterval(a.poseIv); a.pose = null; } }
+  function free(cv, all) { const a = actors.find(x => x.cv === cv); if (a) { clearInterval(a.poseIv); a.pose = null; if (all) a.react = null; } }      // all: bỏ luôn phản ứng đang diễn
   function react(cv, anim, ms) {
     if (!cv) return;
     const a = mount(cv), now = performance.now();
-    a.react = { anim, from: now, until: now + (ACT[anim] ? PERIOD[anim] * 1000 : ms || 1900) };
+    a.react = { anim, from: now, until: now + (ACT[anim] ? PERIOD[anim] * 1000 : ms || 1900) }; a.next = a.react.until + 2500 + Math.random() * 3500;      // diễn xong thì nghỉ một chút rồi mới tự bày trò
     kick();
   }
 

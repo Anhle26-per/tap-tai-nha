@@ -36,6 +36,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
   - Thêm 11 ảnh và 11 video: bật nhảy, squat nhảy, nâng cao đùi, burpee và 7 tư thế giãn cơ. Đồng hồ 40/20 và đồng hồ giãn cơ giờ luôn có video của động tác đang tập.
   - Linh thú có thêm 12 động tác vẽ riêng: 7 tư thế giãn cơ, burpee, plank nghiêng, hollow hold, chặt củi, chống đẩy ghế.
   - Ngoài buổi tập, linh thú là bạn chơi: tự làm trò, tự bắt chuyện, và có nút **Chơi**: chạm chỗ nào phản ứng chỗ đó (cù bụng, chọc mũi, kéo đuôi), vuốt ve, kéo đồ ăn vào miệng, dỗ ngủ, hoặc nhắn tin để nghe chuyện cười, đố vui, oẳn tù tì, đoán số, thử thách nhanh. Tất cả chạy trong máy, không cần mạng và không gửi tin nhắn đi đâu.
+  - 11 phản ứng ở màn chơi có hoạt hình vẽ riêng: lăn ra cười, hắt xì, ôm đuôi, mắc cỡ, nhai, phun lửa vì ớt, no căng, chóng mặt, được vuốt, đi ngủ, nhảy.
   - Nâng cache lên **`tap-den-tet-v21`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
@@ -85,7 +86,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
 | `app/buddy.js` | Linh thú bạn tập: chọn động tác theo bài, phát khung hình, phản ứng khi chạm, pháo giấy khi xong buổi. |
 | `app/img/buddy/` | Tranh linh thú đã tách nền (`lan.webp`), cánh tay rời (`lan-tay.webp`) và bộ khớp ba góc đầu, thân, tay, chân, đuôi, tạ, cả người bốn góc (`lan-goc.webp`), hướng sáng (`lan-noi.webp`) và độ sâu 3D (`lan-sau.webp`), tổng cộng khoảng 785 KB. |
-| `app/buddy-clips.js`, `app/img/buddy/moves/` | 12 động tác của linh thú dạng chuỗi khung hình nền trong (`.webp`, tổng khoảng 6 MB), cần động tác nào mới tải động tác đó. |
+| `app/buddy-clips.js`, `app/img/buddy/moves/` | 12 động tác tập và 11 hoạt hình ở màn chơi của linh thú, dạng chuỗi khung hình nền trong (`.webp`, tổng khoảng 15 MB), cần cái nào mới tải cái đó. |
 | `app/buddy-chat.js` | Phần trò chuyện của linh thú: hiểu câu theo từ khóa (có dấu và không dấu), trò chơi, câu tự nói, câu phản ứng khi chạm và khi cho ăn. Không dùng AI hay máy chủ. |
 | `app/ui.js` | Bộ icon SVG, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và tính ngày âm lịch. |
 | `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |

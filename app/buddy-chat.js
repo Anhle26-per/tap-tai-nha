@@ -66,9 +66,9 @@ window.BuddyChat = (() => {
     horn: [['Sừng thiệt đó, hông phải gắn đâu.', 'shake'], ['Nhẹ tay, mới đánh bóng sáng nay.', 'look'], ['Gõ cốc cốc, ai đó?', 'curious']],
     ear: [['Nhột lỗ tai!', 'earflick'], ['Nói nhỏ thôi, mình nghe rõ mà.', 'earflick']],
     nose: [['Ắt... ắt... xì!', 'sneeze'], ['Hắt xì! Ai nhắc mình vậy?', 'sneeze']],
-    cheek: [['Đừng véo má mà!', 'wink'], ['Má mình phúng phính hông?', 'petted'], ['Coi chừng lệch kính!', 'shake']],
-    belly: [['Há há, nhột quá!', 'tickle'], ['Thôi thôi, cười đau bụng!', 'tickle'], ['Bụng này toàn bánh chưng.', 'laugh']],
-    tail: [['Ê, đuôi của mình!', 'startle'], ['Ai kéo đuôi đó?', 'startle'], ['Lửa mát thôi, hông phỏng đâu.', 'spin']],
+    cheek: [['Đừng véo má mà!', 'shy'], ['Má mình phúng phính hông?', 'shy'], ['Coi chừng lệch kính!', 'shake']],
+    belly: [['Há há, nhột quá!', 'tickle'], ['Thôi thôi, cười đau bụng!', 'tickle'], ['Bụng này toàn bánh chưng.', 'tickle']],
+    tail: [['Ê, đuôi của mình!', 'startle'], ['Ai kéo đuôi đó?', 'startle'], ['Lửa mát thôi, mà đừng kéo.', 'startle']],
     foot: [['Nhột lòng bàn chân!', 'hop'], ['Móng mới sơn vàng đó.', 'look'], ['Đạp xe hông? Mình có bốn chân.', 'hop']],
   };
   const DIZZY = ['Từ từ, mình chóng mặt!', 'Thấy sao bay vòng vòng rồi nè.'];
@@ -243,7 +243,7 @@ window.BuddyChat = (() => {
   // n: đã ăn mấy món liền nhau. Ăn no thì từ chối, tiêu dần theo thời gian (app lo phần đếm)
   function feed(id, n) {
     const f = FOODS[id];
-    if (n >= 6) return { text: pick('full', FULL), anim: 'shake', ate: false };
+    if (n >= 6) return { text: pick('full', FULL), anim: 'full', ate: false };
     return { text: pick(`feed-${id}`, f.say), anim: f.eat || 'eat', then: f.then || '', ate: true };
   }
   const line = k => pick(k, { dizzy: DIZZY, sleepy: SLEEPY, wake: WAKE }[k]);

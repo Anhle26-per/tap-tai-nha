@@ -6,6 +6,13 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-25 (tối, tiếp) — 11 hoạt hình vẽ riêng cho màn chơi (Claude, vẫn cache v21)
+- **Mới:** `tickle, sneeze, startle, shy, eat, full, spicy, dizzy, dance, petted, sleep` trong `app/img/buddy/moves/` (khoảng 8,6 MB), khai báo ở `PLAYS` trong `buddy-clips.js`. `wake` chiếu ngược tấm `sleep`.
+- **Khác với `CLIPS`:** khung đầu trùng đúng dáng ngồi của `lan.webp`; `box` là chỗ của khung trong ô vuông canvas nên không cần căn tay. Khi chuyển, `buddy.js` chỉ hòa hình 0,13 giây, không thu người như khi đổi dáng tập.
+- **Tải:** mở màn chơi thì `BuddyClips.warm()` tải dần vào bộ nhớ đệm (bỏ qua nếu máy bật tiết kiệm dữ liệu). Phản ứng chờ mở tranh tối đa 0,5 giây (`hold`), quá thì dùng dáng tạm trong `DOB`.
+- **Cách tạo thêm:** xuất dáng ngồi từ app lên nền `#FF00FF` 1920×1080 (ô canvas 930 px đặt ở x 495, y 130), đưa vào Google Flow làm **cả khung đầu lẫn khung cuối**, video 4 giây 720p, rồi tách nền và căn theo đúng ô đó.
+- **Kiểm thử:** `node --check` đạt; `test_buddy_chat.js`, `test_generator.js` (hiện tại, `--assume-ready 1..4`) 0 lỗi; Edge ẩn 390px và 320px, sáng và tối, 0 lỗi console. Chưa thử trên iPhone/Android thật. **Chưa gắn tag.**
+
 ### 2026-12-25 (tối) — Chơi với linh thú: chạm, vuốt, cho ăn, dỗ ngủ (Claude, cache v21)
 - **Khung chơi:** nút "Chơi" ở màn Hôm nay mở `openChat(view)`. `data-view="play"` là màn chơi (linh thú to, 4 nút Cho ăn, Dỗ ngủ, Làm trò, Nhắn tin); `data-view="talk"` là khung nhắn tin cũ. Màn chơi nói bằng bong bóng qua `petSays()`.
 - **Chạm theo chỗ:** `Buddy.zoneAt(cv, x, y)` đổi điểm chạm sang vùng `head, horn, ear, nose, cheek, belly, tail, foot`, tính theo dáng ngồi của `lan.webp`. Câu và động tác từng vùng nằm ở `TOUCH` trong `buddy-chat.js`. Kéo ngón tay là vuốt ve (`Buddy.keep`), chọc 6 cái liền thì chóng mặt.
