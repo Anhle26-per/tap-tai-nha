@@ -27,7 +27,7 @@ window.Buddy = (() => {
     [/pike/i, 'pike'], [/renegade/i, 'renegade'], [/plank chạm vai/i, 'planktap'], [/plank|con nhện/i, 'plank'], [/leo núi/i, 'climber'],
     [/floor press|đẩy ngực/i, 'floorpress'], [/pullover/i, 'pullover'], [/hít đất|chống đẩy/i, 'pushup'],
     [/treo xà co vai|kéo xà|hít xà/i, 'pullup'], [/treo xà/i, 'hangknee'],
-    [/thruster/i, 'thruster'], [/squat nhảy|burpee/i, 'jumpsquat'], [/nâng gối|chạy|high knee|bước tại chỗ/i, 'knees'], [/jack|nhảy|sang ngang|đi ngang/i, 'jack'],
+    [/thruster/i, 'thruster'], [/squat nhảy|burpee/i, 'jumpsquat'], [/nâng gối|nâng cao đùi|chạy|high knee|bước tại chỗ/i, 'knees'], [/jack|nhảy|sang ngang|đi ngang/i, 'jack'],
     [/split squat|lunge|lên ghế|chùng/i, 'lunge'], [/squat|ngồi xổm/i, 'squat'], [/nhón/i, 'calf'],
     [/hip thrust|cầu mông ôm/i, 'hipthrust'], [/cầu mông/i, 'bridge'], [/swing/i, 'swing'], [/rdl|deadlift|gập hông/i, 'hinge'],
     [/cuốn tạ đòn/i, 'barcurl'], [/cuốn/i, 'curl'], [/kickback/i, 'kickback'], [/duỗi tay/i, 'triceps'],
