@@ -1,12 +1,14 @@
 // Linh thú bạn tập: tranh linh thú (img/buddy/lan.webp) và cánh tay rời (lan-tay.webp, kèm quả tạ ngọc)
 // được bẻ cong bằng WebGL nên nó cử động mà vẫn giữ nguyên từng sợi lông của tranh.
 // Động tác tập (hít đất, đẩy tạ, nằm đẩy ngực...) dựng bằng bộ khớp trong buddy-rig.js.
+// Động tác có tranh vẽ riêng (plank nghiêng, burpee, giãn cơ...) nằm trong buddy-clips.js.
 // Đặt <canvas data-buddy="squat,press" data-stage="1"> rồi gọi Buddy.sync(root).
 window.Buddy = (() => {
   'use strict';
   const RIG = window.BuddyRig || { MOVES: {}, PERIOD: {}, LOW_FIRST: {}, CYCLE: {}, ATLAS: { fore: [0, 0, 1, 1, 0, 0] }, SIZE: { NW: 1664, NH: 896, DW: 816, DH: 448 }, init: () => false };
+  const CLIP = window.BuddyClips || { CLIPS: {}, PERIOD: {}, ALT: {}, has: () => false, ready: () => false, onReady() {} };
   // Động tác tập: đi rồi về, số là giây cho một lần
-  const EXERCISE = { squat: 2.8, press: 2.6, pushup: 2.4, row: 2.4, curl: 2.4, jack: 1.05, crunch: 2.4, cheer: .95, ...RIG.PERIOD };
+  const EXERCISE = { squat: 2.8, press: 2.6, pushup: 2.4, row: 2.4, curl: 2.4, jack: 1.05, crunch: 2.4, cheer: .95, ...RIG.PERIOD, ...CLIP.PERIOD };
   // Trạng thái lặp vòng tròn
   const STATE = { idle: 3.6, sleep: 4.6, rest: 2.2 };
   // Trò diễn một lượt: số là độ dài (giây)
@@ -14,8 +16,8 @@ window.Buddy = (() => {
   const PERIOD = { ...EXERCISE, ...STATE, ...ACT };
   const ANIMS = Object.keys(PERIOD);
   const LOOP = { ...STATE, ...ACT };
-  const LOW_FIRST = { squat: 1, pushup: 1, ...RIG.LOW_FIRST };      // cuối nhịp là vị trí thấp nhất
-  const FAST = { jack: 1, cheer: 1, ...RIG.CYCLE };
+  const LOW_FIRST = { squat: 1, pushup: 1, dip: 1, ...RIG.LOW_FIRST };      // cuối nhịp là vị trí thấp nhất
+  const FAST = { jack: 1, cheer: 1, burpee: 1, ...RIG.CYCLE };
   const REPS = 3;
   const PLAY = ['look', 'wink', 'shake', 'curious', 'stretch', 'flex', 'hop', 'yawn', 'wave', 'spin'];   // tự làm khi đứng chơi
   const SHOWOFF = ['pushup', 'pullup', 'jack', 'twist', 'press', 'climber'].filter(x => RIG.MOVES[x]);      // lâu lâu tự tập vài cái
@@ -24,7 +26,9 @@ window.Buddy = (() => {
   // ---------- Bài tập nào thì linh thú làm động tác nào ----------
   // Xem theo tên trước (từ trên xuống), không thấy thì theo nhóm động tác trong kho bài
   const BY_NAME = [
-    [/giãn|kéo gót|gập người|bồ câu|em bé|rắn hổ mang/i, 'idle'],   // giãn cơ: chưa có dáng riêng nên đứng thư giãn
+    // Giãn cơ
+    [/kéo gót|giãn đùi trước/i, 'stquad'], [/bồ câu/i, 'stpigeon'], [/giãn ngực/i, 'stchest'], [/giãn vai/i, 'stshoulder'], [/em bé/i, 'stchild'], [/rắn hổ mang/i, 'stcobra'], [/gập người|giãn đùi sau/i, 'stham'], [/giãn/i, 'idle'],
+    [/plank nghiêng/i, 'sideplank'], [/hollow/i, 'hollow'], [/chặt củi/i, 'chop'], [/chống đẩy ghế/i, 'dip'], [/burpee/i, 'burpee'],
     [/pike/i, 'pike'], [/renegade/i, 'renegade'], [/plank chạm vai/i, 'planktap'], [/plank|con nhện/i, 'plank'], [/leo núi/i, 'climber'],
     [/floor press|đẩy ngực/i, 'floorpress'], [/pullover/i, 'pullover'], [/hít đất|chống đẩy/i, 'pushup'],
     [/treo xà co vai|kéo xà|hít xà/i, 'pullup'], [/treo xà/i, 'hangknee'],
@@ -298,7 +302,7 @@ vec2 jaw(vec2 P,out vec4 m){
     const u = px / 2000, soft = (x, y, rx, ry, c0, c1) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
     if (glow > 1) soft(px * .5, px * .55, px * .5, px * .5, `rgba(255,236,150,${(.62 + .08 * sin(t * 2)).toFixed(3)})`, 'rgba(255,236,150,0)');
     const j = Math.max(0, Math.min(1, info.jump / 330));
-    if (!info.air) soft(px * .5 + info.x * u, px * .926, px * (.36 - .1 * j), px * .032, `rgba(0,0,0,${(.34 * (1 - .55 * j)).toFixed(3)})`, 'rgba(0,0,0,0)');
+    if (!info.air) soft(px * .5 + info.x * u, px * .926, px * ((info.wide ? Math.min(.46, info.wide * .5) : .36) - .1 * j), px * .032, `rgba(0,0,0,${(.34 * (1 - .55 * j)).toFixed(3)})`, 'rgba(0,0,0,0)');
   }
 
   // ---------- Vẽ ----------
@@ -348,14 +352,15 @@ vec2 jaw(vec2 P,out vec4 m){
         }
       }
     }
+    if (CLIP.has(anim) && !CLIP.ready(anim)) anim = CLIP.ALT[anim];      // tranh đang tải thì làm dáng gần giống
     const f = phaseOf(anim, t);
     if (a.pose != null && !a.react) f.w = a.pose;
     const m = still() ? { ...REST, Wind: 0, Blink: anim === 'sleep' ? 1 : 0, Happy: anim === 'cheer' ? 1 : 0, fx: '' } : shape(anim, f.w, f.ph, sec);
     if (!still()) aim(a, m, anim, sec, now);
     // Nối mềm khi đổi động tác để không giật; đổi giữa hai bộ dáng khác nhau thì thu người rồi bật ra dáng mới
-    const isRig = x => rigOk && !!RIG.MOVES[x];
+    const isClip = x => CLIP.has(x), isRig = x => isClip(x) || rigOk && !!RIG.MOVES[x];
     if (a.anim !== anim) {
-      if (a.m && (isRig(a.anim) || isRig(anim))) { a.old = { anim: a.anim, m: a.m, f: a.f }; a.from = null; a.bt = now; }
+      if (a.m && (isRig(a.anim) || isRig(anim))) { a.old = { anim: a.anim, m: a.m, f: a.f, t: a.t }; a.from = null; a.bt = now; }
       else if (a.m) { a.old = null; a.from = { ...a.m }; a.from.Roll %= TAU; a.from.Spin %= TAU; if (a.from.Roll < -Math.PI) a.from.Roll += TAU; if (a.from.Spin > Math.PI) a.from.Spin -= TAU; a.bt = now; }
       a.anim = anim; d.now = anim;
     }
@@ -367,12 +372,17 @@ vec2 jaw(vec2 P,out vec4 m){
       else if (e < 460) { const q = (e - 120) / 340; sy = 1 - .3 * Math.cos(q * Math.PI * 1.5) * (1 - q); sx = 1 + (1 - sy) * .4; }
       else a.old = null;
     }
-    a.m = m; a.f = f; a.at = now;
+    a.m = m; a.f = f; a.t = t; a.at = now;
 
     const css = a.cv.clientWidth || 200, px = Math.min(960, Math.round(css * Math.min(devicePixelRatio || 1, 3) * (css > 150 ? quality : 1)));
     if (a.cv.width !== px || a.cv.height !== px) { a.cv.width = a.cv.height = px; }
     const g = a.g; let info = null;
-    if (U && !gl.isContextLost()) {
+    if (isClip(show) && CLIP.ready(show)) {
+      g.clearRect(0, 0, px, px);
+      info = CLIP.draw(g, show, ez(sf.w), sf.ph, a.old && show === a.old.anim ? a.old.t : t, px, sx, sy, still());
+      g.save(); g.globalCompositeOperation = 'destination-over'; under(g, px, info, (d.stage || 1) - 1, sec); g.restore();
+      sm = { fx: info.fx };
+    } else if (U && !gl.isContextLost()) {
       if (gc.width < px || gc.height < px) gc.width = gc.height = px;
       gl.viewport(0, 0, px, px); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, px, px);
       const glow = (d.stage || 1) - 1;
@@ -489,6 +499,7 @@ vec2 jaw(vec2 P,out vec4 m){
     react(cv, bag.pop());
   }
   const ready = () => artOk;
+  CLIP.onReady(() => { if (still()) paintAll(); else kick(); });
   art.src = 'img/buddy/lan.webp'; armArt.src = 'img/buddy/lan-tay.webp'; rigArt.src = 'img/buddy/lan-goc.webp'; reliefArt.src = 'img/buddy/lan-noi.webp'; depthArt.src = 'img/buddy/lan-sau.webp';
 
   // ---------- Pháo giấy lẫn hoa mai khi xong buổi ----------

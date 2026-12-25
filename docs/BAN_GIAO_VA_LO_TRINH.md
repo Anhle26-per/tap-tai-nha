@@ -6,12 +6,18 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-25 (chiều) — 12 động tác vẽ riêng cho linh thú (Claude, cache v19)
+- **Mới:** `app/buddy-clips.js` (`window.BuddyClips`) và 12 tấm `app/img/buddy/moves/*.webp`: `stquad`, `stham`, `stpigeon`, `stchest`, `stshoulder`, `stchild`, `stcobra`, `sideplank`, `hollow`, `chop`, `dip`, `burpee`. Mỗi tấm xếp 5 khung một hàng, nền trong. Tổng khoảng 6 MB, cần tấm nào mới tải tấm đó, nên **không** nằm trong `SHELL` của `sw.js`; nút tải sẵn ngoại tuyến có tải cả 12 tấm.
+- **Cách chạy:** `BY_NAME` trong `buddy.js` gán tên bài; `CLIPS` khai báo số khung, cỡ khung và `mode`: `rep` đi rồi về theo nhịp, `hold` vào tư thế rồi giữ và thở, `loop` chạy vòng (`at` là thời điểm của từng khung). Tấm chưa tải xong hoặc mất mạng thì dùng dáng `alt`. Lúc nghỉ, `tickInterval()` tải sẵn tấm của bài kế tiếp.
+- **Cách tạo thêm:** vẽ nhân vật trên nền hồng `#FF00FF` trong Google Flow, làm video 3 giây, tách nền theo `min(R,B) - G`, rồi chọn khung theo **lượng chuyển động** (đoạn nhanh lấy dày) để không bị bóng mờ khi hòa hai khung. Động tác nhảy phải để nhân vật cao khoảng nửa khung. Bài có đồ vật (ghế) chỉ dùng khung đầu, đừng đưa khung cuối, kẻo đồ vật bị biến dạng.
+- **Kiểm thử:** `node --check` đạt; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; đồng hồ giãn cơ chạy đủ 7 tư thế, plank nghiêng, burpee, chống đẩy ghế ở 390px tối và 320px sáng, không tràn ngang. Chưa thử trên iPhone/Android thật. **Chưa gắn tag.**
+
 ### 2026-12-25 — 11 hình và 11 video cho circuit và giãn cơ (Claude, cache v18)
 - **Mới:** ảnh `.webp` và video `.mp4` cho `bat-nhay`, `squat-nhay`, `chay-nang-goi`, `burpee`, `gian-dui-truoc`, `gian-dui-sau`, `bo-cau`, `gian-nguc`, `gian-vai`, `em-be`, `ran-ho-mang`. Tạo bằng Google Flow (ảnh Nano Banana 3, video Omni 1.2 Flash). `ready: 55`, `video: 52` trong kho bài, cộng 9 mục trong `demos.json`.
 - **`data/demos.json`:** chứa động tác **không** thuộc kho xếp lịch (bật nhảy, burpee, 7 tư thế giãn cơ), để riêng để bộ tạo lịch không chọn nhầm. Tên phải khớp `STRETCH_STEPS` và tên bài circuit. `alias` nối tên gọi khác ("nâng cao đùi" sang "Chạy nâng gối cao"). `build_data.py` chỉ lấy mục đã có ảnh.
 - **`app/app.js`:** `getMedia()` tra `media`, rồi `alias`, rồi `demos`; `demoChips()` vẽ hàng hình nhỏ ở thẻ Cardio và Giãn cơ; `precacheAllMedia()` tải sẵn cả các hình này.
 - **Kinh nghiệm tạo video nhảy:** người trong ảnh mở đầu phải nhỏ (đứng cao khoảng nửa khung), nếu không tay sẽ bị cắt ở đỉnh nhảy. Bài giãn cơ nào khung đầu và khung cuối lệch nhau thì cho chạy tới rồi lui để lặp liền mạch.
-- **Linh thú:** nâng cao đùi dùng dáng chạy nâng gối (trước đó nhận nhầm thành bật nhảy). Tư thế giãn cơ vẫn dùng dáng ngồi chơi, chờ tranh riêng.
+- **Linh thú:** nâng cao đùi dùng dáng chạy nâng gối (trước đó nhận nhầm thành bật nhảy).
 - **Kiểm thử:** `node --check` đạt; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; 390px tối và 320px sáng không tràn ngang; 11 video phát được. Chưa thử trên iPhone/Android thật. **Chưa gắn tag.**
 
 ### 2026-12-24 (tối) — Linh thú bạn tập và bảng màu thể thao (Claude)
@@ -24,8 +30,8 @@
 - **Nổi khối 3D:** `lan-sau.webp` là độ sâu (nén không mất dữ liệu, đừng nén lại kẻo viền sừng gợn sóng), `lan-noi.webp` là hướng bề mặt để chiếu sáng. Hàm `turn()` trong shader dò tia theo độ sâu nên phần khuất bị che đúng khi quay đầu; `lit()` lo ánh sáng. Góc quay là `Yaw` (ngang) và `Pitch` (dọc). Hướng mặt từng dáng tập ở `DIR` trong `buddy-rig.js`; `aim()` trong `buddy.js` thêm ngó nghiêng tự nhiên và nhìn theo ngón tay. Máy yếu bị giật thì tự giảm độ nét.
 - **Ba góc đầu:** `HEADS` ghi tọa độ mắt, miệng, tai cho góc thẳng `F`, chếch `Q`, ngang `S` (lật lại cho bên kia). `pick()` chọn góc theo `Yaw`, phần lệch còn lại do `turn()` xoay, đổi góc thì hai hình hòa nhau trong 0,12 giây. Trò `spin` xoay cả người bằng bốn hình `rF/rQ/rS/rB`. Dáng ngồi vẫn dùng tranh gốc `lan.webp`. Miệng ở góc nhìn ngang chưa há được.
 - **Hình 3D + linh thú tập chung (25/12, cache v18):** linh thú không thay hình 3D mà đứng cạnh. Màn đếm giờ: `showDemo()` trong `app.js` chiếu video của bài đang tập vào `#iv-demo` (lúc nghỉ thì chiếu bài kế tiếp). Hướng dẫn và cửa sổ phóng to: `renderPoseViewer(..., { buddy: poseBuddy(name) })`. Bài chưa có hình 3D thì chỉ có linh thú, thêm ảnh/video là tự hiện.
-- **Thêm động tác tập:** viết một hàm trong `MOVES`, thêm nhịp vào `PERIOD`, rồi gán tên bài trong `BY_NAME` của `buddy.js`. Cả 93 bài trong kho đều đã có động tác. **Trò diễn** (vẫy tay, nhào lộn…) vẫn viết trong `DOB` của `buddy.js`. Tổng cộng 57 kiểu.
-- **Giới hạn:** vài bài gần giống nhau dùng chung dáng (mọi kiểu lunge; plank nghiêng dùng dáng plank; chống đẩy ghế dùng dáng hít đất), và bài không tạ vẫn có thể thấy linh thú cầm tạ (squat tay không, gập hông tay không).
+- **Thêm động tác tập:** viết một hàm trong `MOVES`, thêm nhịp vào `PERIOD`, rồi gán tên bài trong `BY_NAME` của `buddy.js`. Cả 93 bài trong kho đều đã có động tác. **Trò diễn** (vẫy tay, nhào lộn…) vẫn viết trong `DOB` của `buddy.js`. Tổng cộng 57 kiểu, cộng 12 kiểu trong `buddy-clips.js`.
+- **Giới hạn:** vài bài gần giống nhau dùng chung dáng (mọi kiểu lunge), và bài không tạ vẫn có thể thấy linh thú cầm tạ (squat tay không, gập hông tay không).
 - **Thay tranh:** các số tọa độ trong shader (mắt, tai, đuôi, chân) gắn với đúng bức tranh này. Đổi tranh thì phải đo lại.
 - **Quy ước màu, thay quy ước cũ:** cam (`--cta`) là hành động chính; cam đậm (`--leaf`) là chữ bấm được; xanh lá (`--good`) là đã xong; đỏ (`--accent`) là ngày nghỉ. Mỗi loại buổi một màu qua `data-tone`, chữ trên các mảng này luôn là `--ink`.
 - **Sửa kèm:** `.interval` dùng biến `--band` không còn tồn tại nên màn đồng hồ mất nền; đã gán màu thật.

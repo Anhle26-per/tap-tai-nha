@@ -29,12 +29,13 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
 - **Đang chạy trên app, chưa gắn tag (24/12/2026)**: linh thú bạn tập và bảng màu thể thao.
-  - Linh thú kỳ lân (`app/buddy.js`, `app/img/buddy/lan.webp`): tranh được bẻ cong bằng WebGL, 57 kiểu cử động; động tác tập nằm ở `buddy-rig.js`, 3 mức phát sáng, có mặt ở Hôm nay, thanh buổi tập, đồng hồ nghỉ, đồng hồ 40/20, màn chúc mừng, Tiến độ và Thêm. Thay cho cảnh cành mai trước đó.
+  - Linh thú kỳ lân (`app/buddy.js`, `app/img/buddy/lan.webp`): tranh được bẻ cong bằng WebGL, 69 kiểu cử động; động tác tập nằm ở `buddy-rig.js` và `buddy-clips.js`, 3 mức phát sáng, có mặt ở Hôm nay, thanh buổi tập, đồng hồ nghỉ, đồng hồ 40/20, màn chúc mừng, Tiến độ và Thêm. Thay cho cảnh cành mai trước đó.
   - Mỗi loại buổi một màu: Đẩy hồng san hô, Kéo xanh dương, Chân tím, Tay vàng, Cardio cam, Toàn thân xanh lá, ngày nghỉ xanh nhạt. Biểu tượng app mới.
   - Sửa màn đồng hồ 40/20 và giãn cơ bị mất màu nền.
   - Bộ tạo lịch được sửa để đạt 0 lỗi khi thêm bài mới; nạp 3 bài mới: *Hít đất tựa bàn*, *Hít đất chống gối*, *Squat tay không*.
   - Thêm 11 ảnh và 11 video: bật nhảy, squat nhảy, nâng cao đùi, burpee và 7 tư thế giãn cơ. Đồng hồ 40/20 và đồng hồ giãn cơ giờ luôn có video của động tác đang tập.
-  - Nâng cache lên **`tap-den-tet-v18`**. Dữ liệu đã nhập giữ nguyên.
+  - Linh thú có thêm 12 động tác vẽ riêng: 7 tư thế giãn cơ, burpee, plank nghiêng, hollow hold, chặt củi, chống đẩy ghế.
+  - Nâng cache lên **`tap-den-tet-v19`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
   - **Ẩn nút sửa ở ngày quá khứ**: ngày trước hôm nay không còn hiện `"↻ Đổi bài"` / `"Không tập bài này nữa"`; `"Không tập bài này nữa"` luôn áp dụng từ tuần hiện tại dù đang xem tuần sau; `"↻ Đổi bài"` lấy `max(tuần đang xem, tuần hiện tại)`; nâng cache lên **`tap-den-tet-v12`**.
@@ -83,6 +84,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `app/` | Toàn bộ app (HTML, CSS, JS thuần, không cần cài gì). Đây là thứ được đăng lên mạng. |
 | `app/buddy.js` | Linh thú bạn tập: chọn động tác theo bài, phát khung hình, phản ứng khi chạm, pháo giấy khi xong buổi. |
 | `app/img/buddy/` | Tranh linh thú đã tách nền (`lan.webp`), cánh tay rời (`lan-tay.webp`) và bộ khớp ba góc đầu, thân, tay, chân, đuôi, tạ, cả người bốn góc (`lan-goc.webp`), hướng sáng (`lan-noi.webp`) và độ sâu 3D (`lan-sau.webp`), tổng cộng khoảng 785 KB. |
+| `app/buddy-clips.js`, `app/img/buddy/moves/` | 12 động tác của linh thú dạng chuỗi khung hình nền trong (`.webp`, tổng khoảng 6 MB), cần động tác nào mới tải động tác đó. |
 | `app/ui.js` | Bộ icon SVG, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và tính ngày âm lịch. |
 | `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |

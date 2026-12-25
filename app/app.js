@@ -29,7 +29,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v18';
+  const CACHE_NAME = 'tap-den-tet-v19';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -982,7 +982,7 @@
   function startCooldownTimer() {
     const steps = [{ kind: 'prep', secs: 5, name: STRETCH_STEPS[0], meta: `Tư thế 1/${STRETCH_STEPS.length}` }];
     STRETCH_STEPS.forEach((st, idx) => {
-      steps.push({ kind: 'work', secs: 35, anim: 'idle', name: st, meta: `Tư thế ${idx + 1}/${STRETCH_STEPS.length} · Thở sâu` });
+      steps.push({ kind: 'work', secs: 35, name: st, meta: `Tư thế ${idx + 1}/${STRETCH_STEPS.length} · Thở sâu` });
       if (idx < STRETCH_STEPS.length - 1) {
         steps.push({ kind: 'rest', secs: 5, name: STRETCH_STEPS[idx + 1], meta: `Đổi tư thế (${idx + 2}/${STRETCH_STEPS.length})` });
       }
@@ -1041,6 +1041,7 @@
     ivCv.dataset.stage = buddyStats().stage;
     const ivAnim = ph.kind === 'work' ? (ph.anim || BUDDY.animFor(ph.name, CATALOG)) : (ph.kind === 'prep' ? 'wave' : 'rest');
     if (ivCv.dataset.buddy !== ivAnim) BUDDY.set(ivCv, ivAnim);
+    if (ph.kind !== 'work' && window.BuddyClips) BuddyClips.ready(BUDDY.animFor(ph.name, CATALOG));      // tải sẵn tranh của bài kế tiếp
     $('#iv-phase').textContent = ph.kind === 'work' ? 'TẬP' : (ph.kind === 'prep' ? 'CHUẨN BỊ' : 'NGHỈ');
     $('#iv-ex').textContent = ph.kind === 'work' ? ph.name : `Tiếp: ${ph.name}`;
     $('#iv-time').textContent = Math.ceil(left);
@@ -3576,7 +3577,7 @@
   async function precacheAllMedia() {
     const btn = document.getElementById('precache-btn');
     const status = document.getElementById('precache-status');
-    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).filter(Boolean))];
+    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).filter(Boolean)), ...(window.BuddyClips ? BuddyClips.urls() : [])];
     if (!('caches' in window)) { toast('Trình duyệt không hỗ trợ lưu cache offline'); return; }
     if (btn) btn.disabled = true;
     try {
