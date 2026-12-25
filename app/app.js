@@ -29,7 +29,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v17';
+  const CACHE_NAME = 'tap-den-tet-v18';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -639,6 +639,7 @@
     lb.classList.remove('open');
     lb.setAttribute('aria-hidden', 'true');
     POSE.sync();
+    const pet = lb.querySelector('.pv-buddy'); if (pet) setTimeout(() => pet.remove(), 300);
   }
 
   const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
@@ -695,7 +696,7 @@
         </div>
         <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
       </div>
-      ${UI.renderPoseViewer(m, name, { defaultMode: 'anim', zoomable: false })}
+      ${UI.renderPoseViewer(m, name, { defaultMode: 'anim', zoomable: false, buddy: poseBuddy(name) })}
       ${muscles ? `<div class="muscles">${muscles}</div>` : ''}
       <div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>
       ${m.mistakes ? `<div class="mistake">${esc(m.mistakes)}</div>` : ''}
@@ -704,6 +705,7 @@
     lb.classList.add('open');
     lb.setAttribute('aria-hidden', 'false');
     POSE.mountAll(lb);
+    BUDDY.sync(lb);
   }
 
   // ===================== IndexedDB ảnh tiến độ =====================
@@ -990,6 +992,22 @@
     iv.on = false;
     clearInterval(iv.timer);
     $('#interval').hidden = true;
+    const demo = $('#iv-demo'); demo.innerHTML = ''; demo.hidden = true; delete demo.dataset.name;
+  }
+  // Hình 3D của bài đang tập (lúc nghỉ thì chiếu trước bài kế tiếp). Bài không có hình thì linh thú đứng to hơn.
+  function showDemo(ph) {
+    const box = $('#iv-demo');
+    const name = String(ph.name || '').replace(/\s*(·\s*Bên (trái|phải)|\(bên (trái|phải)\))$/, '');
+    if (box.dataset.name === name) return;
+    box.dataset.name = name;
+    const m = getMedia(name);
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    box.hidden = !m;
+    box.innerHTML = !m ? '' : (m.video && !still
+      ? `<video src="${esc(m.video)}" poster="${esc(m.img)}" autoplay loop muted playsinline aria-label="${esc(name)}"></video>`
+      : `<img src="${esc(m.img)}" alt="${esc(name)}">`);
+    const v = box.querySelector('video');
+    if (v) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
   }
   function tickInterval() {
     if (!iv.on || iv.paused) return;
@@ -1010,6 +1028,7 @@
     const ph = iv.plan[iv.idx];
     const box = $('#interval');
     box.classList.toggle('rest', ph.kind !== 'work');
+    showDemo(ph);
     const ivCv = $('#iv-buddy');
     ivCv.dataset.stage = buddyStats().stage;
     const ivAnim = ph.kind === 'work' ? (ph.anim || BUDDY.animFor(ph.name, CATALOG)) : (ph.kind === 'prep' ? 'wave' : 'rest');
@@ -1226,6 +1245,8 @@
     return { n, stage, into, level: 1 + Math.floor(n / LEVEL_SESSIONS), left: LEVEL_SESSIONS - into };
   }
   const buddyName = () => (S.buddy && S.buddy.name) || 'Lân';
+  // Linh thú tập cùng, đứng cạnh hình 3D hướng dẫn
+  const poseBuddy = name => buddyCanvas(BUDDY.animFor(name, CATALOG), 'pv-buddy');
   const buddyCanvas = (anim, cls, key, stage) => `<canvas class="${cls}" data-buddy="${anim}" data-stage="${stage || buddyStats().stage}"${key ? ` data-key="${key}"` : ''} aria-hidden="true"></canvas>`;
   const levelPips = into => `<span class="pips" aria-hidden="true">${Array.from({ length: LEVEL_SESSIONS }, (_, i) => `<i class="${i < into ? 'on' : ''}"></i>`).join('')}</span>`;
   // Mỗi loại buổi một màu riêng
@@ -1422,7 +1443,7 @@
     let body = '';
     if (m) {
       const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
-      body += UI.renderPoseViewer(m, name, { defaultMode: 'static', zoomable: true });
+      body += UI.renderPoseViewer(m, name, { defaultMode: 'static', zoomable: true, buddy: poseBuddy(name) });
       if (muscles) body += `<div class="muscles">${muscles}</div>`;
     }
     body += `<div>${esc(text)}</div>`;

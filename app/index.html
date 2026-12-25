@@ -40,19 +40,22 @@
   <div class="interval" id="interval" hidden>
     <div class="phase" id="iv-phase">TẬP</div>
     <div class="exname" id="iv-ex"></div>
-    <div class="iv-ring-wrap">
+    <div class="iv-demo" id="iv-demo" hidden></div>
+    <div class="iv-duo">
+      <canvas class="iv-buddy" id="iv-buddy" aria-hidden="true"></canvas>
+      <div class="iv-ring-wrap">
       <svg class="iv-ring" viewBox="0 0 220 220" aria-hidden="true">
         <circle class="iv-ring-bg" cx="110" cy="110" r="98" stroke-width="10"/>
         <circle class="iv-ring-fg" id="iv-ring-fg" cx="110" cy="110" r="98" stroke-width="10" stroke-dasharray="615.8" stroke-dashoffset="0"/>
       </svg>
-      <canvas class="iv-buddy" id="iv-buddy" aria-hidden="true"></canvas>
+        <div class="big" id="iv-time">40</div>
+      </div>
     </div>
-    <div class="big" id="iv-time">40</div>
     <div class="meta" id="iv-meta"></div>
     <div class="meta" id="iv-next"></div>
     <div class="ctrl">
       <button type="button" data-action="iv-pause" id="iv-pause">Tạm dừng</button>
-      <button type="button" data-action="iv-skip" id="iv-skip">Bỏ qua bước</button>
+      <button type="button" data-action="iv-skip" id="iv-skip">Bỏ qua</button>
       <button type="button" data-action="iv-stop">Kết thúc</button>
     </div>
   </div>

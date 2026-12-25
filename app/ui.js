@@ -192,14 +192,15 @@
         ${stageMedia}
         <div class="pose-badge-live" aria-hidden="true"><i class="pose-live-dot"></i><span class="pose-badge-text">${esc(firstPhase)}</span></div>
       </div>
+      <div class="pose-static-stage"${openAttrs}>
+        <img src="${imgSrc}" alt="${safeName}" width="800" height="450" decoding="async" loading="lazy">
+        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc${zoomable ? ' (chạm để phóng to)' : ''}</span></div>
+      </div>
+      <div class="pose-foot${opts.buddy ? ' has-buddy' : ''}">${opts.buddy || ''}<div class="pose-tools">
       <div class="pose-scrub-wrap">
         <span class="ps-end">Đầu</span>
         <input type="range" class="pose-scrub" min="0" max="100" value="0" aria-label="Tua chuyển động ${safeName}">
         <span class="pose-pct">0%</span>
-      </div>
-      <div class="pose-static-stage"${openAttrs}>
-        <img src="${imgSrc}" alt="${safeName}" width="800" height="450" decoding="async" loading="lazy">
-        <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc${zoomable ? ' (chạm để phóng to)' : ''}</span></div>
       </div>
       <div class="pose-ctrl">
         <button type="button" class="pose-btn pose-play-btn" data-action="pose-play" aria-label="Phát hoặc tạm dừng">⏸</button>
@@ -207,6 +208,7 @@
         <button type="button" class="pose-btn" data-action="pose-mode" aria-label="Đổi chế độ xem">${modeLabel}</button>
         ${zoomable ? `<span class="spacer"></span><button type="button" class="pose-btn ghost" data-action="open-ex" data-name="${safeName}">Phóng to</button>` : ''}
       </div>
+      </div></div>
     </div>`;
   }
 
