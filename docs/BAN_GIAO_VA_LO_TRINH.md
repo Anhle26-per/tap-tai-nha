@@ -6,6 +6,14 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-25 (chiều, tiếp) — Linh thú trò chuyện và làm trò (Claude, cache v20)
+- **Vai của linh thú:** đang tập dở thì nó làm động tác của buổi; ngoài buổi tập (chưa bắt đầu, đã xong, ngày nghỉ) thì đứng chơi, làm trò, cứ 14 giây tự nói một câu. Chạm vào thì nó nói và làm trò khớp với câu đó.
+- **`app/buddy-chat.js`** (`window.BuddyChat`): chỉ là hàm thuần, không đụng giao diện. `create(getCtx)` trả về `open()` và `send(câu)`; mỗi câu trả lời là `{ text, anim, ms, chips, set }`. Bảng ý định `R` xét **từ trên xuống**, nên ý cụ thể phải đứng trước ý chung (ví dụ "buồn ngủ" trước "buồn"). Người dùng gõ có dấu thì so có dấu, gõ không dấu thì so không dấu. Mẫu bắt đầu bằng `=` là phải khớp cả câu.
+- **An toàn:** câu về đau ngực, khó thở, choáng, hoặc muốn tự hại được xét **trước mọi thứ**, kể cả khi đang chơi. Đừng chuyển xuống dưới.
+- **`app/app.js`:** `buddyContext()` gom trạng thái buổi tập, nước, đạm; `openChat()`, `chatReply()`, `chatFit()` (thu khung khi bàn phím hiện). `S.buddy.call` là tên linh thú gọi người dùng, dữ liệu cũ tự điền rỗng. Nội dung chat **không** lưu lại.
+- **Thêm câu mới:** thêm vào `JOKES`, `RIDDLES`, `DARES` hoặc bảng `R`, rồi chạy `node tools/test_buddy_chat.js`.
+- **Kiểm thử:** `node --check` đạt; `test_buddy_chat.js` 0 lỗi; `test_generator.js` hiện tại và `--assume-ready 1..4` đều 0 lỗi; Edge ẩn 390px sáng và 320px tối, 0 lỗi console, không tràn ngang, khung chat vừa khi bàn phím hiện (giả lập bằng cách thu màn hình). Chưa thử trên iPhone/Android thật. **Chưa gắn tag.**
+
 ### 2026-12-25 (chiều) — 12 động tác vẽ riêng cho linh thú (Claude, cache v19)
 - **Mới:** `app/buddy-clips.js` (`window.BuddyClips`) và 12 tấm `app/img/buddy/moves/*.webp`: `stquad`, `stham`, `stpigeon`, `stchest`, `stshoulder`, `stchild`, `stcobra`, `sideplank`, `hollow`, `chop`, `dip`, `burpee`. Mỗi tấm xếp 5 khung một hàng, nền trong. Tổng khoảng 6 MB, cần tấm nào mới tải tấm đó, nên **không** nằm trong `SHELL` của `sw.js`; nút tải sẵn ngoại tuyến có tải cả 12 tấm.
 - **Cách chạy:** `BY_NAME` trong `buddy.js` gán tên bài; `CLIPS` khai báo số khung, cỡ khung và `mode`: `rep` đi rồi về theo nhịp, `hold` vào tư thế rồi giữ và thở, `loop` chạy vòng (`at` là thời điểm của từng khung). Tấm chưa tải xong hoặc mất mạng thì dùng dáng `alt`. Lúc nghỉ, `tickInterval()` tải sẵn tấm của bài kế tiếp.

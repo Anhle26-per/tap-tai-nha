@@ -19,7 +19,7 @@ window.Buddy = (() => {
   const LOW_FIRST = { squat: 1, pushup: 1, dip: 1, ...RIG.LOW_FIRST };      // cuối nhịp là vị trí thấp nhất
   const FAST = { jack: 1, cheer: 1, burpee: 1, ...RIG.CYCLE };
   const REPS = 3;
-  const PLAY = ['look', 'wink', 'shake', 'curious', 'stretch', 'flex', 'hop', 'yawn', 'wave', 'spin'];   // tự làm khi đứng chơi
+  const PLAY = ['look', 'wink', 'shake', 'curious', 'stretch', 'flex', 'hop', 'yawn', 'wave', 'spin', 'dance', 'laugh', 'flip'];   // tự làm khi đứng chơi
   const SHOWOFF = ['pushup', 'pullup', 'jack', 'twist', 'press', 'climber'].filter(x => RIG.MOVES[x]);      // lâu lâu tự tập vài cái
   const TAP = ['flip', 'laugh', 'highfive', 'dance', 'spin', 'flex', 'wink', 'shake', 'hop'];            // khi được chạm vào
 

@@ -29,7 +29,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v19';
+  const CACHE_NAME = 'tap-den-tet-v20';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -119,7 +119,7 @@
       limitations: [], focus: [], excluded: [], stepsTarget: null,
     },
     programs: { activeId: 'tet-2027', items: {} },
-    buddy: { name: '' },   // tên linh thú bạn tập
+    buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
   });
   const normalizeState = st => {
     const base = defaultState();
@@ -135,7 +135,7 @@
     if (!Array.isArray(out.profile.limitations)) out.profile.limitations = [];
     if (!Array.isArray(out.profile.focus)) out.profile.focus = [];
     if (!Array.isArray(out.profile.excluded)) out.profile.excluded = [];
-    out.buddy = Object.assign({ name: '' }, (st && st.buddy) || {});
+    out.buddy = Object.assign({ name: '', call: '' }, (st && st.buddy) || {});
     out.programs = Object.assign({ activeId: 'tet-2027', items: {} }, (st && st.programs) || {});
     if (!out.programs.items || typeof out.programs.items !== 'object') out.programs.items = {};
     if (out.programs.activeId !== 'tet-2027' && !out.programs.items[out.programs.activeId]) {
@@ -633,6 +633,7 @@
     const ov = $('#overlay');
     ov.classList.remove('open');
     ov.setAttribute('aria-hidden', 'true');
+    if (ov.classList.contains('chatting')) endChat();
   }
   function closeLightbox() {
     const lb = $('#lightbox');
@@ -1265,6 +1266,121 @@
     return find(day.session || '') || find(day.title || '') || 'cardio';
   }
 
+  // ---------- Trò chuyện với linh thú (câu trả lời nằm ở buddy-chat.js, chạy ngay trong máy) ----------
+  const CHAT = window.BuddyChat;
+  function buddyContext() {
+    const date = todayISO(), s = sessionFor(date), cal = getDay(date), b = buddyStats(), log = getLog(date, false);
+    const n = S.nutrition[date] || { protein: 0, water: 0 }, g = goalsFor(date);
+    const x = { name: buddyName(), call: (S.buddy && S.buddy.call) || '', h: new Date().getHours(), status: 'none', title: '', leftItems: 0, next: '', canGo: false, tet: diffDays(date, TET), water: n.water, waterGoal: g.water, protein: n.protein, proteinGoal: g.protein, n: b.n, level: b.level, left: b.left };
+    if (!s || !cal || !s.day) return x;
+    if (S.skipped && S.skipped[date] && !logHasProgress(log)) x.status = 'skipped';
+    else if (s.rest) x.status = 'rest';
+    else {
+      const p = sessionProgress(date, s.day, modeFor(date), log);
+      x.title = s.day.session || s.day.title; x.leftItems = p.total - p.done;
+      x.status = log && log.done ? 'done' : (p.done ? 'progress' : 'todo');
+      x.canGo = x.status !== 'done';
+    }
+    for (let i = 1; i < 8 && x.status === 'rest' && !x.next; i++) { const t = sessionFor(addDays(date, i)); if (t && !t.rest && t.day) x.next = `${wdLong(addDays(date, i)).toLowerCase()}, buổi ${t.day.session || t.day.title}`; }
+    return x;
+  }
+  // Nói một câu trong bong bóng ở màn Hôm nay và làm một trò
+  function buddySays(o) {
+    const bb = $('#bubble');
+    BUDDY.react($('.hs-stage .hs-buddy'), o.anim);
+    if (bb) { bb.textContent = o.text; bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
+  }
+  // Lâu lâu tự bắt chuyện khi đang rảnh, không chen vào lúc đang tập
+  setInterval(() => {
+    if (!CHAT || document.hidden || tab !== 'today' || curDate !== todayISO() || window.scrollY > 260 || $('#overlay').classList.contains('open') || $('#lightbox').classList.contains('open') || iv.on || !$('#timer').hidden) return;
+    if (!$('#bubble') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const x = buddyContext();
+    if (x.status !== 'progress') buddySays(CHAT.chatter(x));
+  }, 14000);
+
+  let chat = null, chatTimer = 0;
+  function chatFit() {                                   // bàn phím điện thoại hiện lên thì thu khung cho vừa phần còn thấy
+    const v = window.visualViewport, ov = $('#overlay');
+    if (!v || !ov.classList.contains('chatting')) return;
+    ov.style.top = `${v.offsetTop}px`; ov.style.height = `${v.height}px`; ov.style.bottom = 'auto';
+    ov.classList.toggle('typing', v.height < 480);
+    const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', chatFit); visualViewport.addEventListener('scroll', chatFit); }
+  function endChat() {
+    const ov = $('#overlay');
+    clearTimeout(chatTimer); chat = null;
+    ov.classList.remove('chatting', 'typing'); ov.style.top = ov.style.height = ov.style.bottom = '';
+    $('#sheet').innerHTML = '';
+    const b = $('#view [data-action="buddy-chat"]'); if (b) b.focus({ preventScroll: true });
+  }
+  function openChat() {
+    if (!CHAT) return;
+    const s = sessionFor(todayISO()), nm = esc(buddyName());
+    chat = CHAT.create(buddyContext);
+    openSheet(`<div class="chat" data-tone="${sessionTone(s && s.day, !s || s.rest)}">
+      <div class="chat-stage">
+        <button type="button" class="chat-pet" data-action="chat-poke" aria-label="Chạm vào ${nm} để xem làm trò">${buddyCanvas('idle', 'chat-buddy').replace('<canvas', '<canvas id="chat-buddy"')}</button>
+        <b class="chat-name">${nm}</b>
+        <button type="button" class="hs-nav chat-x" data-action="chat-close" aria-label="Đóng trò chuyện">${UI.icon('close')}</button>
+      </div>
+      <div class="chat-log" id="chat-log" role="log" aria-label="Cuộc trò chuyện"></div>
+      <div class="chips chat-chips" id="chat-chips"></div>
+      <form class="chat-form" id="chat-form"><input type="text" id="chat-in" maxlength="120" placeholder="Nói gì với ${nm} đi" aria-label="Tin nhắn cho ${nm}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Gửi">${UI.icon('send')}</button></form>
+    </div>`);
+    $('#overlay').classList.add('chatting');
+    chatFit();
+    BUDDY.sync($('#sheet'));
+    chatReply(chat.open());
+    $('.chat-x').focus({ preventScroll: true });
+  }
+  function chatLine(who, text) {
+    const log = $('#chat-log'), p = document.createElement('p');
+    p.className = `msg ${who}`; p.textContent = text;
+    log.append(p);
+    while (log.children.length > 60) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+    return p;
+  }
+  function chatReply(r) {
+    if (r.set) { S.buddy = { ...(S.buddy || {}), ...r.set }; save(); }
+    clearTimeout(chatTimer);
+    document.querySelectorAll('.msg.wait').forEach(x => x.remove());
+    const w = chatLine('pet wait', '');
+    w.innerHTML = '<i></i><i></i><i></i>';
+    $('#chat-chips').innerHTML = r.chips.map(c => `<button type="button" class="chip" data-action="chat-chip" data-v="${esc(c.v)}" data-t="${esc(c.t)}" data-act="${c.act || ''}">${esc(c.t)}</button>`).join('');
+    $('#chat-chips').scrollLeft = 0;
+    chatTimer = setTimeout(() => {
+      if (!chat) return;
+      w.remove(); chatLine('pet', r.text);
+      BUDDY.react($('#chat-buddy'), r.anim, r.ms);
+    }, Math.min(900, 380 + r.text.length * 5));
+  }
+  function chatSend(shown, value) {
+    if (!chat || !shown.trim()) return;
+    // Câu trước còn đang "gõ" mà người dùng đã nhắn tiếp thì bỏ, trả lời câu mới
+    chatLine('me', shown.trim());
+    chatReply(chat.send(value || shown));
+  }
+  function chatChip(el) {
+    const act = el.dataset.act;
+    if (act === 'go') { closeSheet(); go('today', todayISO()); setTimeout(() => { const bar = $('#session-bar'); if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 340); return; }
+    if (act === 'water') {
+      const d = todayISO(), n = S.nutrition[d] || (S.nutrition[d] = { protein: 0, water: 0, log: [] });
+      n.water += 250; n.log.push({ dp: 0, dw: 250, lbl: '+250 ml' }); save();
+      if (tab === 'today' && curDate === d) updateNutriSection(d);
+    }
+    buzz(10);
+    chatSend(el.dataset.t, el.dataset.v);
+  }
+  document.addEventListener('submit', ev => {
+    if (ev.target.id !== 'chat-form') return;
+    ev.preventDefault();
+    const inp = $('#chat-in'), v = inp.value;
+    inp.value = '';
+    chatSend(v);
+  });
+
   function renderHero(date, o) {
     const [, m, d] = date.split('-').map(Number);
     const b = buddyStats();
@@ -1288,10 +1404,10 @@
       </div>
       <button type="button" class="hs-stage" data-action="buddy-tap" aria-label="${esc(buddyName())}, bạn tập của bạn. Chạm để chào.">
         ${buddyCanvas(o.anims, 'hs-buddy', 'hero')}
-        <span class="bubble" id="bubble">${o.say}</span>
+        <span class="bubble" id="bubble" aria-live="off">${o.say}</span>
       </button>
       <div class="hs-act">
-        ${o.cta}
+        <div class="hs-btns">${o.cta}<button type="button" class="btn hs-chat" data-action="buddy-chat"${o.cta ? ` aria-label="Trò chuyện với ${esc(buddyName())}"` : ''}>${UI.icon('chat')}<span>${o.cta ? 'Trò chuyện' : `Trò chuyện với ${esc(buddyName())}`}</span></button></div>
         <div class="hs-level"><b>${esc(buddyName())} cấp ${b.level}</b>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp</span></div>
       </div>
     </section>
@@ -1344,9 +1460,10 @@
     let h = renderHero(date, {
       isToday, meta,
       tone: sessionTone(day, isRestDay),
-      anims: isSkippedDay ? 'rest' : (isRestDay ? 'sleep' : (isDone ? 'cheer,idle' : ['wave', ...sessionAnims(day, mode)].join(','))),
+      // Đang tập dở thì linh thú tập cùng; ngoài buổi tập thì nó đứng chơi, bày trò
+      anims: !isRestDay && !isDone && prog.done ? sessionAnims(day, mode).join(',') : (isDone ? 'cheer,idle' : (isRestDay && (new Date().getHours() >= 22 || new Date().getHours() < 6) ? 'sleep' : 'wave,idle')),
       say: isSkippedDay ? 'Nghỉ khỏe rồi mai tập tiếp nha.'
-        : (isRestDay ? 'Khò khò… nay mình nghỉ.'
+        : (isRestDay ? 'Nay nghỉ, chơi với mình hông?'
           : (isDone ? 'Xong rồi, tụi mình giỏi ghê!'
             : (isToday ? (prog.done ? `Còn ${prog.total - prog.done} mục nữa thôi!` : 'Tập chung với mình nha!')
               : (date < todayISO() ? 'Buổi này tụi mình lỡ mất rồi.' : 'Buổi này mình tập mấy bài này nè.')))),
@@ -2158,7 +2275,7 @@
     const b = buddyStats();
     let h = `<h1 class="sr-only">Tiến độ</h1><section class="hero short" data-tone="arms">
         <div class="hs-duo">
-          ${buddyCanvas('idle', 'hs-buddy', 'prog')}
+          <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Trò chuyện với ${esc(buddyName())}">${buddyCanvas('idle', 'hs-buddy', 'prog')}</button>
           <div class="hs-big"><span>${esc(buddyName())} đang ở</span><strong>Cấp ${b.level}</strong>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp ${b.level + 1}</span></div>
         </div>
         <div class="span-bar" role="img" aria-label="Đã qua ${pct}% chặng"><i style="width:${pct}%"></i></div>
@@ -2553,7 +2670,7 @@
 
       <h2>Bạn tập</h2>
       <div class="card buddy-card">
-        ${buddyCanvas('idle', 'bc-buddy', 'more')}
+        <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Trò chuyện với ${esc(buddyName())}">${buddyCanvas('idle', 'bc-buddy', 'more')}</button>
         <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Lân" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
       </div>
 
@@ -2982,13 +3099,14 @@
       case 'summary-sheet': openSummarySheet(date); break;
       case 'high-five': closeSheet(); buzz([20, 40, 20]); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => BUDDY.react($('.hs-buddy'), 'highfive'), 380); break;
       case 'buddy-tap': {
-        const lines = ['Thêm một hiệp nữa hông?', 'Uống nước chưa đó?', 'Giữ lưng thẳng nha!', 'Mình khỏe hơn hôm qua rồi.', 'Thở đều, đừng nín thở nha.'];
-        const bb = $('#bubble');
         buzz(15);
-        BUDDY.tap($('.hs-buddy'));
-        if (bb) { const i = (+bb.dataset.i || 0) % lines.length; bb.dataset.i = i + 1; bb.textContent = lines[i]; bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
+        if (CHAT) buddySays(CHAT.chatter(buddyContext())); else BUDDY.tap($('.hs-buddy'));
         break;
       }
+      case 'buddy-chat': openChat(); break;
+      case 'chat-poke': buzz(15); BUDDY.tap($('#chat-buddy')); break;
+      case 'chat-chip': chatChip(el); break;
+      case 'chat-close': closeSheet(); break;
       case 'go-session': { const bar = $('#session-bar'); if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
       case 'undone': { const log = getLog(date, false); if (log) { log.done = false; save(); } closeSheet(); rerender(); break; }
       case 'nutri-add': {

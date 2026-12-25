@@ -35,7 +35,8 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
   - Bộ tạo lịch được sửa để đạt 0 lỗi khi thêm bài mới; nạp 3 bài mới: *Hít đất tựa bàn*, *Hít đất chống gối*, *Squat tay không*.
   - Thêm 11 ảnh và 11 video: bật nhảy, squat nhảy, nâng cao đùi, burpee và 7 tư thế giãn cơ. Đồng hồ 40/20 và đồng hồ giãn cơ giờ luôn có video của động tác đang tập.
   - Linh thú có thêm 12 động tác vẽ riêng: 7 tư thế giãn cơ, burpee, plank nghiêng, hollow hold, chặt củi, chống đẩy ghế.
-  - Nâng cache lên **`tap-den-tet-v19`**. Dữ liệu đã nhập giữ nguyên.
+  - Ngoài buổi tập, linh thú là bạn chơi: tự làm trò, tự bắt chuyện, và có nút **Trò chuyện** để nhắn tin, nghe chuyện cười, đố vui, oẳn tù tì, đoán số, thử thách nhanh. Tất cả chạy trong máy, không cần mạng và không gửi tin nhắn đi đâu.
+  - Nâng cache lên **`tap-den-tet-v20`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
   - **Ẩn nút sửa ở ngày quá khứ**: ngày trước hôm nay không còn hiện `"↻ Đổi bài"` / `"Không tập bài này nữa"`; `"Không tập bài này nữa"` luôn áp dụng từ tuần hiện tại dù đang xem tuần sau; `"↻ Đổi bài"` lấy `max(tuần đang xem, tuần hiện tại)`; nâng cache lên **`tap-den-tet-v12`**.
@@ -85,6 +86,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `app/buddy.js` | Linh thú bạn tập: chọn động tác theo bài, phát khung hình, phản ứng khi chạm, pháo giấy khi xong buổi. |
 | `app/img/buddy/` | Tranh linh thú đã tách nền (`lan.webp`), cánh tay rời (`lan-tay.webp`) và bộ khớp ba góc đầu, thân, tay, chân, đuôi, tạ, cả người bốn góc (`lan-goc.webp`), hướng sáng (`lan-noi.webp`) và độ sâu 3D (`lan-sau.webp`), tổng cộng khoảng 785 KB. |
 | `app/buddy-clips.js`, `app/img/buddy/moves/` | 12 động tác của linh thú dạng chuỗi khung hình nền trong (`.webp`, tổng khoảng 6 MB), cần động tác nào mới tải động tác đó. |
+| `app/buddy-chat.js` | Phần trò chuyện của linh thú: hiểu câu theo từ khóa (có dấu và không dấu), trò chơi, câu tự nói. Không dùng AI hay máy chủ. |
 | `app/ui.js` | Bộ icon SVG, khung trình phát 3D hợp nhất (`renderPoseViewer`), vòng tròn tiến độ SVG và tính ngày âm lịch. |
 | `app/pose_player.js` | Trình phát video 3D MP4 (`Veo 3.1`) + fallback HiDPI Canvas 60fps (thanh tua, tốc độ, tạm dừng khi khuất viewport). |
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
@@ -97,6 +99,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`), hình cho circuit và giãn cơ (`demos.json`), thẻ phân loại (`catalog.json`), luật tạo lịch (`program_rules.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`, tự tính `ready` / `ready_f` và kiểm tra khớp khóa catalog/media. |
 | `tools/test_generator.js` | Bộ kiểm thử tự động (784 tổ hợp lịch + các bất biến mục 9) cho `app/generator.js`. |
+| `tools/test_buddy_chat.js` | Kiểm thử phần trò chuyện: hiểu đúng câu, nút nào cũng có trả lời, động tác có thật. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
 | `tools/analyze_poses.py` | Phân tích 50 ảnh 2 tư thế, căn trục sàn, phát hiện mũi tên đỏ rời và ghi metadata `pose` vào `data/media.json`. |
 | `tools/export_flow_keyframes.py` | Xuất cặp keyframe Start/End `1280×720` sạch (theo lô hoặc từng bài) cho Google Flow. |
