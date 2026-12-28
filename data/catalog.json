@@ -2139,7 +2139,7 @@
     "start_ratio": 0.45,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Đẩy ngực máy",
     "muscle_groups": {
       "primary": [
         "chest"
@@ -2165,8 +2165,8 @@
     "kind": "compound",
     "start_ratio": 0.14,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Đẩy ngực tạ đòn",
+    "easier": "Đẩy ngực máy",
     "muscle_groups": {
       "primary": [
         "chest"
@@ -2191,8 +2191,8 @@
     "kind": "compound",
     "start_ratio": 0.35,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Đẩy ngực dốc lên tạ đơn",
+    "easier": "Hít đất tựa bàn",
     "muscle_groups": {
       "primary": [
         "chest"
@@ -2215,7 +2215,7 @@
     "kind": "isolation",
     "start_ratio": 0.3,
     "per_side": false,
-    "harder": null,
+    "harder": "Ép ngực cáp",
     "easier": null,
     "muscle_groups": {
       "primary": [
@@ -2239,7 +2239,7 @@
     "start_ratio": 0.1,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Ép ngực máy",
     "muscle_groups": {
       "primary": [
         "chest"
@@ -2263,8 +2263,8 @@
     "kind": "compound",
     "start_ratio": 0.25,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Đẩy vai ngồi tạ đơn",
+    "easier": "Đẩy vai với dây",
     "muscle_groups": {
       "primary": [
         "shoulders"
@@ -2290,7 +2290,7 @@
     "start_ratio": 0.28,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Đẩy vai ngồi tạ đơn",
     "muscle_groups": {
       "primary": [
         "shoulders"
@@ -2317,8 +2317,8 @@
     "kind": "compound",
     "start_ratio": 0.1,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Đẩy vai tạ đòn",
+    "easier": "Đẩy vai máy",
     "muscle_groups": {
       "primary": [
         "shoulders"
@@ -2343,7 +2343,7 @@
     "start_ratio": 0.04,
     "per_side": true,
     "harder": null,
-    "easier": null,
+    "easier": "Nâng vai ngang 2 quả",
     "muscle_groups": {
       "primary": [
         "shoulders"
@@ -2363,8 +2363,8 @@
     "kind": "compound",
     "start_ratio": 0.45,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Hít xà máy trợ lực",
+    "easier": "Kéo xà máy tay hẹp",
     "muscle_groups": {
       "primary": [
         "back"
@@ -2386,7 +2386,7 @@
     "kind": "compound",
     "start_ratio": 0.45,
     "per_side": false,
-    "harder": null,
+    "harder": "Kéo xà máy",
     "easier": null,
     "muscle_groups": {
       "primary": [
@@ -2409,8 +2409,8 @@
     "kind": "compound",
     "start_ratio": null,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Hít xà",
+    "easier": "Kéo xà máy",
     "muscle_groups": {
       "primary": [
         "back"
@@ -2419,7 +2419,9 @@
         "biceps"
       ]
     },
-    "stress": []
+    "stress": [
+      "shoulder"
+    ]
   },
   "Kéo cáp ngồi": {
     "place": "gym",
@@ -2432,8 +2434,8 @@
     "kind": "compound",
     "start_ratio": 0.4,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Chèo tạ đòn cúi người",
+    "easier": "Kéo dây ngồi",
     "muscle_groups": {
       "primary": [
         "back"
@@ -2455,8 +2457,8 @@
     "kind": "compound",
     "start_ratio": 0.16,
     "per_side": true,
-    "harder": null,
-    "easier": null,
+    "harder": "Chèo tạ 1 tay",
+    "easier": "Kéo dây ngồi",
     "muscle_groups": {
       "primary": [
         "back"
@@ -2479,8 +2481,8 @@
     "kind": "compound",
     "start_ratio": 0.13,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Chèo tạ cúi người 2 quả",
+    "easier": "Kéo cáp ngồi",
     "muscle_groups": {
       "primary": [
         "back"
@@ -2524,8 +2526,8 @@
     "kind": "isolation",
     "start_ratio": 0.13,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Bay vai sau 2 quả",
+    "easier": "Tách dây trước ngực",
     "muscle_groups": {
       "primary": [
         "shoulders"
@@ -2545,10 +2547,10 @@
     ],
     "impact": "low",
     "kind": "isolation",
-    "start_ratio": 0.2,
+    "start_ratio": 0.16,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Kéo cáp ngang mặt",
+    "easier": "Tách dây trước ngực",
     "muscle_groups": {
       "primary": [
         "shoulders"
@@ -2570,8 +2572,8 @@
     "kind": "isolation",
     "start_ratio": 0.15,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Cuốn tay ghế dốc",
+    "easier": "Cuốn tay với dây",
     "muscle_groups": {
       "primary": [
         "biceps"
@@ -2590,10 +2592,10 @@
     ],
     "impact": "low",
     "kind": "isolation",
-    "start_ratio": 0.06,
+    "start_ratio": 0.08,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Cuốn tay cáp",
     "muscle_groups": {
       "primary": [
         "biceps"
@@ -2613,8 +2615,8 @@
     "kind": "isolation",
     "start_ratio": 0.17,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Duỗi cáp qua đầu",
+    "easier": "Duỗi tay sau với dây",
     "muscle_groups": {
       "primary": [
         "triceps"
@@ -2635,7 +2637,7 @@
     "start_ratio": 0.14,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Đẩy cáp tay sau",
     "muscle_groups": {
       "primary": [
         "triceps"
@@ -2659,7 +2661,7 @@
     "start_ratio": 0.5,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Squat máy Smith",
     "muscle_groups": {
       "primary": [
         "quads",
@@ -2686,8 +2688,8 @@
     "kind": "compound",
     "start_ratio": 0.4,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Squat tạ đòn",
+    "easier": "Đạp đùi máy",
     "muscle_groups": {
       "primary": [
         "quads",
@@ -2698,7 +2700,8 @@
       ]
     },
     "stress": [
-      "knee"
+      "knee",
+      "lower_back"
     ]
   },
   "Đạp đùi máy": {
@@ -2712,8 +2715,8 @@
     "kind": "compound",
     "start_ratio": 0.9,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Squat máy Smith",
+    "easier": "Squat tay không",
     "muscle_groups": {
       "primary": [
         "quads",
@@ -2760,7 +2763,7 @@
     "start_ratio": 0.65,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "RDL tạ đòn",
     "muscle_groups": {
       "primary": [
         "hamstrings",
@@ -2786,8 +2789,8 @@
     "kind": "compound",
     "start_ratio": 0.25,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "RDL tạ đòn",
+    "easier": "Gập hông tay không",
     "muscle_groups": {
       "primary": [
         "glutes",
@@ -2795,7 +2798,9 @@
       ],
       "secondary": []
     },
-    "stress": []
+    "stress": [
+      "lower_back"
+    ]
   },
   "Cuốn đùi sau máy": {
     "place": "gym",
@@ -2830,7 +2835,7 @@
     "start_ratio": null,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Superman",
     "muscle_groups": {
       "primary": [
         "back"
@@ -2855,8 +2860,8 @@
     "kind": "compound",
     "start_ratio": 0.09,
     "per_side": true,
-    "harder": null,
-    "easier": null,
+    "harder": "Bulgarian split squat 2 quả",
+    "easier": "Lunge lùi ôm tạ",
     "muscle_groups": {
       "primary": [
         "quads",
@@ -2881,8 +2886,8 @@
     "kind": "compound",
     "start_ratio": 0.25,
     "per_side": true,
-    "harder": null,
-    "easier": null,
+    "harder": "Bulgarian split squat 2 quả",
+    "easier": "Lunge lùi",
     "muscle_groups": {
       "primary": [
         "quads",
@@ -2908,8 +2913,8 @@
     "kind": "compound",
     "start_ratio": 0.6,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Hip thrust tạ đòn",
+    "easier": "Cầu mông ôm tạ",
     "muscle_groups": {
       "primary": [
         "glutes"
@@ -2932,7 +2937,7 @@
     "start_ratio": 0.08,
     "per_side": true,
     "harder": null,
-    "easier": null,
+    "easier": "Đá chân sau tư thế bò",
     "muscle_groups": {
       "primary": [
         "glutes"
@@ -2954,8 +2959,8 @@
     "kind": "isolation",
     "start_ratio": 0.45,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Dạng hông cáp",
+    "easier": "Mở hông nằm nghiêng",
     "muscle_groups": {
       "primary": [
         "glutes"
@@ -2976,7 +2981,7 @@
     "start_ratio": 0.06,
     "per_side": true,
     "harder": null,
-    "easier": null,
+    "easier": "Dạng hông máy",
     "muscle_groups": {
       "primary": [
         "glutes"
@@ -2996,8 +3001,8 @@
     "kind": "isolation",
     "start_ratio": 0.6,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Nhón bắp chân 1 chân",
+    "easier": "Nhón bắp chân máy đạp đùi",
     "muscle_groups": {
       "primary": [
         "calves"
@@ -3017,8 +3022,8 @@
     "kind": "isolation",
     "start_ratio": 0.7,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Nhón bắp chân máy",
+    "easier": "Nhón bắp chân tay không",
     "muscle_groups": {
       "primary": [
         "calves"
@@ -3039,14 +3044,17 @@
     "start_ratio": 0.25,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Crunch",
     "muscle_groups": {
       "primary": [
         "abs"
       ],
       "secondary": []
     },
-    "stress": []
+    "stress": [
+      "knee",
+      "lower_back"
+    ]
   },
   "Nâng gối ghế treo": {
     "place": "gym",
@@ -3059,8 +3067,8 @@
     "kind": "core",
     "start_ratio": null,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Nâng gối treo xà",
+    "easier": "Nâng chân co gối",
     "muscle_groups": {
       "primary": [
         "abs"
@@ -3080,8 +3088,8 @@
     "kind": "core",
     "start_ratio": 0.1,
     "per_side": true,
-    "harder": null,
-    "easier": null,
+    "harder": "Plank chạm vai",
+    "easier": "Bird dog",
     "muscle_groups": {
       "primary": [
         "abs"
@@ -3102,7 +3110,7 @@
     "start_ratio": 0.12,
     "per_side": true,
     "harder": null,
-    "easier": null,
+    "easier": "Russian twist",
     "muscle_groups": {
       "primary": [
         "abs"
@@ -3124,8 +3132,8 @@
     "kind": "conditioning",
     "start_ratio": null,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Máy trượt elip",
+    "easier": "Đạp xe tại chỗ",
     "muscle_groups": {
       "primary": [],
       "secondary": [
@@ -3146,7 +3154,7 @@
     "kind": "conditioning",
     "start_ratio": null,
     "per_side": false,
-    "harder": null,
+    "harder": "Đi bộ dốc trên máy",
     "easier": null,
     "muscle_groups": {
       "primary": [],
@@ -3168,7 +3176,7 @@
     "start_ratio": null,
     "per_side": false,
     "harder": null,
-    "easier": null,
+    "easier": "Máy trượt elip",
     "muscle_groups": {
       "primary": [],
       "secondary": [
@@ -3191,8 +3199,8 @@
     "kind": "conditioning",
     "start_ratio": null,
     "per_side": false,
-    "harder": null,
-    "easier": null,
+    "harder": "Chèo thuyền máy",
+    "easier": "Đạp xe tại chỗ",
     "muscle_groups": {
       "primary": [],
       "secondary": [

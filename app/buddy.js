@@ -28,6 +28,12 @@ window.Buddy = (() => {
   // ---------- Bài tập nào thì linh thú làm động tác nào ----------
   // Xem theo tên trước (từ trên xuống), không thấy thì theo nhóm động tác trong kho bài
   const BY_NAME = [
+    // Phòng gym: khớp đúng tên bài gym, đặt trước để "Cuốn đùi", "Nâng gối ghế treo", "Chống xoay"... không dính luật chung bên dưới
+    [/^ép ngực/i, 'floorpress'], [/^kéo cáp thẳng tay/i, 'frontraise'], [/^(kéo cáp ngang mặt|bay vai sau máy)/i, 'fly'], [/^(kéo cáp ngồi|chèo cáp)/i, 'row'],
+    [/^cuốn tay cáp/i, 'barcurl'], [/^đẩy cáp tay sau/i, 'kickback'], [/^duỗi cáp/i, 'triceps'], [/^duỗi lưng/i, 'superman'],
+    [/^đạp đùi/i, 'squat'], [/^đá đùi trước/i, 'knees'], [/^(cuốn đùi|đá mông cáp)/i, 'kick'], [/^kéo cáp qua háng/i, 'hinge'], [/^dạng hông/i, 'sideleg'],
+    [/^gập bụng cáp/i, 'crunch'], [/^nâng gối ghế treo/i, 'hangknee'], [/^chống xoay cáp/i, 'frontraise'],
+    [/^(đi bộ dốc|máy trượt elip)/i, 'knees'], [/^chèo thuyền/i, 'row'],
     // Giãn cơ
     [/kéo gót|giãn đùi trước/i, 'stquad'], [/bồ câu/i, 'stpigeon'], [/giãn ngực/i, 'stchest'], [/giãn vai/i, 'stshoulder'], [/em bé/i, 'stchild'], [/rắn hổ mang/i, 'stcobra'], [/gập người|giãn đùi sau/i, 'stham'], [/giãn/i, 'idle'],
     [/plank nghiêng/i, 'sideplank'], [/hollow/i, 'hollow'], [/chặt củi/i, 'chop'], [/chống đẩy ghế/i, 'dip'], [/burpee/i, 'burpee'],
