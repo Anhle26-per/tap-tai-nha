@@ -3193,5 +3193,679 @@
     "cue": "Nằm trên ghế phẳng, hai chân đặt vững trên sàn, cầm hai quả tạ đẩy thẳng trên ngực. Hạ tạ chậm xuống ngang ngực với khuỷu chếch 45° rồi đẩy lên gọn.",
     "mistakes": "Tránh dang khuỷu vuông góc 90° sang ngang hoặc đập hai quả tạ vào nhau trên đỉnh.",
     "isNew": true
+  },
+  "Đẩy ngực tạ đòn": {
+    "slug": "day-nguc-ta-don",
+    "img": "img/exercises/day-nguc-ta-don.webp",
+    "video": "video/exercises/day-nguc-ta-don.mp4",
+    "img_f": "img/exercises/f/day-nguc-ta-don.webp",
+    "video_f": "video/exercises/f/day-nguc-ta-don.mp4",
+    "muscles": [
+      "Ngực",
+      "Vai trước",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Tạ đòn + Ghế / sofa chắc + Giá đỡ tạ (rack)",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đẩy ngực dốc lên tạ đơn": {
+    "slug": "day-nguc-doc-len",
+    "img": "img/exercises/day-nguc-doc-len.webp",
+    "video": "video/exercises/day-nguc-doc-len.mp4",
+    "img_f": "img/exercises/f/day-nguc-doc-len.webp",
+    "video_f": "video/exercises/f/day-nguc-doc-len.mp4",
+    "muscles": [
+      "Ngực trên",
+      "Vai trước"
+    ],
+    "group": "Đẩy",
+    "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đẩy ngực máy": {
+    "slug": "day-nguc-may",
+    "img": "img/exercises/day-nguc-may.webp",
+    "video": "video/exercises/day-nguc-may.mp4",
+    "img_f": "img/exercises/f/day-nguc-may.webp",
+    "video_f": "video/exercises/f/day-nguc-may.mp4",
+    "muscles": [
+      "Ngực",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy đẩy ngực",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Ép ngực máy": {
+    "slug": "ep-nguc-may",
+    "img": "img/exercises/ep-nguc-may.webp",
+    "video": "video/exercises/ep-nguc-may.mp4",
+    "img_f": "img/exercises/f/ep-nguc-may.webp",
+    "video_f": "video/exercises/f/ep-nguc-may.mp4",
+    "muscles": [
+      "Ngực"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy ép ngực",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Ép ngực cáp": {
+    "slug": "ep-nguc-cap",
+    "img": "img/exercises/ep-nguc-cap.webp",
+    "video": "video/exercises/ep-nguc-cap.mp4",
+    "img_f": "img/exercises/f/ep-nguc-cap.webp",
+    "video_f": "video/exercises/f/ep-nguc-cap.mp4",
+    "muscles": [
+      "Ngực"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đẩy vai máy": {
+    "slug": "day-vai-may",
+    "img": "img/exercises/day-vai-may.webp",
+    "video": "video/exercises/day-vai-may.mp4",
+    "img_f": "img/exercises/f/day-vai-may.webp",
+    "video_f": "video/exercises/f/day-vai-may.mp4",
+    "muscles": [
+      "Vai",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy đẩy vai",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đẩy vai tạ đòn": {
+    "slug": "day-vai-ta-don",
+    "img": "img/exercises/day-vai-ta-don.webp",
+    "video": "video/exercises/day-vai-ta-don.mp4",
+    "img_f": "img/exercises/f/day-vai-ta-don.webp",
+    "video_f": "video/exercises/f/day-vai-ta-don.mp4",
+    "muscles": [
+      "Vai",
+      "Tay sau",
+      "Bụng"
+    ],
+    "group": "Đẩy",
+    "equipment": "Tạ đòn + Giá đỡ tạ (rack)",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đẩy vai ngồi tạ đơn": {
+    "slug": "day-vai-ngoi",
+    "img": "img/exercises/day-vai-ngoi.webp",
+    "video": "video/exercises/day-vai-ngoi.mp4",
+    "img_f": "img/exercises/f/day-vai-ngoi.webp",
+    "video_f": "video/exercises/f/day-vai-ngoi.mp4",
+    "muscles": [
+      "Vai",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Nâng vai ngang cáp": {
+    "slug": "nang-vai-ngang-cap",
+    "img": "img/exercises/nang-vai-ngang-cap.webp",
+    "video": "video/exercises/nang-vai-ngang-cap.mp4",
+    "img_f": "img/exercises/f/nang-vai-ngang-cap.webp",
+    "video_f": "video/exercises/f/nang-vai-ngang-cap.mp4",
+    "muscles": [
+      "Vai giữa"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Kéo xà máy": {
+    "slug": "keo-xa-may",
+    "img": "img/exercises/keo-xa-may.webp",
+    "video": "video/exercises/keo-xa-may.mp4",
+    "img_f": "img/exercises/f/keo-xa-may.webp",
+    "video_f": "video/exercises/f/keo-xa-may.mp4",
+    "muscles": [
+      "Lưng xô",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy kéo xô",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Kéo xà máy tay hẹp": {
+    "slug": "keo-xa-may-hep",
+    "img": "img/exercises/keo-xa-may-hep.webp",
+    "video": "video/exercises/keo-xa-may-hep.mp4",
+    "img_f": "img/exercises/f/keo-xa-may-hep.webp",
+    "video_f": "video/exercises/f/keo-xa-may-hep.mp4",
+    "muscles": [
+      "Lưng xô",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy kéo xô",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Hít xà máy trợ lực": {
+    "slug": "hit-xa-tro-luc",
+    "img": "img/exercises/hit-xa-tro-luc.webp",
+    "video": "video/exercises/hit-xa-tro-luc.mp4",
+    "img_f": "img/exercises/f/hit-xa-tro-luc.webp",
+    "video_f": "video/exercises/f/hit-xa-tro-luc.mp4",
+    "muscles": [
+      "Lưng xô",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy hít xà trợ lực",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Kéo cáp ngồi": {
+    "slug": "keo-cap-ngoi",
+    "img": "img/exercises/keo-cap-ngoi.webp",
+    "video": "video/exercises/keo-cap-ngoi.mp4",
+    "img_f": "img/exercises/f/keo-cap-ngoi.webp",
+    "video_f": "video/exercises/f/keo-cap-ngoi.mp4",
+    "muscles": [
+      "Lưng giữa",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy kéo cáp ngồi",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Chèo cáp đứng 1 tay": {
+    "slug": "cheo-cap-1-tay",
+    "img": "img/exercises/cheo-cap-1-tay.webp",
+    "video": "video/exercises/cheo-cap-1-tay.mp4",
+    "img_f": "img/exercises/f/cheo-cap-1-tay.webp",
+    "video_f": "video/exercises/f/cheo-cap-1-tay.mp4",
+    "muscles": [
+      "Lưng giữa",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Chèo tạ tựa ghế dốc": {
+    "slug": "cheo-ta-tua-ghe",
+    "img": "img/exercises/cheo-ta-tua-ghe.webp",
+    "video": "video/exercises/cheo-ta-tua-ghe.mp4",
+    "img_f": "img/exercises/f/cheo-ta-tua-ghe.webp",
+    "video_f": "video/exercises/f/cheo-ta-tua-ghe.mp4",
+    "muscles": [
+      "Lưng giữa",
+      "Vai sau"
+    ],
+    "group": "Kéo",
+    "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Kéo cáp thẳng tay": {
+    "slug": "keo-cap-thang-tay",
+    "img": "img/exercises/keo-cap-thang-tay.webp",
+    "video": "video/exercises/keo-cap-thang-tay.mp4",
+    "img_f": "img/exercises/f/keo-cap-thang-tay.webp",
+    "video_f": "video/exercises/f/keo-cap-thang-tay.mp4",
+    "muscles": [
+      "Lưng xô"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Kéo cáp ngang mặt": {
+    "slug": "keo-cap-mat",
+    "img": "img/exercises/keo-cap-mat.webp",
+    "video": "video/exercises/keo-cap-mat.mp4",
+    "img_f": "img/exercises/f/keo-cap-mat.webp",
+    "video_f": "video/exercises/f/keo-cap-mat.mp4",
+    "muscles": [
+      "Vai sau",
+      "Lưng trên"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Bay vai sau máy": {
+    "slug": "bay-vai-sau-may",
+    "img": "img/exercises/bay-vai-sau-may.webp",
+    "video": "video/exercises/bay-vai-sau-may.mp4",
+    "img_f": "img/exercises/f/bay-vai-sau-may.webp",
+    "video_f": "video/exercises/f/bay-vai-sau-may.mp4",
+    "muscles": [
+      "Vai sau"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy ép ngực",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Cuốn tay cáp": {
+    "slug": "cuon-tay-cap",
+    "img": "img/exercises/cuon-tay-cap.webp",
+    "video": "video/exercises/cuon-tay-cap.mp4",
+    "img_f": "img/exercises/f/cuon-tay-cap.webp",
+    "video_f": "video/exercises/f/cuon-tay-cap.mp4",
+    "muscles": [
+      "Tay trước"
+    ],
+    "group": "Tay",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Cuốn tay ghế dốc": {
+    "slug": "cuon-tay-ghe-doc",
+    "img": "img/exercises/cuon-tay-ghe-doc.webp",
+    "video": "video/exercises/cuon-tay-ghe-doc.mp4",
+    "img_f": "img/exercises/f/cuon-tay-ghe-doc.webp",
+    "video_f": "video/exercises/f/cuon-tay-ghe-doc.mp4",
+    "muscles": [
+      "Tay trước"
+    ],
+    "group": "Tay",
+    "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đẩy cáp tay sau": {
+    "slug": "day-cap-tay-sau",
+    "img": "img/exercises/day-cap-tay-sau.webp",
+    "video": "video/exercises/day-cap-tay-sau.mp4",
+    "img_f": "img/exercises/f/day-cap-tay-sau.webp",
+    "video_f": "video/exercises/f/day-cap-tay-sau.mp4",
+    "muscles": [
+      "Tay sau"
+    ],
+    "group": "Tay",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Duỗi cáp qua đầu": {
+    "slug": "duoi-cap-qua-dau",
+    "img": "img/exercises/duoi-cap-qua-dau.webp",
+    "video": "video/exercises/duoi-cap-qua-dau.mp4",
+    "img_f": "img/exercises/f/duoi-cap-qua-dau.webp",
+    "video_f": "video/exercises/f/duoi-cap-qua-dau.mp4",
+    "muscles": [
+      "Tay sau"
+    ],
+    "group": "Tay",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Squat tạ đòn": {
+    "slug": "squat-ta-don",
+    "img": "img/exercises/squat-ta-don.webp",
+    "video": "video/exercises/squat-ta-don.mp4",
+    "img_f": "img/exercises/f/squat-ta-don.webp",
+    "video_f": "video/exercises/f/squat-ta-don.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "Tạ đòn + Giá đỡ tạ (rack)",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Squat máy Smith": {
+    "slug": "squat-smith",
+    "img": "img/exercises/squat-smith.webp",
+    "video": "video/exercises/squat-smith.mp4",
+    "img_f": "img/exercises/f/squat-smith.webp",
+    "video_f": "video/exercises/f/squat-smith.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "Máy Smith",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đạp đùi máy": {
+    "slug": "dap-dui-may",
+    "img": "img/exercises/dap-dui-may.webp",
+    "video": "video/exercises/dap-dui-may.mp4",
+    "img_f": "img/exercises/f/dap-dui-may.webp",
+    "video_f": "video/exercises/f/dap-dui-may.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "Máy đạp đùi",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đá đùi trước máy": {
+    "slug": "da-dui-truoc-may",
+    "img": "img/exercises/da-dui-truoc-may.webp",
+    "video": "video/exercises/da-dui-truoc-may.mp4",
+    "img_f": "img/exercises/f/da-dui-truoc-may.webp",
+    "video_f": "video/exercises/f/da-dui-truoc-may.mp4",
+    "muscles": [
+      "Đùi trước"
+    ],
+    "group": "Chân",
+    "equipment": "Máy đá đùi trước",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Deadlift tạ đòn": {
+    "slug": "deadlift-ta-don",
+    "img": "img/exercises/deadlift-ta-don.webp",
+    "video": "video/exercises/deadlift-ta-don.mp4",
+    "img_f": "img/exercises/f/deadlift-ta-don.webp",
+    "video_f": "video/exercises/f/deadlift-ta-don.mp4",
+    "muscles": [
+      "Đùi sau",
+      "Mông",
+      "Lưng dưới"
+    ],
+    "group": "Chân",
+    "equipment": "Tạ đòn",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Kéo cáp qua háng": {
+    "slug": "keo-cap-qua-hang",
+    "img": "img/exercises/keo-cap-qua-hang.webp",
+    "video": "video/exercises/keo-cap-qua-hang.mp4",
+    "img_f": "img/exercises/f/keo-cap-qua-hang.webp",
+    "video_f": "video/exercises/f/keo-cap-qua-hang.mp4",
+    "muscles": [
+      "Mông",
+      "Đùi sau"
+    ],
+    "group": "Mông",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Cuốn đùi sau máy": {
+    "slug": "cuon-dui-sau-may",
+    "img": "img/exercises/cuon-dui-sau-may.webp",
+    "video": "video/exercises/cuon-dui-sau-may.mp4",
+    "img_f": "img/exercises/f/cuon-dui-sau-may.webp",
+    "video_f": "video/exercises/f/cuon-dui-sau-may.mp4",
+    "muscles": [
+      "Đùi sau"
+    ],
+    "group": "Chân",
+    "equipment": "Máy cuốn đùi sau",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Duỗi lưng ghế": {
+    "slug": "duoi-lung-ghe",
+    "img": "img/exercises/duoi-lung-ghe.webp",
+    "video": "video/exercises/duoi-lung-ghe.mp4",
+    "img_f": "img/exercises/f/duoi-lung-ghe.webp",
+    "video_f": "video/exercises/f/duoi-lung-ghe.mp4",
+    "muscles": [
+      "Lưng dưới",
+      "Mông"
+    ],
+    "group": "Kéo",
+    "equipment": "Ghế duỗi lưng",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Lunge đi bộ ôm tạ": {
+    "slug": "lunge-di-bo",
+    "img": "img/exercises/lunge-di-bo.webp",
+    "video": "video/exercises/lunge-di-bo.mp4",
+    "img_f": "img/exercises/f/lunge-di-bo.webp",
+    "video_f": "video/exercises/f/lunge-di-bo.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "2 quả tạ đơn",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Split squat máy Smith": {
+    "slug": "split-squat-smith",
+    "img": "img/exercises/split-squat-smith.webp",
+    "video": "video/exercises/split-squat-smith.mp4",
+    "img_f": "img/exercises/f/split-squat-smith.webp",
+    "video_f": "video/exercises/f/split-squat-smith.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông"
+    ],
+    "group": "Chân",
+    "equipment": "Máy Smith",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Hip thrust máy Smith": {
+    "slug": "hip-thrust-smith",
+    "img": "img/exercises/hip-thrust-smith.webp",
+    "video": "video/exercises/hip-thrust-smith.mp4",
+    "img_f": "img/exercises/f/hip-thrust-smith.webp",
+    "video_f": "video/exercises/f/hip-thrust-smith.mp4",
+    "muscles": [
+      "Mông",
+      "Đùi sau"
+    ],
+    "group": "Mông",
+    "equipment": "Máy Smith + Ghế / sofa chắc",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đá mông cáp": {
+    "slug": "da-mong-cap",
+    "img": "img/exercises/da-mong-cap.webp",
+    "video": "video/exercises/da-mong-cap.mp4",
+    "img_f": "img/exercises/f/da-mong-cap.webp",
+    "video_f": "video/exercises/f/da-mong-cap.mp4",
+    "muscles": [
+      "Mông"
+    ],
+    "group": "Mông",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Dạng hông máy": {
+    "slug": "dang-hong-may",
+    "img": "img/exercises/dang-hong-may.webp",
+    "video": "video/exercises/dang-hong-may.mp4",
+    "img_f": "img/exercises/f/dang-hong-may.webp",
+    "video_f": "video/exercises/f/dang-hong-may.mp4",
+    "muscles": [
+      "Mông bên"
+    ],
+    "group": "Mông",
+    "equipment": "Máy dạng hông",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Dạng hông cáp": {
+    "slug": "dang-hong-cap",
+    "img": "img/exercises/dang-hong-cap.webp",
+    "video": "video/exercises/dang-hong-cap.mp4",
+    "img_f": "img/exercises/f/dang-hong-cap.webp",
+    "video_f": "video/exercises/f/dang-hong-cap.mp4",
+    "muscles": [
+      "Mông bên"
+    ],
+    "group": "Mông",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Nhón bắp chân máy": {
+    "slug": "nhon-bap-chan-may",
+    "img": "img/exercises/nhon-bap-chan-may.webp",
+    "video": "video/exercises/nhon-bap-chan-may.mp4",
+    "img_f": "img/exercises/f/nhon-bap-chan-may.webp",
+    "video_f": "video/exercises/f/nhon-bap-chan-may.mp4",
+    "muscles": [
+      "Bắp chân"
+    ],
+    "group": "Chân",
+    "equipment": "Máy nhón bắp chân",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Nhón bắp chân máy đạp đùi": {
+    "slug": "nhon-dap-dui",
+    "img": "img/exercises/nhon-dap-dui.webp",
+    "video": "video/exercises/nhon-dap-dui.mp4",
+    "img_f": "img/exercises/f/nhon-dap-dui.webp",
+    "video_f": "video/exercises/f/nhon-dap-dui.mp4",
+    "muscles": [
+      "Bắp chân"
+    ],
+    "group": "Chân",
+    "equipment": "Máy đạp đùi",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Gập bụng cáp quỳ": {
+    "slug": "gap-bung-cap",
+    "img": "img/exercises/gap-bung-cap.webp",
+    "video": "video/exercises/gap-bung-cap.mp4",
+    "img_f": "img/exercises/f/gap-bung-cap.webp",
+    "video_f": "video/exercises/f/gap-bung-cap.mp4",
+    "muscles": [
+      "Bụng"
+    ],
+    "group": "Bụng",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Nâng gối ghế treo": {
+    "slug": "nang-goi-ghe-treo",
+    "img": "img/exercises/nang-goi-ghe-treo.webp",
+    "video": "video/exercises/nang-goi-ghe-treo.mp4",
+    "img_f": "img/exercises/f/nang-goi-ghe-treo.webp",
+    "video_f": "video/exercises/f/nang-goi-ghe-treo.mp4",
+    "muscles": [
+      "Bụng dưới"
+    ],
+    "group": "Bụng",
+    "equipment": "Ghế treo nâng chân",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Chống xoay cáp (Pallof)": {
+    "slug": "pallof",
+    "img": "img/exercises/pallof.webp",
+    "video": "video/exercises/pallof.mp4",
+    "img_f": "img/exercises/f/pallof.webp",
+    "video_f": "video/exercises/f/pallof.mp4",
+    "muscles": [
+      "Lõi",
+      "Liên sườn"
+    ],
+    "group": "Bụng",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Chặt củi cáp": {
+    "slug": "chat-cui-cap",
+    "img": "img/exercises/chat-cui-cap.webp",
+    "video": "video/exercises/chat-cui-cap.mp4",
+    "img_f": "img/exercises/f/chat-cui-cap.webp",
+    "video_f": "video/exercises/f/chat-cui-cap.mp4",
+    "muscles": [
+      "Liên sườn",
+      "Bụng"
+    ],
+    "group": "Bụng",
+    "equipment": "Máy cáp",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đi bộ dốc trên máy": {
+    "slug": "di-bo-doc",
+    "img": "img/exercises/di-bo-doc.webp",
+    "video": "video/exercises/di-bo-doc.mp4",
+    "img_f": "img/exercises/f/di-bo-doc.webp",
+    "video_f": "video/exercises/f/di-bo-doc.mp4",
+    "muscles": [
+      "Tim mạch",
+      "Mông"
+    ],
+    "group": "Cardio",
+    "equipment": "Máy chạy bộ",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Đạp xe tại chỗ": {
+    "slug": "dap-xe-may",
+    "img": "img/exercises/dap-xe-may.webp",
+    "video": "video/exercises/dap-xe-may.mp4",
+    "img_f": "img/exercises/f/dap-xe-may.webp",
+    "video_f": "video/exercises/f/dap-xe-may.mp4",
+    "muscles": [
+      "Tim mạch",
+      "Đùi trước"
+    ],
+    "group": "Cardio",
+    "equipment": "Xe đạp tại chỗ",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Chèo thuyền máy": {
+    "slug": "cheo-thuyen-may",
+    "img": "img/exercises/cheo-thuyen-may.webp",
+    "video": "video/exercises/cheo-thuyen-may.mp4",
+    "img_f": "img/exercises/f/cheo-thuyen-may.webp",
+    "video_f": "video/exercises/f/cheo-thuyen-may.mp4",
+    "muscles": [
+      "Tim mạch",
+      "Lưng"
+    ],
+    "group": "Cardio",
+    "equipment": "Máy chèo thuyền",
+    "cue": "",
+    "mistakes": ""
+  },
+  "Máy trượt elip": {
+    "slug": "may-elip",
+    "img": "img/exercises/may-elip.webp",
+    "video": "video/exercises/may-elip.mp4",
+    "img_f": "img/exercises/f/may-elip.webp",
+    "video_f": "video/exercises/f/may-elip.mp4",
+    "muscles": [
+      "Tim mạch"
+    ],
+    "group": "Cardio",
+    "equipment": "Máy trượt elip",
+    "cue": "",
+    "mistakes": ""
   }
 }

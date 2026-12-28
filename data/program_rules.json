@@ -245,5 +245,28 @@
     "beginner": "Mới tập",
     "novice": "Dưới 1 năm",
     "intermediate": "Trên 1 năm"
+  },
+  "gymEquipmentLabels": {
+    "rack": "Giá đỡ tạ (rack)",
+    "adjustable_bench": "Ghế chỉnh dốc",
+    "cable": "Máy cáp",
+    "smith": "Máy Smith",
+    "chest_press": "Máy đẩy ngực",
+    "pec_deck": "Máy ép ngực",
+    "shoulder_press": "Máy đẩy vai",
+    "lat_pulldown": "Máy kéo xô",
+    "seated_row": "Máy kéo cáp ngồi",
+    "assisted_pullup": "Máy hít xà trợ lực",
+    "back_extension": "Ghế duỗi lưng",
+    "leg_press": "Máy đạp đùi",
+    "leg_curl": "Máy cuốn đùi sau",
+    "leg_extension": "Máy đá đùi trước",
+    "hip_abductor": "Máy dạng hông",
+    "calf_machine": "Máy nhón bắp chân",
+    "leg_raise_station": "Ghế treo nâng chân",
+    "treadmill": "Máy chạy bộ",
+    "bike": "Xe đạp tại chỗ",
+    "rower": "Máy chèo thuyền",
+    "elliptical": "Máy trượt elip"
   }
 }

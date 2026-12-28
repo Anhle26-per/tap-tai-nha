@@ -1,0 +1,771 @@
+{
+  "version": 1,
+  "propLabels": {
+    "mat": "Thảm yoga",
+    "block": "Gạch yoga (2 viên)",
+    "strap": "Dây yoga",
+    "bolster": "Gối ôm hoặc chăn cuộn",
+    "chair": "Ghế chắc"
+  },
+  "goalLabels": {
+    "flexibility": "Dẻo dai hơn",
+    "strength": "Khỏe và giữ thăng bằng",
+    "relax": "Thư giãn, ngủ ngon",
+    "back_care": "Đỡ mỏi lưng, vai, cổ"
+  },
+  "poses": {
+    "Tư thế núi": {
+      "slug": "tu-the-nui",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 30,
+      "props": [],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Vươn tay lên cao": {
+      "slug": "vuon-tay-len",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 20,
+      "props": [],
+      "stress": [
+        "shoulder"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Gập người về trước": {
+      "slug": "gap-nguoi",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 30,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Nâng nửa lưng": {
+      "slug": "nang-nua-lung",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 15,
+      "props": [
+        "block"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Plank cao": {
+      "slug": "plank-cao",
+      "position": "prone",
+      "level": 1,
+      "per_side": false,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "wrist"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Hạ người bốn điểm": {
+      "slug": "chaturanga",
+      "position": "prone",
+      "level": 2,
+      "per_side": false,
+      "secs": 10,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Rắn hổ mang": {
+      "slug": "ran-ho-mang",
+      "position": "prone",
+      "level": 1,
+      "per_side": false,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Chó ngửa mặt": {
+      "slug": "cho-ngua-mat",
+      "position": "prone",
+      "level": 2,
+      "per_side": false,
+      "secs": 20,
+      "props": [],
+      "stress": [
+        "wrist",
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Chó úp mặt": {
+      "slug": "cho-up-mat",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 40,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Em bé": {
+      "slug": "em-be",
+      "position": "kneel",
+      "level": 1,
+      "per_side": false,
+      "secs": 50,
+      "props": [
+        "bolster"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Mèo bò": {
+      "slug": "meo-bo",
+      "position": "kneel",
+      "level": 1,
+      "per_side": false,
+      "secs": 45,
+      "props": [],
+      "stress": [
+        "wrist"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Lunge thấp": {
+      "slug": "lunge-thap",
+      "position": "kneel",
+      "level": 1,
+      "per_side": true,
+      "secs": 35,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Chiến binh 1": {
+      "slug": "chien-binh-1",
+      "position": "stand",
+      "level": 1,
+      "per_side": true,
+      "secs": 35,
+      "props": [],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Chiến binh 2": {
+      "slug": "chien-binh-2",
+      "position": "stand",
+      "level": 1,
+      "per_side": true,
+      "secs": 35,
+      "props": [],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Chiến binh 3": {
+      "slug": "chien-binh-3",
+      "position": "stand",
+      "level": 3,
+      "per_side": true,
+      "secs": 25,
+      "props": [
+        "block"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Tam giác": {
+      "slug": "tam-giac",
+      "position": "stand",
+      "level": 1,
+      "per_side": true,
+      "secs": 35,
+      "props": [
+        "block"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Góc nghiêng duỗi dài": {
+      "slug": "goc-nghieng",
+      "position": "stand",
+      "level": 2,
+      "per_side": true,
+      "secs": 35,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Ghế": {
+      "slug": "tu-the-ghe",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 30,
+      "props": [],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Ghế xoay": {
+      "slug": "ghe-xoay",
+      "position": "stand",
+      "level": 2,
+      "per_side": true,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "knee",
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Cái cây": {
+      "slug": "cai-cay",
+      "position": "stand",
+      "level": 1,
+      "per_side": true,
+      "secs": 35,
+      "props": [],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Đại bàng": {
+      "slug": "dai-bang",
+      "position": "stand",
+      "level": 2,
+      "per_side": true,
+      "secs": 30,
+      "props": [],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Nữ thần": {
+      "slug": "nu-than",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 35,
+      "props": [],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Gập người chân rộng": {
+      "slug": "gap-chan-rong",
+      "position": "stand",
+      "level": 1,
+      "per_side": false,
+      "secs": 40,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Plank nghiêng yoga": {
+      "slug": "plank-nghieng-yoga",
+      "position": "prone",
+      "level": 2,
+      "per_side": true,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Châu chấu": {
+      "slug": "chau-chau",
+      "position": "prone",
+      "level": 1,
+      "per_side": false,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Cánh cung": {
+      "slug": "canh-cung",
+      "position": "prone",
+      "level": 2,
+      "per_side": false,
+      "secs": 25,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "lower_back",
+        "shoulder",
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Lạc đà": {
+      "slug": "lac-da",
+      "position": "kneel",
+      "level": 2,
+      "per_side": false,
+      "secs": 25,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "lower_back",
+        "neck",
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Con thuyền": {
+      "slug": "con-thuyen",
+      "position": "seated",
+      "level": 2,
+      "per_side": false,
+      "secs": 25,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Bồ câu": {
+      "slug": "bo-cau",
+      "position": "kneel",
+      "level": 2,
+      "per_side": true,
+      "secs": 50,
+      "props": [
+        "bolster"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Con bướm": {
+      "slug": "con-buom",
+      "position": "seated",
+      "level": 1,
+      "per_side": false,
+      "secs": 50,
+      "props": [
+        "block"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Ngồi gập trước": {
+      "slug": "ngoi-gap-truoc",
+      "position": "seated",
+      "level": 1,
+      "per_side": false,
+      "secs": 45,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Ngồi gập một chân": {
+      "slug": "ngoi-gap-mot-chan",
+      "position": "seated",
+      "level": 1,
+      "per_side": true,
+      "secs": 40,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Ngồi vặn mình": {
+      "slug": "ngoi-van-minh",
+      "position": "seated",
+      "level": 1,
+      "per_side": true,
+      "secs": 35,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Mặt bò": {
+      "slug": "mat-bo",
+      "position": "seated",
+      "level": 2,
+      "per_side": true,
+      "secs": 35,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "shoulder",
+        "knee"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Cây cầu yoga": {
+      "slug": "cay-cau-yoga",
+      "position": "supine",
+      "level": 1,
+      "per_side": false,
+      "secs": 35,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "neck"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Đứng trên vai": {
+      "slug": "dung-tren-vai",
+      "position": "supine",
+      "level": 3,
+      "per_side": false,
+      "secs": 40,
+      "props": [
+        "bolster"
+      ],
+      "stress": [
+        "neck",
+        "shoulder"
+      ],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Nằm vặn mình": {
+      "slug": "nam-van-minh",
+      "position": "supine",
+      "level": 1,
+      "per_side": true,
+      "secs": 45,
+      "props": [
+        "bolster"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Em bé vui vẻ": {
+      "slug": "em-be-vui-ve",
+      "position": "supine",
+      "level": 1,
+      "per_side": false,
+      "secs": 40,
+      "props": [
+        "strap"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Nằm kéo chân với dây": {
+      "slug": "nam-keo-chan",
+      "position": "supine",
+      "level": 1,
+      "per_side": true,
+      "secs": 40,
+      "props": [
+        "strap"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Gác chân lên tường": {
+      "slug": "gac-chan-tuong",
+      "position": "supine",
+      "level": 1,
+      "per_side": false,
+      "secs": 120,
+      "props": [
+        "bolster"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Ngồi thở": {
+      "slug": "ngoi-tho",
+      "position": "seated",
+      "level": 1,
+      "per_side": false,
+      "secs": 60,
+      "props": [
+        "block"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    },
+    "Thư giãn nằm ngửa": {
+      "slug": "thu-gian",
+      "position": "supine",
+      "level": 1,
+      "per_side": false,
+      "secs": 180,
+      "props": [
+        "bolster"
+      ],
+      "stress": [],
+      "muscles": [],
+      "cue": "",
+      "breath_cue": "",
+      "mistakes": "",
+      "easier": null,
+      "prop_cue": ""
+    }
+  }
+}

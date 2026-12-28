@@ -54,7 +54,9 @@ for name, entry in catalog_raw.items():
     has_video_f = bool(video_f and (APP / video_f).is_file())
 
     out_entry = dict(entry)
-    out_entry["ready"] = has_img
+    # Bài phòng gym được xếp cả khi chưa có hình (màn bài tập hiện chữ hướng dẫn thay hình)
+    is_gym = entry.get("place") == "gym"
+    out_entry["ready"] = has_img or is_gym
     out_entry["ready_f"] = has_img_f
     out_entry["has_video"] = has_video
     out_entry["has_video_f"] = has_video_f
@@ -98,6 +100,18 @@ for name, entry in demos_raw["items"].items():
         d["video"] = video
     demos[name] = d
 
+# Yoga: tư thế có hình thì gắn đường dẫn, bản nữ nằm trong thư mục f/
+yoga = load("yoga.json")
+for name, pose in yoga["poses"].items():
+    for key, rel in (
+        ("img", f"img/yoga/{pose['slug']}.webp"),
+        ("video", f"video/yoga/{pose['slug']}.mp4"),
+        ("img_f", f"img/yoga/f/{pose['slug']}.webp"),
+        ("video_f", f"video/yoga/f/{pose['slug']}.mp4"),
+    ):
+        if (APP / rel).is_file():
+            pose[key] = rel
+
 bundle = {
     "plan": load("plan.json"),
     "exercises": load("exercises.json"),
@@ -106,6 +120,7 @@ bundle = {
     "demos": {"alias": demos_raw["alias"], "items": demos},
     "catalog": catalog,
     "program_rules": program_rules,
+    "yoga": yoga,
 }
 
 OUT.write_text(

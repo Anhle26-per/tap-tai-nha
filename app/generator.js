@@ -282,6 +282,7 @@
 
   function isEligible(name, entry, pattern, params, eqSet, excludedSet, blockIndex, strictLevel) {
     if (!entry || !entry.ready) return false;
+    if (entry.place === 'gym' && params.place !== 'gym') return false;      // bài phòng gym không lọt vào lịch tại nhà
     if (pattern && entry.pattern !== pattern) return false;
     if (!hasAllRequires(entry, eqSet)) return false;
     if (isExcluded(name, excludedSet)) return false;
@@ -1426,6 +1427,7 @@
     const focus = Array.isArray(raw.focus) ? [...new Set(raw.focus)].slice(0, 2) : [];
     const excluded = Array.isArray(raw.excluded) ? [...new Set(raw.excluded)] : [];
     return {
+      ...(raw.place === 'gym' ? { place: 'gym' } : {}),      // lịch cũ không có khóa này = tập tại nhà
       name: String(raw.name || `Lịch ${weeks === 4 ? '1 tháng' : weeks === 13 ? '3 tháng' : weeks === 26 ? '6 tháng' : '1 năm'}`).trim(),
       startDate: snapToMonday(raw.startDate || '2027-02-08'),
       weeks,
