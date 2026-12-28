@@ -569,6 +569,200 @@
     }
   }
 
+  // Khoảng hiệp mỗi tuần của từng nhóm cơ (mục 11.2) → { chest: [sàn, trần], ... }
+  function gymVolumeRange(params, rules) {
+    const cfg = rules.weeklyVolume[effectiveLevel(params)];
+    const fSet = focusMuscleSet(params);
+    const out = {};
+    for (const m of Object.keys(GYM_MUSCLE_SPECS)) {
+      let [lo, hi] = fSet.has(m) ? cfg.focus : cfg.normal;
+      if (params.goal === 'glutes' && (m === 'glutes' || m === 'hamstrings')) { lo = Math.max(lo, cfg.glutes[0]); hi = Math.max(hi, cfg.glutes[1]); }
+      if (m === 'abs' && params.goal === 'fat_loss') hi += 2;
+      out[m] = [lo, hi];
+    }
+    return out;
+  }
+
+  // Bài thêm cho nhóm cơ đang thiếu: chỉ lấy bài đơn khớp để không đội hiệp nhóm khác
+  const GYM_MUSCLE_SPECS = {
+    chest: ['horizontal_push:iso'], back: ['vertical_pull:iso', 'back_ext'], shoulders: ['lateral_delt', 'rear_delt'], biceps: ['biceps'], triceps: ['triceps'],
+    quads: ['squat:iso'], hamstrings: ['hinge:iso'], glutes: ['hip_abduction', 'glute_iso'], calves: ['calf'], abs: ['core_anti_ext', 'core_flex', 'core_anti_lat', 'core_rot'],
+  };
+  const GYM_REGION_MUSCLES = {
+    full: Object.keys(GYM_MUSCLE_SPECS), upper: ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs'], push: ['chest', 'shoulders', 'triceps', 'abs'],
+    pull: ['back', 'shoulders', 'biceps', 'abs'], lower: ['quads', 'hamstrings', 'glutes', 'calves', 'abs'], cardio: ['abs'],
+  };
+
+  /* Đưa hiệp mỗi tuần của từng nhóm cơ về trong khoảng: bớt hiệp → đổi bài trùng sang nhóm đang thiếu → bỏ bài thừa,
+   * rồi mới thêm hiệp hoặc bài cho nhóm còn thiếu nếu còn giờ. Mỗi bước chọn thay đổi làm điểm phạt giảm nhiều nhất. */
+  function gymFitVolume(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog, rules, eqSet, excludedSet, blockIndex, prevBlockUsed, rng) {
+    const range = gymVolumeRange(params, rules);
+    range.calves[0] = 4;                                                         // bắp chân 1–2 bài mỗi tuần là đủ, không lấy chỗ của bài chính
+    if (gymPlan(params, rules).bias === 'lower') range.glutes[0] = Math.max(range.glutes[0], range.glutes[1] - 2);      // lịch nghiêng thân dưới: mông gần trần
+    const muscles = Object.keys(range);
+    const target = Number(params.minutes) || 45;
+    const beginner = effectiveLevel(params) === 'beginner';
+    const w1 = n => (beginner && n > 2 ? n - 1 : n);
+    const grp = s => gymGroup(catalog[s.name].pattern);
+    const primary = name => catalog[name].muscle_groups.primary || [];
+    const baseMin = estimateSlotListMinutes([], params, catalog, 0);
+    const slotMin = s => (60 + s.sets * (setWorkSec(s, catalog[s.name]) + s.restSec)) / 60;
+    const minutesOf = (key, slots) => baseMin + (finishersByKey[key] || 0) + slots.reduce((a, s) => a + slotMin(s), 0);
+
+    // Điểm phạt: vượt trần nặng nhất, kế đến thiếu sàn, sau cùng là buổi còn thừa giờ
+    const tally = { vol: Object.fromEntries(muscles.map(m => [m, 0])), p3: 0, l3: 0, p1: 0, l1: 0 };
+    const add = (t, name, sets, sign) => {
+      const e = catalog[name];
+      primary(name).forEach(m => { t.vol[m] += sign * sets; });
+      (e.muscle_groups.secondary || []).forEach(m => { t.vol[m] += sign * sets * 0.5; });
+      if (PUSH_PATTERNS.has(e.pattern)) { t.p3 += sign * sets; t.p1 += sign * w1(sets); }
+      if (PULL_PATTERNS.has(e.pattern)) { t.l3 += sign * sets; t.l1 += sign * w1(sets); }
+    };
+    const penalty = t => {
+      let c = Math.max(0, t.p3 - t.l3) * 40 + Math.max(0, t.p1 - t.l1) * 40;
+      for (const m of muscles) {
+        const v = t.vol[m], [lo, hi] = range[m];
+        if (v > hi) c += (v - hi) * 4 + Math.max(0, v - hi - 2) * 12;
+        if (v < lo) c += (lo - v) * 1.2 + Math.max(0, lo / 2 - v) * 4;
+      }
+      return c;
+    };
+    Object.values(sessionsByKey).flat().forEach(s => add(tally, s.name, s.sets, 1));
+
+    const days = orderedDays.map(d => {
+      const key = scheduleByDow[d];
+      const region = (rules.sessionRegion && rules.sessionRegion[key]) || 'full';
+      const must = { full: ['push', 'pull', 'leg', 'core'], upper: ['push', 'pull', 'core'], push: ['push', 'core'], pull: ['pull', 'core'], lower: ['leg', 'core'], cardio: ['core'] }[region];
+      return { d, key, region, must, slots: sessionsByKey[key], cache: {} };
+    });
+    // Bỏ được khi không phải bài mở đầu, không phải bài đẩy hay kéo duy nhất kiểu đó trong tuần, không phải bài duy nhất của nhóm bắt buộc trong buổi
+    const onlyOne = s => Object.values(sessionsByKey).flat().filter(x => catalog[x.name].pattern === catalog[s.name].pattern).length < 2;
+    const canDrop = (day, s) => day.slots.indexOf(s) > 0 && !(onlyOne(s) && ['push', 'pull'].includes(grp(s)) && catalog[s.name].kind === 'compound') && !(day.must.includes(grp(s)) && day.slots.filter(x => grp(x) === grp(s)).length < 2);
+    // Bỏ bài chính, hoặc bài duy nhất của nhóm đó trong tuần, thì phải thật đáng
+    const dropCost = s => (catalog[s.name].kind === 'compound' ? 5 : 2) + (onlyOne(s) ? 5 : 0);
+    const tooHeavy = (day, name, more, without) => primary(name).some(m => muscleHeavyOnAdjacent(m, day.d, orderedDays, scheduleByDow, sessionsByKey, catalog) &&
+      day.slots.reduce((a, x) => a + (x !== without && primary(x.name).includes(m) ? x.sets : 0), 0) + more >= 4);
+    const offers = (day, without) => {                                           // bài có thể thêm vào buổi này, mỗi nhóm nhỏ một bài mỗi buổi
+      const used = new Set(day.slots.map(s => s.name));
+      const week = new Set(Object.values(sessionsByKey).flat().map(s => s.name));
+      const out = [];
+      for (const m of GYM_REGION_MUSCLES[day.region]) {
+        if (tally.vol[m] + 2 > range[m][1]) continue;
+        if (day.slots.filter(x => x !== without && primary(x.name).includes(m)).length >= (['chest', 'back', 'shoulders', 'abs'].includes(m) ? 2 : ['quads', 'hamstrings', 'glutes'].includes(m) ? 3 : 1)) continue;
+        for (const spec of GYM_MUSCLE_SPECS[m]) {
+          if (!(spec in day.cache)) {
+            const got = pickForGym(spec, params, catalog, rules, eqSet, excludedSet, blockIndex, used, week, prevBlockUsed, rng, null);
+            day.cache[spec] = got && !got.usedFallback && catalog[got.name].kind !== 'compound' ? got.name : null;
+          }
+          if (day.cache[spec]) out.push(day.cache[spec]);
+        }
+      }
+      return out;
+    };
+    const makeSlot = (name, origIdx) => {
+      const p = basePrescription(name, params, catalog, rules);
+      return { name, pattern: catalog[name].pattern, slotPattern: catalog[name].pattern, sets: 2, reps_min: p.reps_min, reps_max: p.reps_max, reps_mode: p.reps_mode, restSec: p.restSec, origIdx };
+    };
+
+    // Bụng có mặt ở mọi buổi nên lịch dày dễ vượt trần: khi đó cho phép còn 1 hiệp
+    const minSets = s => (grp(s) === 'core' && tally.vol.abs > range.abs[1] + 2 ? 1 : 2);
+    const fewest = day => (day.region === 'cardio' ? 2 : target > 30 ? 4 : 3);
+    const less = (day, s) => (s.sets > 2 ? 1 : day.slots.length > fewest(day) && canDrop(day, s) ? s.sets : 0);
+    const cut = (day, s, n) => { if (s.sets > n) s.sets -= n; else { day.slots.splice(day.slots.indexOf(s), 1); day.cache = {}; } };
+    const mostSets = s => (grp(s) !== 'core' ? 4 : Object.values(sessionsByKey).flat().some(x => x !== s && x.sets < 2 && grp(x) === 'core') ? 2 : 3);
+    const stages = [
+      day => day.slots.filter(s => s.sets > minSets(s)).map(s => ({ day, minus: [[s, 1]], run: () => { s.sets--; } })),
+      day => day.slots.filter(s => canDrop(day, s)).flatMap(s => offers(day, s).filter(n => !tooHeavy(day, n, 2, s)).map(n => {
+        const fresh = makeSlot(n, s.origIdx);
+        return { day, minus: [[s, s.sets]], plus: [fresh, 2], shape: true, run: () => { day.slots[day.slots.indexOf(s)] = fresh; } };
+      })),
+      day => day.slots.filter(s => grp(s) === 'push' && less(day, s)).flatMap(s => days.flatMap(o => o.slots.filter(x => grp(x) === 'pull' && less(o, x)).map(x => {
+        const a = less(day, s), b = less(o, x);
+        return { day, minus: [[s, a], [x, b]], shape: a === s.sets || b === x.sets, run: () => { cut(day, s, a); cut(o, x, b); } };
+      }))),                                                                      // bớt cùng lúc 1 đẩy và 1 kéo để giữ cân
+      day => (day.slots.length > fewest(day) ? day.slots.filter(s => canDrop(day, s)) : []).map(s => ({ day, minus: [[s, s.sets]], shape: true, run: () => { day.slots.splice(day.slots.indexOf(s), 1); } })),
+      day => day.slots.filter(s => s.sets < mostSets(s) && !tooHeavy(day, s.name, 1)).map(s => ({ day, plus: [s, 1], run: () => { s.sets++; } })),
+      day => (day.slots.length < 7 ? offers(day) : []).filter(n => !tooHeavy(day, n, 2)).map(n => {
+        const fresh = makeSlot(n, day.slots.length);
+        return { day, plus: [fresh, 2], shape: true, run: () => { day.slots.push(fresh); } };
+      }),
+    ];
+    const gain = mv => {
+      const t = { ...tally, vol: { ...tally.vol } };
+      let min = minutesOf(mv.day.key, mv.day.slots);
+      const was = min;
+      let cost = 0;
+      for (const [s, n] of mv.minus || []) {
+        add(t, s.name, s.sets, -1);
+        if (s.sets > n) add(t, s.name, s.sets - n, 1);
+        else cost += dropCost(s);
+        if (mv.day.slots.includes(s)) min -= s.sets > n ? n * (slotMin(s) - 1) / s.sets : slotMin(s);
+      }
+      if (mv.plus) {
+        const [s, n] = mv.plus;
+        const old = mv.day.slots.includes(s) ? s.sets : 0;
+        if (old) add(t, s.name, old, -1);
+        add(t, s.name, old + n, 1);
+        min += old ? n * (slotMin(s) - 1) / old : slotMin(s);
+        if (min > was && min > target + 4) return null;
+      }
+      const idle = x => Math.max(0, target - 3 - x) * 0.15;                       // thừa giờ thì thêm hiệp cho nhóm chưa chạm trần
+      return { t, by: penalty(tally) - penalty(t) + idle(was) - idle(min) - cost };
+    };
+    for (let guard = 0, at = 0; guard < 160 && at < stages.length; guard++) {
+      let best = null;
+      for (const day of days) for (const mv of stages[at](day)) {
+        const g = gain(mv);
+        if (g && g.by > 0.05 && (!best || g.by > best.g.by)) best = { mv, g };
+      }
+      if (!best) { at++; continue; }
+      best.mv.run();
+      Object.assign(tally, best.g.t);
+      if (best.mv.shape) best.mv.day.cache = {};
+      at = 0;
+    }
+
+    // Còn thừa giờ: nghỉ kỹ hơn giữa hiệp và thêm cardio nhẹ, không thêm hiệp nặng
+    const machine = gymCardioMachines(params, catalog, eqSet, excludedSet, blockIndex).length > 0;
+    const fill = rules.gymTimeFill[params.goal] || rules.gymTimeFill.fitness;
+    for (const day of days) {
+      day.slots.splice(0, day.slots.length, ...orderSessionSlots(day.slots, catalog));
+      const lack = () => target - 4 - minutesOf(day.key, day.slots);
+      const cardioTo = max => {
+        const now = finishersByKey[day.key] || 0;
+        if (lack() > 0 && now < max) finishersByKey[day.key] = Math.min(max, Math.max(4, now + Math.ceil(lack())));
+      };
+      const cap = machine ? fill.cardio : fill.circuit;
+      cardioTo(cap[0]);
+      for (let step = 0; step < 4 && lack() > 0; step++) {
+        for (const s of day.slots) {
+          const top = fill.rest[catalog[s.name].kind] || 60;
+          if (lack() > 0 && s.restSec < top) s.restSec = Math.min(top, s.restSec + 15);
+        }
+      }
+      cardioTo(day.region === 'cardio' ? cap[1] + 10 : cap[1]);
+    }
+  }
+
+  // Buổi vẫn ngắn (hai tuần làm quen, hoặc hiệp đã đủ): khởi động, giãn cơ, cardio nhẹ dài thêm cho gần số phút đã chọn
+  function gymTopUp(lack, warmup, cooldown, cardio, canCardio) {
+    const out = { warmup, cooldown, cardio };
+    const give = (k, max, least = 0) => {
+      const n = Math.min(lack, max - out[k]);
+      if (n <= 0) return;
+      const to = Math.max(least, out[k] + n);
+      lack -= to - out[k];
+      out[k] = to;
+    };
+    give('cooldown', 8);
+    give('warmup', warmup + 2);
+    if (canCardio) give('cardio', Math.max(20, cardio), 4);
+    give('cooldown', 12);
+    give('warmup', warmup + 6);
+    if (!canCardio && cardio > 0) give('cardio', 12);                            // không có máy: vòng 40/20 dài thêm chút là hết cách
+    return out;
+  }
+
   function gymWarnings(misses, params, catalog, rules, eqSet, excludedSet, blockIndex) {
     const lbl = p => (rules.gymPatternLabels && rules.gymPatternLabels[p]) || (rules.patternLabels && rules.patternLabels[p]) || p;
     const lines = { equipment: [], pain: [], excluded: [] };
@@ -720,6 +914,14 @@
     return m ? Number(m[1]) : 60;
   }
 
+  // Số giây làm một hiệp (chưa tính nghỉ)
+  function setWorkSec(v, entry) {
+    const sides = (v.per_side || entry.per_side) ? 2 : 1;
+    if (v.reps_mode === 'hold_sec' || HOLD_EXERCISES.has(v.name)) return (Number(v.reps_max) || 35) * sides;
+    if (v.reps_mode === 'amrap_leave_in_reserve' || AMRAP_EXERCISES.has(v.name)) return 10 * 3;
+    return (Number(v.reps_max) || Number(v.reps_min) || 12) * 3 * sides;
+  }
+
   function estimateSessionMinutes(blocks, params = {}, catalog = {}) {
     let totalSec = 0;
     const hasWarm = blocks.some(b => b.type === 'warmup');
@@ -735,16 +937,7 @@
         if (!v) continue;
         const entry = catalog[v.name] || {};
         const sets = Number(v.sets) || 3;
-        const perSide = !!(v.per_side || entry.per_side);
-        let workSec;
-        if (v.reps_mode === 'hold_sec' || HOLD_EXERCISES.has(v.name)) {
-          workSec = (Number(v.reps_max) || 35) * (perSide ? 2 : 1);
-        } else if (v.reps_mode === 'amrap_leave_in_reserve' || AMRAP_EXERCISES.has(v.name)) {
-          workSec = 10 * 3;
-        } else {
-          const repsMax = Number(v.reps_max) || Number(v.reps_min) || 12;
-          workSec = repsMax * 3 * (perSide ? 2 : 1);
-        }
+        const workSec = setWorkSec(v, entry);
         const restSec = parseRestSec(v.rest);
         totalSec += 60 + sets * (workSec + restSec);
       } else if (b.type === 'circuit') {
@@ -1696,6 +1889,7 @@
     // Việc 7: Chỉ hiện cảnh báo hít đất khởi điểm khi khối thật sự có bài Hít đất tay không
     if (gym) {
       gymEvenPull(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog);
+      gymFitVolume(orderedDays, scheduleByDow, sessionsByKey, finishersByKey, params, catalog, rules, eqSet, excludedSet, blockIndex, prevBlockUsed, rng);
       // Cardio cuối buổi quá ngắn thì bỏ hẳn, thiếu giờ mới giữ 4 phút
       for (const key of orderedSessions) {
         const f = finishersByKey[key];
@@ -1967,7 +2161,20 @@
     const effInfo = effectiveSlotsForWeek(program, blockIdx, sessionKey, week, catalog);
     // Buổi Cardio + Bụng ở phòng gym: tuần giảm tải vẫn có cardio, chỉ ngắn và nhẹ hơn
     const keepCardio = isGym(params) && sessionKey === 'Cardio + Bụng';
-    const finMin = isDeload ? (keepCardio ? Math.round(effInfo.finisherMin * 0.7) : 0) : effInfo.finisherMin;
+    let finMin = isDeload ? (keepCardio ? Math.round(effInfo.finisherMin * 0.7) : 0) : effInfo.finisherMin;
+    let coolMin = 5;
+    if (isGym(params) && !isDeload) {
+      const now = estimateSessionMinutes([...blocks, { type: 'cooldown', minutes: coolMin }], params, catalog) + finMin;
+      const lack = (Number(params.minutes) || 45) - 4 - now;
+      if (lack > 0) {
+        const more = gymTopUp(lack, warmMin, coolMin, finMin, !!machine);
+        blocks[0].minutes = more.warmup;
+        blocks[0].cue = gymWarmupCue(machine, more.warmup);
+        coolMin = more.cooldown;
+        finMin = more.cardio;
+        if (effectiveLevel(params) === 'beginner' && week <= 2) notes.push('Hai tuần làm quen: mỗi bài bớt 1 hiệp, thời gian còn lại dành cho khởi động, cardio nhẹ và giãn cơ.');
+      }
+    }
     if (finMin > 0 && machine) {
       const others = machines.filter(n => n !== machine);
       const hard = params.goal === 'fat_loss' && effectiveLevel(params) !== 'beginner' && !isDeload && finMin >= 8;
@@ -2001,8 +2208,10 @@
 
     blocks.push({
       type: 'cooldown',
-      minutes: 5,
-      cue: 'Giãn cơ tĩnh 30–40 giây mỗi nhóm đã tập, hít thở sâu để hạ nhịp tim.',
+      minutes: coolMin,
+      cue: coolMin > 5
+        ? 'Giãn cơ tĩnh 40 giây mỗi nhóm đã tập, làm 2 lượt, thêm hông, ngực và lưng trên. Hít thở sâu để hạ nhịp tim.'
+        : 'Giãn cơ tĩnh 30–40 giây mỗi nhóm đã tập, hít thở sâu để hạ nhịp tim.',
     });
 
     const estMin = estimateSessionMinutes(blocks, params, catalog);
@@ -2147,6 +2356,11 @@
     for (let g = 0; g < 24; g++) {
       const est = estimateSlotListMinutes(slots, params, catalog, finMin, 1);
       if (est >= minAllowed) break;
+      if (isGym(params)) {                                                      // phòng gym: bù bằng cardio nhẹ, phần còn lại buildDay lo, để không vượt trần hiệp
+        if (finMin >= 12) return { slots, finMin, estimatedMinutes: targetMin - 4 };
+        finMin = Math.min(12, Math.max(4, finMin + minAllowed - est));
+        continue;
+      }
       const grow = [...slots].sort((a, b) => a.sets - b.sets).find(s => s.sets < maxSetsFor(s.name, catalog));
       if (grow) { grow.sets++; continue; }
       if (finMin < 24) {
@@ -2184,7 +2398,7 @@
       reps_min: p.reps_min,
       reps_max: p.reps_max,
       reps_mode: p.reps_mode,
-      restSec: p.restSec,
+      restSec: isGym(program.params) && (catalog[curSlot.name] || {}).kind === entry.kind ? Math.max(p.restSec, Number(curSlot.restSec) || 0) : p.restSec,
       origIdx: curSlot.origIdx,
     };
 

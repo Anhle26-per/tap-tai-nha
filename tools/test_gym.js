@@ -20,6 +20,11 @@ const CAT = D.catalog, R = D.program_rules, W = D.weights, MEDIA = D.media;
 
 const GYM_NAMES = Object.keys(CAT).filter(n => CAT[n].place === 'gym');
 const argv = process.argv.slice(2);
+
+// Hiệp nhiều nhất từng gặp của mỗi nhóm cơ, theo trình độ: { 'beginner chest': { v, hi } }
+const LEVEL_VI = { beginner: 'Mới tập', novice: 'Tập vài tháng', intermediate: 'Trên 1 năm' };
+const MUSCLE_VI = { chest: 'ngực', back: 'lưng', shoulders: 'vai', biceps: 'tay trước', triceps: 'tay sau', quads: 'đùi trước', hamstrings: 'đùi sau', glutes: 'mông', calves: 'bắp chân', abs: 'bụng' };
+const keepMax = (into, k, x) => { if (!into[k] || x.v > into[k].v) into[k] = x; };
 const SPLIT = 4;
 if (!argv.includes('--part')) {
   // Không chỉ định phần: mở 4 tiến trình con rồi gộp kết quả
@@ -31,7 +36,12 @@ if (!argv.includes('--part')) {
   }));
   Promise.all(runs).then(list => {
     const used = new Set(list.flatMap(r => JSON.parse((r.out.match(/^USED (.*)$/m) || [])[1] || '[]')));
-    list.forEach(r => process.stdout.write(r.out.replace(/^(USED|KẾT QUẢ).*\n/gm, '')));
+    list.forEach(r => process.stdout.write(r.out.replace(/^(USED|MOST|KẾT QUẢ).*\n/gm, '')));
+    const most = {};
+    list.forEach(r => Object.entries(JSON.parse((r.out.match(/^MOST (.*)$/m) || [])[1] || '{}')).forEach(([k, x]) => keepMax(most, k, x)));
+    console.log('Hiệp mỗi tuần nhiều nhất từng gặp (trong ngoặc là trần của chính lịch đó):');
+    Object.keys(LEVEL_VI).forEach(l => console.log(`  ${LEVEL_VI[l]}: ${Object.keys(MUSCLE_VI).filter(m => most[`${l} ${m}`]).map(m => `${MUSCLE_VI[m]} ${most[`${l} ${m}`].v} (${most[`${l} ${m}`].hi})`).join(' · ')}`));
+    if (most.over) console.log(`  Vượt trần nhiều nhất: ${Math.max(0, most.over.v)} hiệp (${MUSCLE_VI[most.over.m]})`);
     const missing = GYM_NAMES.filter(n => CAT[n].pattern !== 'conditioning' && !used.has(n));
     missing.forEach(n => console.error(` - [độ phủ] ${n} không bao giờ được xếp vào lịch`));
     const bad = missing.length || list.some(r => r.code !== 0);
@@ -68,7 +78,16 @@ const day = (p, d) => G.buildDay(p, d, CAT, R, W);
 const week = (p, w) => [0, 1, 2, 3, 4, 5, 6].map(k => day(p, iso(p.params.startDate, (w - 1) * 7 + k)));
 const exOf = d => d.blocks.filter(b => b.type === 'exercise').map(b => b.one_dumbbell);
 const names = (p, w) => week(p, w).map(d => exOf(d).map(v => v.name));
-const usedNames = new Set();
+const usedNames = new Set(), most = {};
+// Trần hiệp mỗi tuần theo mục 11.2, tính lại độc lập với generator.js
+const FOCUS_OF = { arms: ['biceps', 'triceps'], legs: ['quads', 'hamstrings', 'calves'] };
+const levelOf = P => (P.age !== null && P.age < 18 && P.level === 'intermediate' ? 'novice' : P.level);
+function capOf(m, P) {
+  const cfg = R.weeklyVolume[levelOf(P)];
+  let hi = P.focus.flatMap(f => FOCUS_OF[f] || [f]).includes(m) ? cfg.focus[1] : cfg.normal[1];
+  if (P.goal === 'glutes' && ['glutes', 'hamstrings'].includes(m)) hi = Math.max(hi, cfg.glutes[1]);
+  return m === 'abs' && P.goal === 'fat_loss' ? hi + 2 : hi;
+}
 const RAW_CODE = /[a-z]+_[a-z]+|undefined|null|NaN/;
 
 function checkProgram(o, label) {
@@ -82,8 +101,8 @@ function checkProgram(o, label) {
   p.warnings.forEach(w => ok(!RAW_CODE.test(w), tag, `cảnh báo lộ mã: ${w}`));
   ok(new Set(p.warnings).size === p.warnings.length, tag, 'cảnh báo trùng nhau');
 
-  const setsByWeek = {};
-  for (const w of [1, 3, 4, 9]) {
+  const setsByWeek = {}, setsOf = {};
+  for (const w of [1, 2, 3, 4, 9]) {
     const days = week(p, w);
     ok(days.filter(d => d.session !== 'Nghỉ').length === P.daysPerWeek, tag, `tuần ${w} sai số buổi`);
     let push = 0, pull = 0, leg = 0, total = 0;
@@ -114,6 +133,7 @@ function checkProgram(o, label) {
         }
         seen.add(v.name);
         total += v.sets;
+        setsOf[`${w} ${d.title} ${v.name}`] = v.sets;
         if (PUSH.includes(e.pattern)) push += v.sets;
         if (PULL.includes(e.pattern)) pull += v.sets;
         if (LEG.includes(e.pattern)) leg += v.sets;
@@ -122,12 +142,21 @@ function checkProgram(o, label) {
       });
       Object.keys(prim).forEach(m => { if (prim[m] >= 4) heavy[di].add(m); });
       const min = d.estimatedMinutes;
-      if (w === 3 || w === 9) ok(min >= P.minutes - 5 && min <= P.minutes + 5, tag, `buổi ${d.title} dài ${min} phút (mục tiêu ${P.minutes})`);
-      if (w === 1) ok(min >= P.minutes - 17 && min <= P.minutes + 5, tag, `tuần làm quen: buổi ${d.title} dài ${min} phút (mục tiêu ${P.minutes})`);
+      if (w !== 4) ok(min >= P.minutes - 5 && min <= P.minutes + 5, tag, `${w <= 2 ? 'tuần làm quen: ' : ''}buổi ${d.title} dài ${min} phút (mục tiêu ${P.minutes})`);
+      // Bù giờ chỉ bằng cardio, khởi động, giãn cơ và không quá tay
+      const mins = t => d.blocks.filter(b => b.type === t).reduce((a, b) => a + b.minutes, 0), older = P.age >= 50 ? 4 : 0;
+      ok(mins('warmup') <= 14 + older && mins('cooldown') <= 12, tag, `buổi ${d.title} khởi động ${mins('warmup')} phút, giãn cơ ${mins('cooldown')} phút`);
+      ok(mins('cardio') <= (d.title === 'Cardio + Bụng' ? 32 : 24), tag, `buổi ${d.title} có ${mins('cardio')} phút cardio`);
       ok(list.length >= 2, tag, `buổi ${d.title} chỉ có ${list.length} bài`);
       ok(list.some(v => CAT[v.name].muscle_groups.primary.includes('abs')), tag, `buổi ${d.title} thiếu bụng`);
     });
     setsByWeek[w] = total;
+    if (w === 3 || w === 9) Object.keys(MUSCLE_VI).forEach(m => {
+      const v = vol[m] || 0, hi = capOf(m, P);
+      keepMax(most, `${levelOf(P)} ${m}`, { v, hi });
+      keepMax(most, 'over', { v: v - hi, m });
+      ok(v <= hi + 2, tag, `tuần ${w}: ${MUSCLE_VI[m]} ${v} hiệp, trần ${hi}`);
+    });
     ok(push > 0, tag, 'thiếu bài đẩy');
     // Tuần giảm tải mỗi bài bớt 1 hiệp nên có thể lệch; từ 50 tuổi tập 30 phút (khởi động 12 phút) cho lệch 1 hiệp
     const slack = P.age >= 50 && P.minutes === 30 ? 1 : 0;
@@ -144,6 +173,7 @@ function checkProgram(o, label) {
     for (let i = 0; i < 7; i++) heavy[i].forEach(m => ok(!heavy[(i + 1) % 7].has(m), tag, `nhóm ${m} tập nặng 2 ngày liền`));
     ok(days.every(d => !!d.isDeload === (w === 4 && d.session !== 'Nghỉ')), tag, `tuần ${w} sai cờ giảm tải`);
   }
+  Object.keys(setsOf).filter(k => /^[12] /.test(k)).forEach(k => ok(setsOf[k] <= setsOf[`3 ${k.slice(2)}`], tag, `tuần làm quen nhiều hiệp hơn tuần 3: ${k}`));
   ok(setsByWeek[4] < setsByWeek[3], tag, 'tuần giảm tải không nhẹ hơn');
   // Buổi nào ra buổi đó, ở mọi khối
   p.blocks.forEach((b, bi) => Object.entries(b.sessions).forEach(([sk, slots]) => {
@@ -249,7 +279,9 @@ function editChecks(o, label) {
       cands.forEach(c => ok(CAT[c.name].pattern === pat && c.name !== slots[i].name && CAT[c.name].requires.every(r => p.params.equipment.includes(r)), tag, `bài thay ${c.name} không hợp ô ${pat}`));
       if (i === 0 && cands.length) {
         const r = G.applySwap(p, 0, sk, 0, cands[0].name, CAT, R, 5);
-        ok(r.ok && Math.abs(r.estimatedMinutes - p.params.minutes) <= 7, tag, `đổi bài xong buổi dài ${r.estimatedMinutes} phút`);
+        ok(r.ok && Math.abs(r.estimatedMinutes - p.params.minutes) <= 5, tag, `đổi bài xong báo buổi dài ${r.estimatedMinutes} phút`);
+        const real = week(p, 5).find(d => d.title === sk).estimatedMinutes;
+        ok(Math.abs(real - p.params.minutes) <= 5, tag, `đổi bài xong buổi thật dài ${real} phút`);
         ok(G.effectiveSlotsForWeek(p, 0, sk, 5, CAT).slots[0].name === cands[0].name, tag, 'đổi bài không có tác dụng');
       }
     }
@@ -337,7 +369,7 @@ jobs.push(dataChecks, weightChecks, swapSurvivesRebuild, homeChecks, ...genderCh
 
 const t0 = Date.now();
 jobs.forEach((job, i) => { if (i % PARTS === PART - 1) job(); });
-if (argv.includes('--used')) console.log(`USED ${JSON.stringify([...usedNames])}`);
+if (argv.includes('--used')) console.log(`USED ${JSON.stringify([...usedNames])}\nMOST ${JSON.stringify(most)}`);
 
 console.log(`[phần ${PART}/${PARTS}${argv.includes('--all-ready') ? ', mọi bài sẵn sàng' : ''}] ${programs} lịch gym, ${checks} kiểm tra, ${((Date.now() - t0) / 1000).toFixed(1)} giây`);
 if (failures) {

@@ -354,6 +354,12 @@
     "glutes": {"30": 0, "45": 0, "60": 5},
     "muscle": {"30": 0, "45": 0, "60": 0}
   },
+  "gymTimeFill": {
+    "fat_loss": {"cardio": [15, 22], "circuit": [10, 12], "rest": {"compound": 90, "isolation": 60, "core": 60}},
+    "fitness": {"cardio": [10, 20], "circuit": [6, 10], "rest": {"compound": 120, "isolation": 90, "core": 60}},
+    "glutes": {"cardio": [6, 16], "circuit": [4, 8], "rest": {"compound": 120, "isolation": 75, "core": 60}},
+    "muscle": {"cardio": [0, 12], "circuit": [0, 6], "rest": {"compound": 180, "isolation": 105, "core": 75}}
+  },
   "gymSessionCardio": {"Cardio + Bụng": {"30": 8, "45": 16, "60": 24}, "Mông + Cardio": {"30": 6, "45": 10, "60": 14}},
   "gymPatternLabels": {
     "horizontal_push": "đẩy ngực",
