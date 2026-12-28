@@ -740,7 +740,7 @@
   };
   const getMedia = name => pickMedia(getInfo(name));
   // Bài chỉ có ở phòng gym thì gọi là ghế phẳng, không gọi ghế sofa như ở nhà
-  const eqText = t => (GYM_LABELS.bench && /rack|Máy/.test(t || '') ? t.replace('Ghế / sofa chắc', GYM_LABELS.bench) : t);
+  const eqText = t => (/rack|Máy/.test(t || '') ? t.replace('Ghế / sofa chắc', (RULES.gymBasicLabels || {}).bench || 'Ghế phẳng') : t);
   const poseMedia = pose => pickMedia(POSES[pose]);
   const readyMediaCount = () => Object.keys(MEDIA).filter(getMedia).length + Object.keys(POSES).filter(poseMedia).length;
 
@@ -2286,6 +2286,8 @@
     } else if (isInterval) {
       extra += demoChips(intervalNames(b));
       extra += `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>`;
+    } else if (b.type === 'cardio' && b.name && getInfo(b.name)) {      // cardio bằng máy ở phòng gym
+      extra += `<div class="timer-pills"><button type="button" class="timer-pill" data-action="open-ex" data-name="${esc(b.name)}">Cách tập ${esc(b.name.charAt(0).toLowerCase() + b.name.slice(1))}</button></div>`;
     }
     return `<div class="card ${ok ? 'done' : ''}" id="blk-${i}">
         <div class="blk-head">
@@ -3077,7 +3079,7 @@
     } else {
       const raw = Object.assign({}, d, { name: wizEditName, startDate, limitations, excluded: (S.profile && S.profile.excluded) || [] });
       delete raw.place;
-      if (d.place === 'gym') Object.assign(raw, { place: 'gym', maxDumbbellKg: 50 });      // phòng gym có tạ đơn nặng, không giới hạn theo quả tạ ở nhà
+      if (d.place === 'gym') Object.assign(raw, { place: 'gym', maxDumbbellKg: 40 });      // phòng gym có tạ đơn nặng, không giới hạn theo quả tạ ở nhà
       wizPreview = GEN.createProgram(raw, CATALOG, RULES, S.logs, {});
     }
     wizPreview.id = 'preview';
@@ -4085,7 +4087,7 @@
           break;
         }
         const sessKeys = Object.keys(p.blocks[0].sessions || {});
-        const sched = GEN.scheduleSessionsToDays(sessKeys, editDaysBuf, p.params.goal, RULES);
+        const sched = GEN.scheduleSessionsToDays(sessKeys, editDaysBuf, p.params.goal, RULES, placeOf(p) === 'gym' ? p.params : null);
         p.params.trainingDays = [...editDaysBuf];
         p.scheduleChange = { fromWeek, scheduleByDow: sched.scheduleByDow };
         p.updatedAt = Date.now();
