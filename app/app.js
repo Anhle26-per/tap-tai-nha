@@ -280,7 +280,7 @@
     target.params = Object.assign({}, target.params, { lightDates: on ? [...cur, date] : cur.filter(x => x !== date) });
     prog.updatedAt = Date.now();
     save(); rerender();
-    toast(on ? 'Hôm nay tập nhẹ thôi nha' : 'Về lại buổi thường');
+    toast(on ? 'Đã đổi sang buổi nhẹ' : 'Về lại buổi thường');
   }
   function patchYogaProgram(prog, patch, fromDate) {
     const next = YOGA.createProgram(Object.assign({}, prog.params, patch), YDATA);
@@ -1957,7 +1957,7 @@
           ${showModeToggle ? `<div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
             ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
           </div>` : '<span style="flex:1"></span>'}
-          ${place === 'yoga' && day.canLight && !(log && (log.done || Object.values(log.chk || {}).some(Boolean))) ? `<button type="button" class="btn sm" data-action="yoga-light" data-date="${day.date}" aria-pressed="${!!day.light}">${day.light ? 'Về buổi thường' : 'Hôm nay tập nhẹ'}</button>` : ''}
+          ${place === 'yoga' && day.canLight && !(log && (log.done || Object.values(log.chk || {}).some(Boolean))) ? `<button type="button" class="btn sm" data-action="yoga-light" data-date="${day.date}" aria-pressed="${!!day.light}">${day.light ? 'Về buổi thường' : (date === todayISO() ? 'Hôm nay tập nhẹ' : 'Tập nhẹ ngày này')}</button>` : ''}
           ${!(log && log.done) ? `<button type="button" class="btn sm ghost" data-action="skip-today-sheet" data-date="${date}">Không tập?</button>` : ''}
         </div>`;
       const blocks = day.blocks;
