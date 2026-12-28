@@ -231,6 +231,7 @@ h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 30px 0 1
 [data-tone="arms"] { --tone: #ffc21a; --spot: #ffdc72; }
 [data-tone="full"] { --tone: #2fd39a; --spot: #82e9c3; }
 [data-tone="rest"] { --tone: #8fcfe6; --spot: #bbe6f4; }
+[data-tone="yoga"] { --tone: #b5dc4a; --spot: #d6ef8e; }
 .hero {
   position: relative; overflow: hidden; color: var(--ink); background: var(--tone);
   margin: calc(-12px - var(--safe-t)) -14px 0; padding: calc(12px + var(--safe-t)) 18px 22px;
@@ -245,7 +246,7 @@ h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 30px 0 1
   display: grid; place-items: center; background: color-mix(in srgb, var(--spot) 70%, transparent);
 }
 .hs-nav .ico-svg { stroke-width: 2.8; }
-.hs-main { margin-top: 10px; }
+.hs-main { position: relative; z-index: 1; margin-top: 10px; }
 .hs-main h1 { font-size: clamp(46px, 16vw, 68px); font-weight: 900; line-height: .98; letter-spacing: -.055em; margin: 0 0 8px; }
 .hs-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; font-weight: 600; line-height: 1.35; }
 .hs-stage {
@@ -525,9 +526,9 @@ h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 30px 0 1
 .iv-duo { --b: min(290px, 70vw, 37vh); display: flex; align-items: center; justify-content: center; width: 100%; max-width: 400px; }
 .iv-buddy { position: relative; z-index: 1; flex: none; width: var(--b); height: var(--b); margin: -64px -26px 0 -22px; }
 .iv-ring-wrap { position: relative; flex: none; width: min(140px, 34vw, 21vh); aspect-ratio: 1; display: grid; place-items: center; }
-.iv-demo[hidden] + .iv-duo { --b: min(330px, 84vw, 44vh); flex-direction: column; }
-.iv-demo[hidden] + .iv-duo .iv-buddy { margin: 0; }
-@media (max-height: 660px) { .iv-demo[hidden] + .iv-duo { --b: min(62vw, 42vh); flex-direction: row; } .iv-demo[hidden] + .iv-duo .iv-buddy { margin: 0 -10px 0 -14px; } }
+.iv-demo[hidden] ~ .iv-duo { --b: min(330px, 84vw, 44vh); flex-direction: column; }
+.iv-demo[hidden] ~ .iv-duo .iv-buddy { margin: 0; }
+@media (max-height: 660px) { .iv-demo[hidden] ~ .iv-duo { --b: min(62vw, 42vh); flex-direction: row; } .iv-demo[hidden] ~ .iv-duo .iv-buddy { margin: 0 -10px 0 -14px; } }
 .interval .meta:empty { display: none; }
 .iv-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .iv-ring-bg { fill: none; stroke: currentColor; opacity: .2; }
@@ -1176,3 +1177,120 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
 .ex-thumb img, .guide-img-wrap img, .lib-card img, .pose-img, .pose-static-stage img, .pose-canvas, .pose-video { mix-blend-mode: multiply; background: none; }
 .ex-thumb { border-radius: 14px; }
 .lib-card { border-radius: 18px; }
+
+/* ---------- Gym và Yoga ---------- */
+.img-fail { visibility: hidden; }
+.badge.place { background: var(--tone); color: var(--ink); display: inline-flex; align-items: center; gap: 5px; }
+.badge.place .ico-svg { width: 14px; height: 14px; stroke-width: 2.6; }
+
+/* Ô chữ thay hình khi bài chưa có hình */
+.tx-thumb {
+  display: grid; align-items: end; width: 100%; aspect-ratio: 16 / 9; padding: 8px 10px; overflow: hidden; text-align: left;
+  background: radial-gradient(circle at 88% 8%, var(--spot) 0 42%, transparent 42.5%) var(--tone); color: var(--ink);
+}
+.tx-thumb b { font-size: 17px; font-weight: 900; line-height: 1.08; letter-spacing: -.02em; }
+.ex-thumb.no-pic::before, .ex-thumb.no-pic::after { display: none; }
+.ex-thumb .tx-thumb { height: 100%; }
+.ex-thumb .tx-thumb b { font-size: 14px; }
+.circuit-item .tx-thumb, .prev-ex-row .tx-thumb { width: 64px; flex: none; border-radius: 8px; padding: 4px 6px; aspect-ratio: auto; min-height: 36px; }
+.circuit-item .tx-thumb b, .prev-ex-row .tx-thumb b { font-size: 11px; font-weight: 800; letter-spacing: 0; }
+.guide-panel { position: relative; display: flex; align-items: center; gap: 4px; min-height: 168px; border-radius: 16px; overflow: hidden; background: var(--tone); color: var(--ink); padding: 6px 16px 6px 0; }
+.guide-panel::before { content: ""; position: absolute; left: -22px; bottom: -40px; width: 206px; height: 206px; border-radius: 50%; background: var(--spot); }
+.gp-buddy { position: relative; flex: none; width: 164px; height: 164px; }
+.guide-panel > div { position: relative; min-width: 0; }
+.guide-panel b { display: block; font-size: clamp(20px, 6.4vw, 27px); font-weight: 900; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: break-word; }
+.guide-panel span { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.cue-one { margin: 12px 0 0; font-size: 16px; }
+.cue-steps { list-style: none; counter-reset: st; margin: 14px 0 0; padding: 0; display: grid; gap: 11px; font-size: 16px; line-height: 1.4; }
+.cue-steps li { counter-increment: st; position: relative; padding-left: 38px; min-height: 27px; }
+.cue-steps li::before { content: counter(st); position: absolute; left: 0; top: -1px; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: var(--bar); color: #fff; font-size: 14px; font-weight: 800; }
+.cue .cue-steps { font-size: 14px; gap: 8px; margin-top: 8px; }
+.cue .cue-steps li { padding-left: 30px; min-height: 22px; }
+.cue .cue-steps li::before { width: 22px; height: 22px; font-size: 12px; }
+.pose-photo { border-radius: 16px; overflow: hidden; background: var(--studio); isolation: isolate; }
+.pose-photo :is(img, video) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; mix-blend-mode: multiply; }
+
+/* Danh sách tư thế trong buổi yoga */
+.pose-list { display: grid; margin-top: 10px; }
+.pose-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 6px 0; text-align: left; cursor: pointer; border-radius: 12px; }
+.pose-row > img, .pose-row > .tx-thumb { width: 96px; flex: none; border-radius: 12px; }
+.pose-row > img, .quick-strip img, .prev-ex-row img { height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--studio); }
+.pose-row .tx-thumb b { font-size: 14px; }
+.pr-t { min-width: 0; }
+.pr-t b { display: block; font-size: 16px; line-height: 1.25; }
+.pr-t span { display: block; font-size: 14px; color: var(--text-2); }
+
+/* Thẻ tập yoga ngay */
+.quick-yoga { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; padding: 16px; border-radius: var(--radius); background: var(--tone); color: var(--ink); }
+.quick-yoga b { display: block; font-size: 19px; font-weight: 900; line-height: 1.15; letter-spacing: -.02em; }
+.quick-yoga span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.quick-yoga .btn { flex: none; background: var(--ink); border-color: var(--ink); color: #fff; border-radius: 22px; padding-inline: 18px; }
+.quick-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 14px -16px 8px; padding: 0 16px; }
+.quick-strip::-webkit-scrollbar { display: none; }
+.quick-strip button { flex: none; width: 104px; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 600; line-height: 1.25; cursor: pointer; display: grid; gap: 5px; align-content: start; }
+.quick-strip :is(img, .tx-thumb) { width: 104px; border-radius: 12px; }
+.quick-strip .tx-thumb b { font-size: 14px; }
+
+/* Bộ tạo lịch */
+.place-list { display: grid; gap: 12px; margin-top: 14px; }
+.place-card { position: relative; display: flex; align-items: center; min-height: 148px; border: 0; border-radius: 26px; padding: 16px 150px 16px 18px; overflow: hidden; text-align: left; background: var(--tone); color: var(--ink); cursor: pointer; transition: transform .14s var(--ease-out); }
+.place-card::before { content: ""; position: absolute; right: -30px; bottom: -46px; width: 196px; height: 196px; border-radius: 50%; background: var(--spot); }
+.place-card:active { transform: scale(.98); }
+.pc-t { position: relative; z-index: 1; }
+.pc-t b { display: block; font-size: clamp(24px, 7.6vw, 31px); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+.pc-t > span { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.pc-buddy { position: absolute; right: 0; bottom: -4px; width: 152px; height: 152px; }
+.eq-grid.two { grid-template-columns: 1fr 1fr; }
+.eq-grid.two .eq-item { padding: 9px; gap: 8px; line-height: 1.25; }
+.eq-item { min-height: 44px; }
+.eq-item small { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.place-seg { margin: 10px 0 2px; }
+.place-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.place-seg .ico-svg { width: 17px; height: 17px; }
+summary.prev-sess-head { cursor: pointer; list-style: none; min-height: 32px; }
+summary.prev-sess-head::-webkit-details-marker { display: none; }
+button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: pointer; }
+.wstep { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.wstep span { flex: 1; }
+.wstep .btn { min-height: 44px; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Dẫn buổi yoga: vòng tròn nở ra khi hít vào, thu lại khi thở ra */
+.iv-cue { margin: 0; max-width: 400px; font-size: 15px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.iv-cue[hidden] { display: none; }
+.iv-cue.alone { font-size: 16px; -webkit-line-clamp: 5; }
+.iv-lung, .iv-breath { display: none; }
+.interval.yoga { background: #b5dc4a; }
+.interval.yoga .iv-cue { flex: none; -webkit-line-clamp: 7; }
+.interval.yoga.rest { background: #d6ef8e; }
+.interval.yoga .phase { font-size: 17px; }
+.interval.yoga .exname { font-size: 27px; font-weight: 900; line-height: 1.1; letter-spacing: -.03em; margin-top: -6px; }
+.interval.yoga .iv-ring-wrap { width: min(176px, 42vw, 25vh); align-content: center; }
+.interval.yoga .iv-lung { display: block; position: absolute; inset: 7%; border-radius: 50%; background: rgba(255, 255, 255, .62); transform: scale(.5); transition: transform .14s linear; }
+.interval.yoga .iv-breath { display: block; position: relative; font-size: 16px; font-weight: 800; line-height: 1.2; min-height: 19px; }
+.interval.yoga .big { font-size: min(48px, 12vw, 7.4vh); }
+.interval.yoga .iv-duo { --b: min(230px, 50vw, 30vh); }
+.interval.yoga .iv-demo[hidden] ~ .iv-duo { --b: min(270px, 50vw, 34vh); flex-direction: row; }
+.interval.yoga .iv-duo .iv-buddy { margin: 0 -8px 0 -14px; }
+/* Màn thấp: hình nhỏ lại một chút để đọc trọn lời hướng dẫn */
+@media (max-height: 739px) {
+  .interval.yoga { gap: 8px; }
+  .interval.yoga .iv-demo { width: min(100%, 32vh); }
+  .interval.yoga .iv-cue { font-size: 14px; }
+  .interval.yoga .iv-cue:not([hidden]) ~ #iv-meta { display: none; }
+  .interval.yoga .iv-demo:not([hidden]) ~ .iv-duo { --b: min(180px, 46vw, 25vh); }
+  .interval.yoga .iv-demo:not([hidden]) ~ .iv-duo .iv-ring-wrap { width: min(150px, 38vw, 21vh); }
+}
+/* Màn cao và chưa có hình tư thế: xếp dọc cho Lân và vòng thở to hẳn lên */
+@media (min-height: 740px) {
+  .interval.yoga .iv-demo[hidden] ~ .iv-duo { --b: min(260px, 60vw, 27vh); flex-direction: column; gap: 6px; }
+  .interval.yoga .iv-demo[hidden] ~ .iv-duo .iv-buddy { margin: 0; }
+  .interval.yoga .iv-demo[hidden] ~ .iv-duo .iv-ring-wrap { width: min(190px, 48vw, 21vh); }
+}
+
+@media (max-width: 359px) {
+  .place-card { padding-right: 124px; min-height: 132px; }
+  .pc-buddy { width: 126px; height: 126px; }
+  .place-seg button { font-size: 13px; gap: 4px; }
+  .seg-unit { display: none; }
+  .gp-buddy { width: 132px; height: 132px; }
+}

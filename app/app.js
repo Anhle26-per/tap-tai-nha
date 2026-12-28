@@ -23,6 +23,18 @@
     mapModeToEquipment: () => [],
     resolveExerciseVariant: (b, ctx) => b[(ctx && ctx.mode) || 'one_dumbbell'],
   };
+  const YOGA = window.Yoga || null;
+  const YDATA = Object.assign({ propLabels: {}, goalLabels: {}, poses: {} }, DATA.yoga || {});
+  const POSES = YDATA.poses || {};
+  const GYM_LABELS = RULES.gymEquipmentLabels || {};
+  if (UI.ICONS) Object.assign(UI.ICONS, { home: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' });
+  // Ba loại lịch. Lịch cũ không có `kind` lẫn `params.place` là lịch tập tại nhà.
+  const PLACES = {
+    home: { label: 'Tại nhà', icon: 'home', tone: 'cardio' },
+    gym: { label: 'Phòng gym', icon: 'today', tone: 'pull' },
+    yoga: { label: 'Yoga', icon: 'lotus', tone: 'yoga' },
+  };
+  const placeOf = prog => (!prog ? 'home' : (prog.kind === 'yoga' ? 'yoga' : (prog.params && prog.params.place === 'gym' ? 'gym' : 'home')));
   const DAY_BY_DATE = Object.fromEntries(DAYS.map(d => [d.date, d]));
   const PLAN_START = PLAN.meta.start;
   const PLAN_END = PLAN.meta.end;
@@ -119,6 +131,7 @@
       limitations: [], focus: [], excluded: [], stepsTarget: null,
     },
     programs: { activeId: 'tet-2027', items: {} },
+    extras: {},       // date -> [{ kind: 'yoga', minutes, poses, goal, at }]: buổi tập lẻ ngoài lịch
     buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
   });
   const normalizeState = st => {
@@ -144,6 +157,7 @@
     out.skipped = Object.assign({}, (st && st.skipped) || {});
     out.nutrition = Object.assign({}, (st && st.nutrition) || {});
     out.notes = Object.assign({}, (st && st.notes) || {});
+    out.extras = Object.assign({}, (st && st.extras) || {});
     return out;
   };
   const loadState = () => {
@@ -237,10 +251,54 @@
     };
   }
 
+  // Ngày yoga chỉ có phần tư thế; thêm các mục mà màn Hôm nay, Lịch và Tiến độ cần
+  function completeYogaDay(d, startDate) {
+    if (!d) return null;
+    const blocks = Array.isArray(d.blocks) ? d.blocks : [];
+    return Object.assign({
+      notes: [], measure: !!startDate && diffDays(startDate, d.date) % 28 === 0, photo: false, singleMode: true,
+      estimatedMinutes: Number(d.minutes) || blocks.reduce((s, b) => s + (Number(b.minutes) || 0), 0),
+    }, d, d.session === 'Nghỉ' ? { blocks: [{ type: 'rest', text: 'Nghỉ ngơi, đi bộ nhẹ hoặc hít thở sâu vài phút.' }] } : { blocks });
+  }
+  // Lịch yoga đổi giữa chừng thì giữ thông số cũ cho những ngày trước đó (prog.versions)
+  function buildYogaDay(prog, date) {
+    if (!YOGA) return null;
+    const old = (prog.versions || []).find(v => date < v.before);
+    return completeYogaDay(YOGA.buildDay(old ? Object.assign({}, prog, { params: old.params, blocks: old.blocks }) : prog, date, YDATA), prog.params.startDate);
+  }
+  // Đếm buổi cả lịch thì chỉ cần thứ tập, khỏi xếp chuỗi tư thế cho từng ngày (lịch 1 năm có hơn 300 buổi)
+  const yogaTrainsOn = (prog, date) => {
+    const p = ((prog.versions || []).find(v => date < v.before) || prog).params;
+    return !p.pregnant && p.trainingDays.includes(parseISO(date).getDay());
+  };
+  // Bật tắt buổi nhẹ cho một ngày (chỉ có khi lịch bật "tập nhẹ hơn vào ngày hành kinh")
+  function toggleYogaLight(date) {
+    const prog = programForDate(date);
+    if (!prog || placeOf(prog) !== 'yoga') return;
+    const target = (prog.versions || []).find(v => date < v.before) || prog;
+    const cur = target.params.lightDates || [], on = !cur.includes(date);
+    target.params = Object.assign({}, target.params, { lightDates: on ? [...cur, date] : cur.filter(x => x !== date) });
+    prog.updatedAt = Date.now();
+    save(); rerender();
+    toast(on ? 'Hôm nay tập nhẹ thôi nha' : 'Về lại buổi thường');
+  }
+  function patchYogaProgram(prog, patch, fromDate) {
+    const next = YOGA.createProgram(Object.assign({}, prog.params, patch), YDATA);
+    if (fromDate > prog.params.startDate) {
+      prog.versions = [...(prog.versions || []).filter(v => v.before < fromDate), { before: fromDate, params: prog.params, blocks: prog.blocks }];
+    } else delete prog.versions;
+    Object.assign(prog, { params: Object.assign({}, next.params, { name: prog.name }), blocks: next.blocks, warnings: next.warnings, endDate: next.endDate || prog.endDate, updatedAt: Date.now() });
+  }
+
   function buildDayCached(prog, date) {
     const effW = weightAtDate(date, prog.params.weightKg);
     const key = `${prog.id}|${prog.updatedAt || prog.createdAt || 0}|${effW}|${date}`;
     if (dayBuildCache.has(key)) return dayBuildCache.get(key);
+    if (placeOf(prog) === 'yoga') {
+      const y = buildYogaDay(prog, date);
+      dayBuildCache.set(key, y);
+      return y;
+    }
     // Truyền bản sao params với cân mới nhất (<= date), KHÔNG sửa prog.params.weightKg gốc
     const effProg = Object.assign({}, prog, { params: Object.assign({}, prog.params, { weightKg: effW }) });
     const d = GEN.buildDay(effProg, date, CATALOG, RULES, WEIGHTS);
@@ -441,15 +499,16 @@
         });
       } else {
         const pr = buildWeekPlan(missedDates, fromDate, 'priority', reason);
-        const dropTxt = pr.dropped.map(s => (getDay(s) || {}).session || s).join(', ');
+        const yogaWeek = placeOf(programForDate(fromDate)) === 'yoga';
+        const dropTxt = yogaWeek ? `${pr.dropped.length} buổi` : pr.dropped.map(s => (getDay(s) || {}).session || s).join(', ');
         opts.push({
           mode: 'priority',
           best: true,
-          badge: 'Ưu tiên thân trên',
+          badge: yogaWeek ? 'Khuyên dùng' : 'Ưu tiên thân trên',
           title: isFutureSkip
             ? `Giữ buổi chính · ${targetDayLabel} tập ${pr.firstDaySess}`
-            : `Ưu tiên thân trên & tay (${pr.firstDaySess})`,
-          desc: dropTxt ? `Không đủ ngày bù nên tự cắt buổi nhẹ hơn (${dropTxt}) để giữ các buổi chính.` : 'Xếp lại các buổi ưu tiên cao nhất trong tuần.',
+            : (yogaWeek ? `Tập ${pr.firstDaySess} ngay hôm nay` : `Ưu tiên thân trên & tay (${pr.firstDaySess})`),
+          desc: dropTxt && yogaWeek ? `Tuần này không đủ ngày bù nên bỏ bớt ${dropTxt}.` : dropTxt ? `Không đủ ngày bù nên tự cắt buổi nhẹ hơn (${dropTxt}) để giữ các buổi chính.` : 'Xếp lại các buổi ưu tiên cao nhất trong tuần.',
           plan: pr,
         });
       }
@@ -489,7 +548,9 @@
     Object.values(log.rounds || {}).some(n => n > 0) ||
     Object.values(log.chk || {}).some(Boolean)
   );
-  const modeFor = date => S.modeByDate[date] || S.defaultMode;
+  const isGymDate = date => placeOf(programForDate(date)) === 'gym';
+  // Ở phòng gym không có chuyện "1 quả tạ" hay "đủ dụng cụ": luôn theo danh sách máy của lịch
+  const modeFor = date => (isGymDate(date) ? 'full_kit' : (S.modeByDate[date] || S.defaultMode));
 
   function dayStatus(date) {
     const s = sessionFor(date);
@@ -589,6 +650,13 @@
     return m ? parseNum(m[1]) : null;
   };
 
+  // Nấc tạ kế trên và kế dưới của bài ở phòng gym: { next, prev }, chưa có hàm thì null
+  function weightStepOf(name, kg, date) {
+    const prog = programForDate(date);
+    if (!GEN.weightStep || !kg || placeOf(prog) !== 'gym') return null;
+    return GEN.weightStep(name, kg, prog.params, CATALOG, WEIGHTS) || null;
+  }
+
   function suggestion(mode, v, date, phase) {
     const last = lastPerformance(mode, v.name, date);
     if (!last) return null;
@@ -603,6 +671,9 @@
       last.sets.every(x => (parseNum(x.r) ?? 0) >= last.target.reps_max);
     if (phase === 'Tuần Tết') return { kind: 'hold', weight: w, text: `${prev}. Tuần Tết: giữ nguyên tạ.` };
     if (!hit) return { kind: 'hold', weight: w, text: `${prev}. Giữ ${w ? fmt(w) + ' kg' : 'tạ'}, cố thêm lần.` };
+    const gymStep = weightStepOf(v.name, w, date);
+    if (gymStep && gymStep.next) return { kind: 'up', weight: gymStep.next, text: `${prev}. Đạt mục tiêu: lên ${fmt(gymStep.next)} kg.` };
+    if (gymStep) return { kind: 'harder', weight: w, text: `${prev}. Hết nấc tạ rồi: hạ chậm 3–4 giây hoặc thêm 2–3 lần mỗi hiệp.` };
     if (mode === 'full_kit') return { kind: 'up', weight: w, text: `${prev}. Đạt mục tiêu: tăng tạ!` };
     if (!w || w >= WEIGHTS.max_kg) {
       return { kind: 'harder', weight: w, text: `${prev}. Tăng độ khó: hạ tạ chậm 3–4 giây, dừng 2 giây ở điểm khó, hoặc thêm 2–3 lần mỗi hiệp.` };
@@ -640,7 +711,7 @@
     lb.classList.remove('open');
     lb.setAttribute('aria-hidden', 'true');
     POSE.sync();
-    const pet = lb.querySelector('.pv-buddy'); if (pet) setTimeout(() => pet.remove(), 300);
+    const pet = lb.querySelector('.pv-buddy, .gp-buddy'); if (pet) setTimeout(() => pet.remove(), 300);
   }
 
   const MEDIA_BY_LOWER = Object.fromEntries(Object.keys(MEDIA).map(k => [k.toLowerCase(), k]));
@@ -649,12 +720,16 @@
   const DEMO_ALIAS = (DATA.demos && DATA.demos.alias) || {};
   const DEMO_BY_LOWER = Object.fromEntries(Object.keys(DEMOS).map(k => [k.toLowerCase(), k]));
   const MEDIA_KEYS_DESC = Object.keys(MEDIA).sort((a, b) => b.length - a.length);
-  const getMedia = name => {
+  // Thông tin bài kể cả khi chưa có hình (nhóm cơ, cách làm, lỗi hay gặp)
+  const getInfo = name => {
     const low = String(name || '').toLowerCase();
-    const raw = MEDIA[name] || MEDIA[MEDIA_BY_LOWER[low]] || MEDIA[DEMO_ALIAS[low]] || DEMOS[DEMO_BY_LOWER[low]] || null;
-    if (!raw || !raw.img) return null;
+    return MEDIA[name] || MEDIA[MEDIA_BY_LOWER[low]] || MEDIA[DEMO_ALIAS[low]] || DEMOS[DEMO_BY_LOWER[low]] || null;
+  };
+  // Có hình thì trả hình theo giới tính, thiếu bản nữ hoặc bản nam thì dùng bản kia; chưa có hình nào thì null
+  const pickMedia = raw => {
+    if (!raw || (!raw.img && !raw.img_f)) return null;
     const isFemale = S.profile && S.profile.gender === 'female';
-    if (isFemale && raw.img_f) {
+    if (raw.img_f && (isFemale || !raw.img)) {
       return Object.assign({}, raw, {
         img: raw.img_f,
         video: raw.video_f || null,
@@ -663,7 +738,36 @@
     }
     return raw;
   };
-  const readyMediaCount = () => Object.keys(MEDIA).filter(n => !!(MEDIA[n] && MEDIA[n].img)).length;
+  const getMedia = name => pickMedia(getInfo(name));
+  // Bài chỉ có ở phòng gym thì gọi là ghế phẳng, không gọi ghế sofa như ở nhà
+  const eqText = t => (GYM_LABELS.bench && /rack|Máy/.test(t || '') ? t.replace('Ghế / sofa chắc', GYM_LABELS.bench) : t);
+  const poseMedia = pose => pickMedia(POSES[pose]);
+  const readyMediaCount = () => Object.keys(MEDIA).filter(getMedia).length + Object.keys(POSES).filter(poseMedia).length;
+
+  // ---------- Bài và tư thế chưa có hình: ô chữ thay hình ----------
+  const toneOfGroup = g => ({ 'Đẩy': 'push', 'Kéo': 'pull', 'Chân': 'legs', 'Mông': 'legs', 'Tay': 'arms', 'Bụng': 'full' }[g] || 'cardio');
+  const POSITIONS = { stand: 'Đứng', kneel: 'Quỳ', seated: 'Ngồi', prone: 'Nằm sấp', supine: 'Nằm ngửa' };
+  const LEVELS = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
+  const textThumb = (tone, text, cls = '') => `<span class="tx-thumb ${cls}" data-tone="${tone}"><b>${esc(text)}</b></span>`;
+  const exText = info => (info.muscles || []).slice(0, 2).join(', ') || info.group || '';
+  const exThumb = (name, cls = '') => {
+    const m = getMedia(name), info = getInfo(name);
+    if (m) return `<img class="${cls}" src="${esc(m.img)}" alt="" width="800" height="450" decoding="async" loading="lazy">`;
+    return info ? textThumb(toneOfGroup(info.group), exText(info), cls) : '';
+  };
+  const poseThumb = (pose, cls = '') => {
+    const m = poseMedia(pose);
+    return m ? `<img class="${cls}" src="${esc(m.img)}" alt="" width="800" height="450" decoding="async" loading="lazy">` : textThumb('yoga', POSITIONS[(POSES[pose] || {}).position] || 'Yoga', cls);
+  };
+  // Tách câu hướng dẫn thành từng bước để đọc nhanh khi đang tập
+  const cueSteps = cue => String(cue || '').replace(/([.!?])\s+/g, '$1\n').split('\n').map(s => s.trim()).filter(Boolean);
+  const cueList = cue => {
+    const st = cueSteps(cue);
+    if (!st.length) return '<p class="muted small">Hướng dẫn từng bước đang được bổ sung.</p>';
+    return st.length === 1 ? `<p class="cue-one">${esc(st[0])}</p>` : `<ol class="cue-steps">${st.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
+  };
+  // Bảng màu có Lân làm cùng, đứng vào chỗ của hình khi bài chưa có hình
+  const guidePanel = (tone, anim, big, small) => `<div class="guide-panel" data-tone="${tone}">${buddyCanvas(anim, 'gp-buddy')}<div><b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}</div></div>`;
 
   function exerciseStats(name) {
     let last = null, maxW = null, maxR = 0;
@@ -688,7 +792,7 @@
     return { last, maxW, maxR };
   }
   function openExerciseModal(name) {
-    const m = getMedia(name);
+    const pic = getMedia(name), m = pic || getInfo(name);
     if (!m) return;
     const st = exerciseStats(name);
     const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
@@ -698,20 +802,57 @@
       <div class="lightbox-head">
         <div>
           <h3 id="lb-title">${esc(name)}</h3>
-          <div class="head-meta" style="margin-top:4px"><span class="badge">${esc(m.group)}</span><span class="badge accent">${esc(m.equipment)}</span></div>
+          <div class="head-meta" style="margin-top:4px"><span class="badge">${esc(m.group)}</span><span class="badge accent">${esc(eqText(m.equipment))}</span></div>
         </div>
         <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
       </div>
-      ${UI.renderPoseViewer(m, name, { defaultMode: 'anim', zoomable: false, buddy: poseBuddy(name) })}
-      ${muscles ? `<div class="muscles">${muscles}</div>` : ''}
-      <div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>
+      ${pic ? UI.renderPoseViewer(m, name, { defaultMode: 'anim', zoomable: false, buddy: poseBuddy(name) }) : guidePanel(toneOfGroup(m.group), BUDDY.animFor(name, CATALOG), exText(m), 'Nhóm cơ chính')}
+      ${pic && muscles ? `<div class="muscles">${muscles}</div>` : ''}
+      ${pic ? `<div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>` : cueList(m.cue)}
       ${m.mistakes ? `<div class="mistake">${esc(m.mistakes)}</div>` : ''}
       ${statHtml}`;
+    showLightbox();
+  }
+  function showLightbox() {
     const lb = $('#lightbox');
     lb.classList.add('open');
     lb.setAttribute('aria-hidden', 'false');
+    lb.querySelector('.lightbox-card').scrollTop = 0;
     POSE.mountAll(lb);
     BUDDY.sync(lb);
+  }
+  // Tư thế dễ hơn mà không dính chỗ đang đau
+  function easierOf(pose) {
+    const prof = S.profile || {};
+    if (!YOGA || !YOGA.easierPose) return POSES[pose].easier || null;
+    return YOGA.easierPose(pose, YOGA.normalizeParams({ kind: 'yoga', startDate: todayISO(), weeks: 4, daysPerWeek: 3, level: prof.level || 'beginner', gender: prof.gender, limitations: prof.limitations || [], props: prof.yogaProps || ['mat'] }), YDATA);
+  }
+  function openPoseModal(pose) {
+    const p = POSES[pose];
+    if (!p) return;
+    const m = poseMedia(pose), pos = POSITIONS[p.position] || '';
+    const easier = easierOf(pose);
+    const props = (p.props || []).map(x => YDATA.propLabels[x]).filter(Boolean);
+    const sore = (p.stress || []).map(x => (WIZ_LIMITS.find(l => l.id === x) || {}).label).filter(Boolean).map(x => x.toLowerCase());
+    $('#lightbox .lightbox-card').innerHTML = `
+      <div class="lightbox-head">
+        <div>
+          <h3 id="lb-title">${esc(pose)}</h3>
+          <div class="head-meta" style="margin-top:4px"><span class="badge">${esc(pos)}</span><span class="badge ${{ 2: 'gold', 3: 'accent' }[p.level] || 'good'}">Mức ${esc((LEVELS[p.level] || 'Dễ').toLowerCase())}</span><span class="badge">${durText(p.secs)}${p.per_side ? ' mỗi bên' : ''}</span></div>
+        </div>
+        <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
+      </div>
+      ${m ? `<div class="pose-photo">${m.video ? `<video src="${esc(m.video)}" poster="${esc(m.img)}" autoplay loop muted playsinline aria-label="${esc(pose)}"></video>` : `<img src="${esc(m.img)}" alt="${esc(pose)}" width="800" height="450">`}</div>`
+        : guidePanel('yoga', yogaAnim(pose).anim, pos, (p.muscles || []).slice(0, 3).join(', '))}
+      ${m && (p.muscles || []).length ? `<div class="muscles">${p.muscles.map(x => `<span class="mtag">${esc(x)}</span>`).join('')}</div>` : ''}
+      ${cueList(p.cue)}
+      ${p.breath_cue ? `<div class="sugg"><b>Nhịp thở:</b> ${esc(p.breath_cue)}</div>` : ''}
+      ${p.prop_cue ? `<div class="sugg"><b>${esc(props[0] || 'Dụng cụ')}:</b> ${esc(p.prop_cue)}</div>` : ''}
+      ${Object.entries(p.prop_alt || {}).filter(([id, t]) => t && YDATA.propLabels[id]).map(([id, t]) => `<div class="sugg"><b>${esc(YDATA.propLabels[id])}:</b> ${esc(t)}</div>`).join('')}
+      ${p.mistakes ? `<div class="mistake">${esc(p.mistakes)}</div>` : ''}
+      ${sore.length ? `<div class="muted small" style="margin-top:8px">Đang đau ${esc(sore.join(', '))} thì làm nhẹ hoặc bỏ qua tư thế này.</div>` : ''}
+      ${easier && POSES[easier] ? `<button type="button" class="link" data-action="open-pose" data-pose="${esc(easier)}">Bản dễ hơn: ${esc(easier)}</button>` : ''}`;
+    showLightbox();
   }
 
   // ===================== IndexedDB ảnh tiến độ =====================
@@ -811,6 +952,9 @@
     });
   }
 
+  // Ảnh không tải được (mất mạng, chưa lưu sẵn) thì ẩn đi, để lại nền màu chứ không hiện biểu tượng ảnh vỡ
+  document.addEventListener('error', ev => { if (ev.target && ev.target.tagName === 'IMG') ev.target.classList.add('img-fail'); }, true);
+
   // Âm báo & rung
   let audioCtx = null;
   function unlockAudio() {
@@ -818,7 +962,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
   }
-  function beep(freq = 880, dur = 0.18, times = 1) {
+  function beep(freq = 880, dur = 0.18, times = 1, vol = 0.35) {
     if (!audioCtx) return;
     for (let i = 0; i < times; i++) {
       const t0 = audioCtx.currentTime + i * (dur + 0.12);
@@ -826,7 +970,7 @@
       const g = audioCtx.createGain();
       o.frequency.value = freq;
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g).connect(audioCtx.destination);
       o.start(t0); o.stop(t0 + dur + 0.02);
@@ -933,11 +1077,14 @@
   }
 
   // ===================== Đồng hồ chuỗi tập (Cardio / Bụng / Giãn cơ) =====================
-  const iv = { on: false, paused: false, plan: [], idx: 0, phaseEnd: 0, pausedLeft: 0, timer: null, doneMsg: 'Xong! 💪' };
-  function startGuidedSequence(steps, doneMsg = 'Xong! 💪') {
+  // opts: { yoga, onStep(ph, skipped), onDone(), onStop() }
+  const iv = { on: false, paused: false, plan: [], idx: 0, phaseEnd: 0, pausedLeft: 0, timer: null, doneMsg: 'Xong! 💪', opts: {}, skip: false };
+  function startGuidedSequence(steps, doneMsg = 'Xong! 💪', opts = {}) {
     if (!steps || !steps.length) return;
     iv.plan = steps.map(s => Object.assign({}, s));
     iv.doneMsg = doneMsg;
+    iv.opts = opts; iv.skip = false; iv.posed = '';
+    $('#interval').classList.toggle('yoga', !!opts.yoga);
     iv.on = true; iv.paused = false; iv.idx = 0;
     iv.phaseEnd = Date.now() + iv.plan[0].secs * 1000;
     $('#interval').hidden = false;
@@ -992,7 +1139,7 @@
   }
   function skipIntervalStep() {
     if (!iv.on) return;
-    iv.paused = false;
+    iv.paused = false; iv.skip = true;
     $('#iv-pause').textContent = 'Tạm dừng';
     iv.phaseEnd = Date.now();
     tickInterval();
@@ -1002,6 +1149,8 @@
     clearInterval(iv.timer);
     $('#interval').hidden = true;
     const demo = $('#iv-demo'); demo.innerHTML = ''; demo.hidden = true; delete demo.dataset.name;
+    $('#iv-cue').hidden = true;
+    if (iv.opts.yoga) keepAwake(false);
   }
   // Hình 3D của bài đang tập (lúc nghỉ thì chiếu trước bài kế tiếp). Bài không có hình thì linh thú đứng to hơn.
   function showDemo(ph) {
@@ -1009,7 +1158,10 @@
     const name = String(ph.name || '').replace(/\s*(·\s*Bên (trái|phải)|\(bên (trái|phải)\))$/, '');
     if (box.dataset.name === name) return;
     box.dataset.name = name;
-    const m = getMedia(name);
+    const m = ph.pose ? poseMedia(ph.pose) : getMedia(name);
+    // Chữ nhắc cách làm: yoga lúc nào cũng có, bài khác thì chỉ khi chưa có hình
+    const cue = ph.pose ? [ph.cue || (POSES[ph.pose] || {}).cue, ph.prop && ph.prop.text].filter(Boolean).join(' ') : (m ? '' : ((getInfo(name) || {}).cue || ''));
+    $('#iv-cue').textContent = cue; $('#iv-cue').hidden = !cue; $('#iv-cue').classList.toggle('alone', !m);
     const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     box.hidden = !m;
     box.innerHTML = !m ? '' : (m.video && !still
@@ -1021,25 +1173,34 @@
   function tickInterval() {
     if (!iv.on || iv.paused) return;
     let left = (iv.phaseEnd - Date.now()) / 1000;
+    const yo = !!iv.opts.yoga;
     while (left <= 0) {
+      if (iv.opts.onStep) iv.opts.onStep(iv.plan[iv.idx], iv.skip);
+      iv.skip = false;
       iv.idx++;
       if (iv.idx >= iv.plan.length) {
-        beep(1046, 0.4, 3); buzz([400, 150, 400, 150, 400]);
+        if (yo) beep(396, 1.6, 2, 0.2); else beep(1046, 0.4, 3);
+        buzz([400, 150, 400, 150, 400]);
         stopInterval();
         toast(iv.doneMsg);
+        if (iv.opts.onDone) iv.opts.onDone();
         return;
       }
       const ph = iv.plan[iv.idx];
       iv.phaseEnd += ph.secs * 1000;
       left = (iv.phaseEnd - Date.now()) / 1000;
-      if (ph.kind === 'work') { beep(988, 0.25, 2); buzz(300); } else { beep(660, 0.3); buzz(150); }
+      // Yoga dùng tiếng chuông trầm, đổi bên thì reo hai tiếng để không cần nhìn màn hình
+      if (yo) { if (ph.swap) { beep(660, 0.5, 2, 0.2); buzz([150, 100, 150]); } else { beep(ph.kind === 'work' ? 528 : 440, 0.9, 1, 0.18); buzz(120); } }
+      else if (ph.kind === 'work') { beep(988, 0.25, 2); buzz(300); } else { beep(660, 0.3); buzz(150); }
     }
     const ph = iv.plan[iv.idx];
     const box = $('#interval');
     box.classList.toggle('rest', ph.kind !== 'work');
     showDemo(ph);
+    if (yo) { tickYoga(ph, left); return; }
     const ivCv = $('#iv-buddy');
     ivCv.dataset.stage = buddyStats().stage;
+    $('#iv-breath').textContent = '';
     const ivAnim = ph.kind === 'work' ? (ph.anim || BUDDY.animFor(ph.name, CATALOG)) : (ph.kind === 'prep' ? 'wave' : 'rest');
     if (ivCv.dataset.buddy !== ivAnim) BUDDY.set(ivCv, ivAnim);
     if (ph.kind !== 'work' && window.BuddyClips) BuddyClips.ready(BUDDY.animFor(ph.name, CATALOG));      // tải sẵn tranh của bài kế tiếp
@@ -1048,18 +1209,181 @@
     $('#iv-time').textContent = Math.ceil(left);
     $('#iv-meta').textContent = ph.meta || '';
     $('#iv-next').textContent = '';
-    const ring = $('#iv-ring-fg');
-    if (ring) {
-      const circ = 615.8;
-      const frac = Math.max(0, Math.min(1, left / ph.secs));
-      ring.style.strokeDashoffset = (circ * (1 - frac)).toFixed(1);
-    }
+    drawRing(left / ph.secs);
     if (Math.ceil(left) <= 3 && ph._last !== Math.ceil(left)) { ph._last = Math.ceil(left); beep(523, 0.08); }
+  }
+  function drawRing(frac) {
+    const ring = $('#iv-ring-fg');
+    if (ring) ring.style.strokeDashoffset = (615.8 * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1);
+  }
+
+  // ===================== Yoga: dẫn cả buổi theo nhịp thở =====================
+  // Dáng của Lân cho từng tư thế. hold: đứng yên ở vị trí này của động tác (0 thấp nhất, 1 cao nhất), nhích nhẹ theo hơi thở.
+  const YOGA_ANIMS = [
+    [/^em bé$/i, 'stchild'], [/rắn hổ mang|chó ngửa/i, 'stcobra'], [/bồ câu/i, 'stpigeon'], [/plank nghiêng/i, 'sideplank'], [/plank|bốn điểm/i, 'plank'],
+    [/ngồi gập|nằm kéo chân/i, 'stham'], [/chó úp|mèo bò/i, 'pike', 1], [/lunge|chiến binh 1/i, 'lunge', .1], [/^ghế|nữ thần/i, 'squat', .12], [/gập người|nâng nửa lưng/i, 'hinge', .1],
+    [/châu chấu|cánh cung/i, 'superman', 1], [/cây cầu/i, 'bridge', 1], [/con thuyền/i, 'hollow'], [/thư giãn/i, 'sleep'], [/mặt bò/i, 'stshoulder'],
+  ];
+  const yogaAnim = pose => { const h = YOGA_ANIMS.find(([re]) => re.test(pose || '')) || []; return { anim: h[1] || 'idle', hold: h[2] === undefined ? null : h[2] }; };
+  const durText = secs => (secs < 60 ? `${secs} giây` : `${Math.floor(secs / 60)} phút${secs % 60 ? ` ${secs % 60} giây` : ''}`);
+  // Đang hít hay đang thở ra: k chạy 0 -> 1 khi hít vào, 1 -> 0 khi thở ra
+  function breathAt(ph, left) {
+    const b = ph.breath || { in: 4, out: 4 }, a = Number(b.in) || 4, o = Number(b.out) || 4;
+    const u = Math.max(0, ph.secs - left) % (a + o), inhale = u < a;
+    const k = inhale ? u / a : 1 - (u - a) / o;
+    return { inhale, k: k * k * (3 - 2 * k) };
+  }
+  function tickYoga(ph, left) {
+    const work = ph.kind === 'work', br = work ? breathAt(ph, left) : null;
+    const cv = $('#iv-buddy'), y = yogaAnim(ph.pose);
+    cv.dataset.stage = buddyStats().stage;
+    const state = work ? `${y.anim}|${y.hold === null ? '' : br.inhale}` : 'rest';
+    if (state !== iv.posed) {
+      iv.posed = state;
+      if (work && y.hold !== null) BUDDY.pose(cv, y.anim, br.inhale ? y.hold : Math.abs(y.hold - .12));
+      else { BUDDY.free(cv); BUDDY.set(cv, work ? y.anim : (ph.kind === 'prep' ? 'wave' : 'idle')); }
+    }
+    if (!work && window.BuddyClips) BuddyClips.ready(y.anim);
+    $('#iv-phase').textContent = ph.kind === 'prep' ? 'Chuẩn bị' : (ph.swap ? 'Đổi bên' : (work ? `Tư thế ${ph.no}/${ph.of}` : 'Chuyển tư thế'));
+    $('#iv-ex').textContent = work || ph.swap ? ph.name : `Tiếp: ${ph.name}`;
+    $('#iv-time').textContent = left > 60 ? mmss(left) : Math.ceil(left);
+    $('#iv-breath').textContent = br ? (br.inhale ? 'Hít vào' : 'Thở ra') : '';
+    $('#iv-lung').style.transform = `scale(${br ? (.5 + .5 * br.k).toFixed(3) : .5})`;
+    $('#iv-meta').textContent = ph.meta || '';
+    $('#iv-next').textContent = work && ph.next ? `Tiếp: ${ph.next}` : '';
+    drawRing(left / ph.secs);
+  }
+  // Ghép các khối thành một chuỗi. Vài giây đầu của mỗi tư thế dài dành để vào tư thế, nên tổng thời gian không đổi.
+  function yogaPlan(parts) {
+    const flat = parts.flatMap(({ b, i }) => (b.steps || []).map(s => Object.assign({}, s, { blk: i })));
+    const works = flat.filter(s => s.kind !== 'rest');
+    if (!works.length) return [];
+    const plan = [Object.assign({}, works[0], { kind: 'prep', secs: 8, meta: 'Trải thảm, đứng hoặc ngồi thoải mái' })];
+    let prev = null, no = 0;
+    const move = (to, secs) => {
+      const swap = !!(prev && to.pose === prev.pose && to.side && prev.side && to.side !== prev.side);
+      return Object.assign({}, to, { kind: 'rest', secs, swap, meta: (to.kind === 'rest' && to.meta) || (swap ? 'Cùng tư thế, làm bên còn lại' : 'Vào tư thế từ từ') });
+    };
+    flat.forEach(s => {
+      const last = plan[plan.length - 1];
+      // Bước chuyển đứng ngay sau phần chuẩn bị thì bỏ, khỏi chờ hai lần
+      if (s.kind === 'rest') { const to = works[no]; if (to && s.secs > 0 && last.kind !== 'prep') plan.push(move(Object.assign({}, to, { kind: 'rest', meta: s.meta }), s.secs)); return; }
+      const w = Object.assign({}, s, { no: no + 1, of: works.length, next: (works[no + 1] || {}).name || '' });
+      if (last.kind === 'work' && s.secs >= 25) { plan.push(move(s, 5)); w.secs -= 5; }
+      plan.push(w); prev = s; no++;
+    });
+    return plan;
+  }
+  // only: chỉ tập khối này; quick: buổi lẻ ngoài lịch (không ghi vào nhật ký của lịch)
+  function startYoga({ date, day, only = null, quick = null }) {
+    const log = quick ? null : getLog(date, false);
+    const all = day.blocks.map((b, i) => ({ b, i })).filter(x => x.b.type === 'yoga_flow');
+    let parts = only !== null ? all.filter(x => x.i === only) : all.filter(x => !(log && log.chk[x.i]));
+    if (!parts.length) parts = all;
+    const plan = yogaPlan(parts);
+    if (!plan.length) { toast('Buổi này chưa có tư thế nào'); return; }
+    unlockAudio(); stopRest();
+    const run = { did: 0, secs: 0, total: 0, blk: {} };
+    plan.forEach(p => { if (p.kind === 'work') { run.total++; const k = run.blk[p.blk] || (run.blk[p.blk] = { n: 0, seen: 0, did: 0 }); k.n++; } });
+    const end = finished => {
+      if (quick) { endQuickYoga(quick, run); return; }
+      const p = sessionProgress(date, day, modeFor(date), getLog(date, false));
+      if (finished && p.done === p.total && !(S.logs[date] || {}).done) {
+        getLog(date, true).done = true; save(); rerender();
+        openSummarySheet(date); BUDDY.confetti();
+      } else rerender();
+    };
+    startGuidedSequence(plan, quick || only === null ? 'Xong buổi yoga!' : 'Xong phần này!', {
+      yoga: true,
+      onStep(ph, skipped) {
+        if (ph.kind !== 'work') return;
+        const k = run.blk[ph.blk];
+        k.seen++;
+        if (!skipped) { k.did++; run.did++; run.secs += ph.secs; }
+        // Tập được ít nhất nửa khối thì mới tính là xong khối đó
+        if (!quick && k.seen === k.n && k.did * 2 >= k.n) { getLog(date, true).chk[ph.blk] = true; save(); }
+      },
+      onDone: () => end(true),
+      onStop: () => end(false),
+    });
+  }
+
+  // ---------- Tập yoga ngay: một buổi lẻ, không đụng lịch đang dùng ----------
+  const YOGA_MINUTES = [15, 20, 30, 45, 60];
+  const YOGA_GOAL_SUB = { flexibility: 'Mở hông, lưng và đùi sau', strength: 'Đứng vững, tay bụng khỏe', relax: 'Nhẹ và chậm, hợp buổi tối', back_care: 'Cho người ngồi nhiều' };
+  const PREGNANT_NOTE = 'Đang mang thai thì nên hỏi bác sĩ và tập với giáo viên yoga bầu. App không xếp buổi tập cho giai đoạn này để bạn được an toàn.';
+  const minutesSeg = (list, cur, action) => `<div class="seg">${list.map(m => `<button type="button" data-action="${action}" data-val="${m}" aria-pressed="${cur === m}">${m}<span class="seg-unit"> phút</span></button>`).join('')}</div>`;
+  const yogaGoalCards = (cur, action) => `<div class="goal-grid">${Object.entries(YDATA.goalLabels).map(([id, lbl]) => `<button type="button" class="goal-card" data-action="${action}" data-val="${id}" aria-pressed="${cur === id}"><b>${esc(lbl)}</b><span>${esc(YOGA_GOAL_SUB[id] || '')}</span></button>`).join('')}</div>`;
+  const quick = { minutes: 20, goal: '', pregnant: false, seed: 1, day: null };
+  function buildQuickDay() {
+    const prof = S.profile || {}, date = todayISO();
+    const raw = {
+      kind: 'yoga', name: 'Tập yoga ngay', startDate: date, weeks: 4, minutes: quick.minutes, goal: quick.goal, seed: quick.seed, pregnant: false, cycleCare: false,
+      gender: prof.gender === 'female' ? 'female' : 'male', level: prof.level || 'beginner', props: prof.yogaProps || ['mat'], limitations: [...(prof.limitations || [])],
+      age: parseNum(prof.age), weightKg: parseNum(prof.weightKg), heightCm: parseNum(prof.heightCm), daysPerWeek: 2, trainingDays: [parseISO(date).getDay(), (parseISO(date).getDay() + 3) % 7],
+    };
+    if (YOGA && YOGA.quickSession) return completeYogaDay(YOGA.quickSession(raw, YDATA));
+    return YOGA ? completeYogaDay(YOGA.buildDay(YOGA.createProgram(raw, YDATA), date, YDATA)) : null;
+  }
+  function openQuickYoga(fresh) {
+    if (fresh) {
+      quick.goal = YDATA.goalLabels[quick.goal] ? quick.goal : Object.keys(YDATA.goalLabels)[0];
+      quick.pregnant = false; quick.seed = Date.now() % 1000000;
+    }
+    quick.day = buildQuickDay();
+    const flows = quick.day ? quick.day.blocks.filter(b => b.type === 'yoga_flow') : [];
+    const rows = poseRows(flows.flatMap(b => b.steps || []));
+    const top = $('#sheet').scrollTop;
+    openSheet(`<h3>Tập yoga ngay</h3>
+      <div class="muted small">Một buổi lẻ, lịch đang dùng giữ nguyên.</div>
+      <div class="wiz-field"><span>Bạn có bao lâu?</span>${minutesSeg(YOGA_MINUTES, quick.minutes, 'quick-min')}</div>
+      <div class="wiz-field"><span>Muốn tập kiểu gì?</span>${yogaGoalCards(quick.goal, 'quick-goal')}</div>
+      ${S.profile && S.profile.gender === 'female' ? `<div class="chip-wrap"><button type="button" class="chip" data-action="quick-preg" aria-pressed="${quick.pregnant}">Mình đang mang thai</button></div>` : ''}
+      ${quick.pregnant ? `<div class="warn-box">${PREGNANT_NOTE}</div>` : `
+      <div class="quick-strip" aria-label="Các tư thế trong buổi">${rows.map(r => `<button type="button" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span>${esc(r.pose)}</span></button>`).join('')}</div>
+      <div class="muted small">${rows.length} tư thế, khoảng ${quick.day ? quick.day.estimatedMinutes : 0} phút.</div>`}
+      <div class="actions">
+        ${quick.pregnant ? '' : `<button type="button" class="btn primary" data-action="quick-start" ${rows.length ? '' : 'disabled'}>Bắt đầu</button>
+        <button type="button" class="btn" data-action="quick-reroll">Đổi bộ tư thế</button>`}
+        <button type="button" class="btn ghost" data-action="close-sheet">Để sau</button>
+      </div>`);
+    $('#sheet').scrollTop = fresh ? 0 : top;
+  }
+  function endQuickYoga(q, run) {
+    const minutes = Math.max(1, Math.round(run.secs / 60)), date = todayISO();
+    if (run.did * 2 < run.total) { toast(run.did ? 'Tập chưa được nửa buổi nên không ghi lại' : 'Đã dừng buổi yoga'); return; }
+    (S.extras[date] || (S.extras[date] = [])).push({ kind: 'yoga', minutes, poses: run.did, goal: q.goal, at: Date.now() });
+    save(); rerender();
+    openSheet(`<div class="sum-stage" data-tone="yoga">${buddyCanvas('cheer,dance,laugh', 'sum-buddy')}</div>
+      <h3 class="sum-title">Xong buổi yoga!</h3>
+      <div class="muted sum-sub">Đã ghi thêm vào hôm nay. Lịch đang dùng không thay đổi.</div>
+      <div class="summary-grid">
+        <div class="summary-tile"><b>${minutes} phút</b><span>Thời gian tập</span></div>
+        <div class="summary-tile"><b>${run.did}</b><span>Lượt giữ tư thế</span></div>
+      </div>
+      <div class="actions"><button type="button" class="btn primary" data-action="high-five">Đập tay với ${esc(buddyName())}</button></div>`);
+    BUDDY.sync($('.sum-stage')); BUDDY.confetti();
+  }
+  const extraYoga = date => (S.extras[date] || []).filter(x => x && x.kind === 'yoga');
+  const yogaMinutesOn = date => {
+    const s = S.logs[date] && S.logs[date].done ? sessionFor(date) : null;
+    return extraYoga(date).reduce((t, x) => t + (x.minutes || 0), 0) + (s && s.day && s.day.kind === 'yoga' && !s.rest ? s.day.estimatedMinutes : 0);
+  };
+  function renderQuickYoga(date) {
+    if (!YOGA) return '';
+    const ex = extraYoga(date), total = ex.reduce((t, x) => t + (x.minutes || 0), 0);
+    const isToday = date === todayISO();
+    if (!isToday && !ex.length) return '';
+    return `<div class="quick-yoga" data-tone="yoga">
+      <div><b>${ex.length ? `Đã tập thêm ${total} phút yoga` : 'Tập yoga ngay'}</b><span>${ex.length ? (ex.length > 1 ? `${ex.length} buổi lẻ, ngoài lịch` : 'Buổi lẻ, ngoài lịch') : '15 đến 60 phút, lịch đang dùng giữ nguyên'}</span></div>
+      ${isToday ? `<button type="button" class="btn" data-action="quick-yoga">${ex.length ? 'Tập nữa' : 'Chọn buổi'}</button>` : ''}
+    </div>`;
   }
 
   // ===================== Điều hướng =====================
   let tab = 'today';
   let curDate = todayISO();
+  let libPlace = null;       // null = theo lịch đang dùng
   let libGroup = 'Tất cả';
   let libEquip = 'Tất cả';
   let libQuery = '';
@@ -1068,7 +1392,7 @@
   let baAfter = '';
   let calMonth = null;       // 'YYYY-MM' khi xem lịch theo tháng (>8 tuần)
   let calViewProgId = null;  // cho phép xem trước lịch khác trên tab Lịch
-  let wizStep = 0;           // 0 = không mở wizard, 1..4 = các bước, 5 = xem trước
+  let wizStep = 0;           // 0 = không mở wizard, 1..5 = các bước, 6 = xem trước
   let wizDraft = null;       // thông số đang chỉnh trong wizard
   let wizPreview = null;     // kết quả Generator.createProgram() đang xem trước
   let wizEditName = '';
@@ -1169,6 +1493,7 @@
         if (!entry || entry.sets.filter(x => x.ok).length < v.sets) return BUDDY.animFor(v.name, CATALOG);
       } else if (exerciseOnly || b.type === 'rest') continue;
       else if (b.type === 'circuit') { if (((log && log.rounds[i]) || 0) < b.rounds) return 'jack'; }
+      else if (b.type === 'yoga_flow') { if (!(log && log.chk[i])) return yogaAnim(((b.steps || []).find(s => s.pose) || {}).pose).anim; }
       else if (!(log && log.chk[i])) return { warmup: 'jack', abs: 'crunch', cooldown: 'idle' }[b.type] || 'jack';
     }
     return exerciseOnly ? 'squat' : 'cheer';
@@ -1181,6 +1506,7 @@
       if (b.type === 'exercise') names = [ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' }).name];
       else if (b.type === 'circuit') names = (b[mode] || b.one_dumbbell || []).map(x => x.name);
       const list = names.map(n => BUDDY.animFor(n, CATALOG));
+      if (b.type === 'yoga_flow') list.push(...(b.steps || []).filter(s => s.pose).map(s => yogaAnim(s.pose).anim).filter(x => x !== 'idle' && x !== 'sleep'));
       if (b.type === 'abs') list.push('crunch');
       if (b.type === 'cardio' || b.type === 'interval') list.push('jack');
       list.forEach(a => { if (!out.includes(a)) out.push(a); });
@@ -1207,6 +1533,7 @@
     cooldown: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
     abs: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
     cardio: (date, i, b, blocks, mode, phase, log) => renderSimpleBlock(date, i, b, log),
+    yoga_flow: (date, i, b, blocks, mode, phase, log) => renderYogaFlow(date, i, b, log),
   };
 
   function isFirstWeightedAt(blocks, idx, mode) {
@@ -1249,7 +1576,7 @@
   const LEVEL_SESSIONS = 4;
   const OUTFITS = [{ at: 0, name: 'Linh thú nhỏ' }, { at: 8, name: 'Sừng phát sáng' }, { at: 24, name: 'Hào quang vàng' }];
   function buddyStats() {
-    const n = Object.values(S.logs).filter(l => l && l.done).length;
+    const n = Object.values(S.logs).filter(l => l && l.done).length + Object.values(S.extras || {}).reduce((t, x) => t + (Array.isArray(x) ? x.length : 0), 0);
     const stage = OUTFITS.filter(o => n >= o.at).length;
     const into = n % LEVEL_SESSIONS;
     return { n, stage, into, level: 1 + Math.floor(n / LEVEL_SESSIONS), left: LEVEL_SESSIONS - into };
@@ -1262,6 +1589,7 @@
   // Mỗi loại buổi một màu riêng
   function sessionTone(day, isRest) {
     if (isRest || !day) return 'rest';
+    if (day.kind === 'yoga') return 'yoga';
     const find = t => (/toàn thân|full/i.test(t) ? 'full' : /cardio/i.test(t) ? 'cardio' : /đẩy|ngực/i.test(t) ? 'push' : /kéo|lưng/i.test(t) ? 'pull' : /chân|mông|dưới/i.test(t) ? 'legs' : /tay|vai|trên/i.test(t) ? 'arms' : '');
     return find(day.session || '') || find(day.title || '') || 'cardio';
   }
@@ -1571,7 +1899,8 @@
       return h;
     }
 
-    const mode = progAtDate && cal.singleMode ? 'one_dumbbell' : modeFor(date);
+    const place = placeOf(progAtDate);
+    const mode = progAtDate && cal.singleMode && place !== 'gym' ? 'one_dumbbell' : modeFor(date);
     const day = s.day;
     const phase = cal.phase;
     const daysLeft = diffDays(date, TET);
@@ -1601,7 +1930,7 @@
         : (leftDays > 0 ? `Còn ${leftDays} ngày` : 'Ngày cuối lịch'),
       cta: isRestDay ? '' : (isDone
         ? `<button type="button" class="btn primary" data-action="summary-sheet">Xem tổng kết</button>`
-        : `<button type="button" class="btn primary" data-action="go-session">${UI.icon('play')} ${prog && prog.done ? 'Tập tiếp' : 'Vào buổi tập'}</button>`),
+        : `<button type="button" class="btn primary" data-action="${day.kind === 'yoga' ? 'yoga-start' : 'go-session'}">${UI.icon('play')} ${prog && prog.done ? 'Tập tiếp' : 'Vào buổi tập'}</button>`),
     });
     if (isToday && date >= '2027-02-07' && !activeProgram()) {
       h += `<div class="missed-banner"><div class="mb-title">Sẵn sàng cho lịch tập tiếp theo?</div>
@@ -1623,11 +1952,12 @@
 
     if (!isRestDay) {
       h += renderSessionBar(date, day, mode, log);
-      const showModeToggle = !progAtDate || !day.singleMode;
+      const showModeToggle = place === 'home' && (!progAtDate || !day.singleMode);
       h += `<div class="row session-tools">
           ${showModeToggle ? `<div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
             ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
           </div>` : '<span style="flex:1"></span>'}
+          ${place === 'yoga' && day.canLight && !(log && (log.done || Object.values(log.chk || {}).some(Boolean))) ? `<button type="button" class="btn sm" data-action="yoga-light" data-date="${day.date}" aria-pressed="${!!day.light}">${day.light ? 'Về buổi thường' : 'Hôm nay tập nhẹ'}</button>` : ''}
           ${!(log && log.done) ? `<button type="button" class="btn sm ghost" data-action="skip-today-sheet" data-date="${date}">Không tập?</button>` : ''}
         </div>`;
       const blocks = day.blocks;
@@ -1655,6 +1985,7 @@
         <div class="blk-sub">Ngủ đủ và ăn đủ đạm cũng là tập.</div></div>`;
     }
 
+    h += renderQuickYoga(date);
     h += `<div id="nutri-section">${renderNutrition(date)}</div>`;
     h += `<div id="habits-section">${renderHabits(date)}</div>`;
     if (!isRestDay) h += `<div id="note-section">${renderSessionNote(date)}</div>`;
@@ -1692,14 +2023,21 @@
 
   function cueToggle(id, text, name) {
     if (!text) return '';
-    const m = name ? getMedia(name) : null;
+    const m = name ? getMedia(name) : null, info = name ? getInfo(name) : null;
     let body = '';
+    if (!m && info) {
+      const muscles = (info.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
+      if (muscles) body += `<div class="muscles">${muscles}</div>`;
+      body += cueList(text);
+      if (info.mistakes) body += `<div class="mistake">${esc(info.mistakes)}</div>`;
+      text = '';
+    }
     if (m) {
       const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
       body += UI.renderPoseViewer(m, name, { defaultMode: 'static', zoomable: true, buddy: poseBuddy(name) });
       if (muscles) body += `<div class="muscles">${muscles}</div>`;
     }
-    body += `<div>${esc(text)}</div>`;
+    if (text) body += `<div>${esc(text)}</div>`;
     if (m && m.mistakes) body += `<div class="mistake">${esc(m.mistakes)}</div>`;
     return `<button type="button" class="link small" data-action="cue" data-target="${id}" aria-expanded="false">Hướng dẫn ${UI.icon('chevronDown')}</button>
       <div class="cue-wrap" id="${id}"><div class="cue-inner"><div class="cue">${body}</div></div></div>`;
@@ -1752,7 +2090,8 @@
     const rest = v.superset_with_next ? 'làm liền bài dưới' : (v.rest ? `nghỉ ${esc(v.rest)}` : '');
 
     const sug = isHold ? null : suggestion(mode, v, date, phase);
-    const hint = (!isBW && mode === 'one_dumbbell') ? b.start_weight_hint_one_dumbbell : '';
+    const gym = isGymDate(date);
+    const hint = isBW ? '' : (gym ? (b.start_weight_hint_full_kit || b.start_weight_hint_one_dumbbell) : (mode === 'one_dumbbell' ? b.start_weight_hint_one_dumbbell : ''));
     let sugHtml = '';
     if (sug) sugHtml = `<div class="sugg ${sug.kind}">${esc(sug.text)}</div>`;
     else if (hint) sugHtml = `<div class="sugg">Gợi ý khởi điểm: ${esc(hint)}</div>`;
@@ -1761,7 +2100,7 @@
     const holdBtn = isHold
       ? `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="abs-timer" data-label="${esc(v.name)}" data-secs="${Number(v.reps_max) || 35}" data-side="${v.per_side ? 1 : 0}">⏱ Giữ ${Number(v.reps_max) || 35}s${v.per_side ? ' × 2 bên' : ''}</button></div>` : '';
 
-    const defaultW = sug && sug.weight ? fmt(sug.weight) : '';
+    const defaultW = sug && sug.weight ? fmt(sug.weight) : (gym && hint ? fmt(parseHintKg(hint)) : '');
     const repPh = isAmrap ? 'tối đa' : repRange;
     const repUnit = isHold ? 'giây' : 'lần';
     let prevW = defaultW;
@@ -1800,7 +2139,7 @@
         <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="1" ${wu[1] ? 'checked' : ''}> 5 lần × <span id="wu-w75-${i}">${w75 ? fmt(w75) + ' kg' : '~75% tạ'}</span> <span class="muted small">(~75%)</span></label>
       </div>`;
     }
-    const thumb = m ? `<button type="button" class="ex-thumb" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem hướng dẫn ${esc(v.name)}"><img src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy"></button>` : '';
+    const thumb = m || getInfo(v.name) ? `<button type="button" class="ex-thumb${m ? '' : ' no-pic'}" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem hướng dẫn ${esc(v.name)}">${exThumb(v.name)}</button>` : '';
     const collapseBtn = isDone ? `<button type="button" class="link small" data-action="toggle-collapse" data-block="${i}">Thu gọn</button>` : '';
     const dayObj = getDay(date);
     const progAtDate = programForDate(date);
@@ -1820,10 +2159,62 @@
           <div class="blk-title">${esc(v.name)}</div>
           <div class="blk-sub">${target}${rest ? ' · ' + rest : ''} ${collapseBtn}</div>
         </div>${thumb}<span class="badge ${isDone ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
-        ${cueToggle(`cue-${i}`, m ? m.cue : b.cue, v.name)}
+        ${cueToggle(`cue-${i}`, m ? m.cue : (b.cue || (getInfo(v.name) || {}).cue), v.name)}
         ${swapRow}
         ${sugHtml}${tempoBtn}${holdBtn}${warm}
         <div class="sets">${rows}</div>
+        ${gym && !isBW ? `<div id="ws-${i}">${renderWeightSteps(date, i, v.name, sets, defaultW)}</div>` : ''}
+      </div>`;
+  }
+  // Nút lên, xuống một nấc tạ của máy hoặc tạ ở phòng gym, áp dụng cho các hiệp chưa làm
+  function renderWeightSteps(date, i, name, sets, defaultW) {
+    const at = sets.findIndex(x => !x.ok);
+    if (at < 0) return '';
+    let cur = parseNum(defaultW);
+    for (let k = 0; k <= at; k++) if (parseNum(sets[k].w) !== null) cur = parseNum(sets[k].w);
+    const st = weightStepOf(name, cur, date);
+    if (!st) return '';
+    const btn = (kg, sign, lbl) => (kg ? `<button type="button" class="btn sm" data-action="weight-step" data-block="${i}" data-kg="${kg}" aria-label="${lbl} ${fmt(kg)} kg">${sign} ${fmt(kg)} kg</button>` : '');
+    return `<div class="wstep"><span>Đổi nấc tạ</span>${btn(st.prev, '↓', 'Xuống')}${btn(st.next, '↑', 'Lên')}</div>`;
+  }
+  function onWeightStep(i, kg) {
+    const s = sessionFor(curDate), v = ER.resolveExerciseVariant(s.day.blocks[i], { mode: modeFor(curDate) });
+    const log = getLog(curDate, true), entry = log.ex[i] || (log.ex[i] = { sets: [] });
+    Object.assign(entry, { name: v.name, reps_min: v.reps_min, reps_max: v.reps_max, reps_mode: v.reps_mode });
+    while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
+    entry.sets.filter(x => !x.ok).forEach((x, n) => { x.w = n ? '' : fmt(kg); });
+    buzz(10); save(); updateBlock(curDate, i);
+  }
+
+  // ---------- Khối yoga ----------
+  // Gộp các lượt của cùng một tư thế thành một dòng
+  function poseRows(steps) {
+    const map = new Map();
+    steps.forEach(s => {
+      if (s.kind === 'rest' || !s.pose) return;
+      const r = map.get(s.pose) || { pose: s.pose, n: 0, sided: false, total: 0, secs: s.secs, same: true, prop: s.prop };
+      r.n++; r.total += s.secs; r.sided = r.sided || !!s.side; r.same = r.same && r.secs === s.secs;
+      map.set(s.pose, r);
+    });
+    return [...map.values()].map(r => {
+      const rounds = r.sided ? r.n / 2 : r.n;
+      const time = !r.same ? `Tổng ${durText(r.total)}` : `${durText(r.secs)}${r.sided ? ' mỗi bên' : ''}${rounds > 1 ? `, ${Math.round(rounds)} lượt` : ''}`;
+      return Object.assign(r, { time });
+    });
+  }
+  const PART_ICONS = { breath: 'heart', warmup: 'flame', flow: 'lotus', peak: 'target', cooldown: 'moon' };
+  function renderYogaFlow(date, i, b, log) {
+    const ok = !!(log && log.chk[i]), open = !ok || expandedDoneBlocks.has(`${date}_${i}`);
+    const rows = poseRows(b.steps || []);
+    const sub = `${rows.length} tư thế${b.minutes ? `, ${b.minutes} phút` : ''}`;
+    return `<div class="card ${ok ? 'done' : ''}" id="blk-${i}">
+        <div class="blk-head">
+          <div class="t"><div class="blk-title">${UI.icon(PART_ICONS[b.part] || 'lotus')} ${esc(b.title || 'Chuỗi tư thế')}</div>
+          <div class="blk-sub">${sub}${ok ? ` <button type="button" class="link small" data-action="toggle-collapse" data-block="${i}">${open ? 'Thu gọn' : 'Xem lại'}</button>` : ''}</div></div>
+          <input type="checkbox" class="check" aria-label="Xong ${esc(b.title || 'phần này')}" data-action="chk" data-block="${i}" ${ok ? 'checked' : ''}>
+        </div>
+        ${open ? `<div class="pose-list">${rows.map(r => `<button type="button" class="pose-row" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span class="pr-t"><b>${esc(r.pose)}</b><span>${r.time}${r.prop && YDATA.propLabels[r.prop.id] ? `, dùng ${esc(YDATA.propLabels[r.prop.id].toLowerCase())}` : ''}</span></span></button>`).join('')}</div>
+        <div class="timer-pills"><button type="button" class="timer-pill primary" data-action="yoga-start" data-block="${i}">▶ Chỉ tập phần này</button></div>` : ''}
       </div>`;
   }
 
@@ -1831,7 +2222,7 @@
     const done = (log && log.rounds[i]) || 0;
     const list = b[mode].map(x => {
       const m = getMedia(x.name);
-      const img = m ? `<img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy">` : '';
+      const img = m ? `<img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy">` : exThumb(x.name);
       return `<li class="circuit-item" data-action="open-ex" data-name="${esc(x.name)}">${img}<span class="ci-name">${esc(x.name)}</span><span class="ci-reps">${x.reps} ${esc(x.unit)}${x.per_side ? '/bên' : ''}</span></li>`;
     }).join('');
     const rounds = Array.from({ length: b.rounds }, (_, k) =>
@@ -1879,7 +2270,7 @@
     let extra = '';
     if (b.type === 'abs') {
       const items = parseAbsItems(b.text);
-      const chips = items.filter(x => x.name).map(x => {
+      const chips = items.filter(x => x.name && getMedia(x.name)).map(x => {
         const m = getMedia(x.name);
         return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(x.name)}"><img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy"><span>${esc(x.name)}</span></button>`;
       }).join('');
@@ -2108,11 +2499,11 @@
 
     let sessions = 0, done = 0;
     for (let d = range.start; d <= range.end; d = addDays(d, 1)) {
-      const dd = viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d];
-      if (dd && dd.session !== 'Nghỉ') {
+      const trains = viewProg && placeOf(viewProg) === 'yoga' ? yogaTrainsOn(viewProg, d) : (dd => dd && dd.session !== 'Nghỉ')(viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d]);
+      if (trains) {
         sessions++;
-        const s = sessionFor(d);
-        if (S.logs[d] && S.logs[d].done && s && !s.rest) done++;
+        const s = S.logs[d] && S.logs[d].done ? sessionFor(d) : null;
+        if (s && !s.rest) done++;
       }
     }
 
@@ -2228,52 +2619,67 @@
   }
 
   // ===================== Màn Động tác (Thư viện 3D) =====================
+  // Mỗi nơi tập có bộ lọc riêng. groups, equips: [mã, chữ hiện ra]
+  const curLibPlace = () => libPlace || placeOf(activeProgram());
+  function libItems(place) {
+    if (place === 'yoga') return Object.entries(POSES).map(([name, info]) => ({ name, info, pose: true, pic: !!poseMedia(name) }));
+    return Object.entries(MEDIA).filter(([n, m]) => m && ((CATALOG[n] || {}).place === 'gym') === (place === 'gym'))
+      .map(([name, info]) => ({ name, info, pic: !!getMedia(name) }));
+  }
+  function libFilters(place) {
+    const items = libItems(place), all = ['Tất cả', 'Tất cả'];
+    if (place === 'yoga') {
+      return {
+        groups: [all, ...Object.entries(POSITIONS)],
+        equips: [all, ['none', 'Không cần dụng cụ'], ...Object.entries(YDATA.propLabels).filter(([id]) => items.some(x => (x.info.props || []).includes(id)))],
+      };
+    }
+    const groups = [all, ...['Đẩy', 'Kéo', 'Chân', 'Mông', 'Tay', 'Bụng', 'Cardio', 'Circuit'].filter(g => items.some(x => x.info.group === g)).map(g => [g, g])];
+    if (place === 'home') return { groups, equips: ['Tất cả', 'Tay không', '1 quả tạ', 'Đủ dụng cụ', 'Dây', 'Xà đơn'].map(x => [x, x]) };
+    const used = new Set(items.flatMap(x => (CATALOG[x.name] || {}).requires || []));
+    return { groups, equips: [all, ...GYM_GEAR.flatMap(g => g.items).filter(it => it.ids.some(id => used.has(id))).map(it => [it.ids.join(','), it.label])] };
+  }
   function filterLibraryList() {
-    const q = stripAccents(libQuery.trim());
-    return Object.entries(MEDIA).filter(([name, m]) => {
-      if (!m || !m.img) return false;
-      if (libGroup !== 'Tất cả' && m.group !== libGroup) return false;
+    const q = stripAccents(libQuery.trim()), place = curLibPlace();
+    return libItems(place).filter(({ name, info: m }) => {
+      const cat = CATALOG[name];
+      const req = place === 'yoga' ? (m.props || []) : ((cat && cat.requires) || []);
+      if (libGroup !== 'Tất cả' && (place === 'yoga' ? m.position : m.group) !== libGroup) return false;
       if (libEquip !== 'Tất cả') {
-        const cat = CATALOG[name];
-        if (libEquip === 'Dây') { if (!cat || !cat.requires.includes('band')) return false; }
-        else if (libEquip === 'Xà đơn') { if (!cat || !cat.requires.includes('pullup_bar')) return false; }
+        if (libEquip === 'none') { if (req.length) return false; }
+        else if (place !== 'home') { if (!libEquip.split(',').some(id => req.includes(id))) return false; }
+        else if (libEquip === 'Dây') { if (!req.includes('band')) return false; }
+        else if (libEquip === 'Xà đơn') { if (!req.includes('pullup_bar')) return false; }
         else if (m.equipment !== libEquip) return false;
       }
       if (q) {
-        const hay = stripAccents(`${name} ${(m.muscles || []).join(' ')} ${m.group} ${m.equipment}`);
+        const hay = stripAccents(`${name} ${(m.muscles || []).join(' ')} ${m.group || POSITIONS[m.position] || ''} ${m.equipment || ''}`);
         if (!hay.includes(q)) return false;
       }
       return true;
-    });
+    }).sort((a, b) => b.pic - a.pic);
   }
   function renderLibraryCards() {
     const list = filterLibraryList();
-    if (!list.length) return `<div class="card muted small">Không tìm thấy động tác phù hợp.</div>`;
-    return `<div class="lib-grid">${list.map(([name]) => {
-      const m = getMedia(name);
-      const isNew = !!(m && m.isNew);
-      return `<button type="button" class="lib-card" data-action="open-ex" data-name="${esc(name)}">
-        <img src="${esc(m.img)}" alt="${esc(name)}" width="800" height="450" decoding="async" loading="lazy">
+    if (!list.length) return `<div class="card muted small">Không tìm thấy động tác phù hợp. Thử bỏ bớt bộ lọc.</div>`;
+    return `<div class="lib-grid">${list.map(({ name, info, pose }) => `<button type="button" class="lib-card" ${pose ? `data-action="open-pose" data-pose="${esc(name)}"` : `data-action="open-ex" data-name="${esc(name)}"`}>
+        ${pose ? poseThumb(name) : exThumb(name)}
         <div class="lc-body">
-          <div class="lc-name">${esc(name)}${isNew ? '<span class="new-pill">Mới</span>' : ''}</div>
-          <div class="lc-meta">${esc(m.group)} · ${esc(m.equipment)}</div>
+          <div class="lc-name">${esc(name)}${info.isNew ? '<span class="new-pill">Mới</span>' : ''}</div>
+          <div class="lc-meta">${pose ? `${esc(POSITIONS[info.position] || '')}, mức ${esc((LEVELS[info.level] || 'Dễ').toLowerCase())}` : `${esc(info.group)} · ${esc(eqText(info.equipment))}`}</div>
         </div>
-      </button>`;
-    }).join('')}</div>`;
+      </button>`).join('')}</div>`;
   }
+  const libCountText = () => `Đang hiện ${filterLibraryList().length} ${curLibPlace() === 'yoga' ? 'tư thế' : 'bài'}`;
   function renderLibrary() {
-    const hasGluteGroup = Object.values(MEDIA).some(m => m && m.img && m.group === 'Mông');
-    const groups = hasGluteGroup
-      ? ['Tất cả', 'Đẩy', 'Chân', 'Mông', 'Kéo', 'Tay', 'Circuit', 'Bụng']
-      : ['Tất cả', 'Đẩy', 'Chân', 'Kéo', 'Tay', 'Circuit', 'Bụng'];
-    const equips = ['Tất cả', 'Tay không', '1 quả tạ', 'Đủ dụng cụ', 'Dây', 'Xà đơn'];
-    const count = filterLibraryList().length;
+    const place = curLibPlace(), f = libFilters(place);
+    const chips = (list, cur, action) => `<div class="chips">${list.map(([id, lbl]) => `<button type="button" class="chip" data-action="${action}" data-val="${esc(id)}" aria-pressed="${cur === id}">${esc(lbl)}</button>`).join('')}</div>`;
     return `<h1>Thư viện động tác</h1>
-      <div class="muted small">Chạm từng bài để xem hướng dẫn cỡ lớn, nhóm cơ và lỗi hay gặp (${readyMediaCount()} bài).</div>
-      <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="Tìm bài tập hoặc nhóm cơ (vd: ngực, xô, plank)...">
-      <div class="chips">${groups.map(g => `<button type="button" class="chip" data-action="lib-group" data-val="${esc(g)}" aria-pressed="${libGroup === g}">${esc(g)}</button>`).join('')}</div>
-      <div class="chips">${equips.map(e => `<button type="button" class="chip" data-action="lib-equip" data-val="${esc(e)}" aria-pressed="${libEquip === e}">${esc(e)}</button>`).join('')}</div>
-      <div class="muted small" id="lib-count" style="margin-top:6px">Đang hiện ${count} bài</div>
+      <div class="seg place-seg" role="group" aria-label="Nơi tập">${Object.entries(PLACES).map(([id, p]) => `<button type="button" data-action="lib-place" data-val="${id}" aria-pressed="${place === id}">${UI.icon(p.icon)} ${p.label.replace('Phòng gym', 'Gym')}</button>`).join('')}</div>
+      <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="${place === 'yoga' ? 'Tìm tư thế (vd: chiến binh, bồ câu)' : 'Tìm bài hoặc nhóm cơ (vd: ngực, xô)'}" aria-label="Tìm động tác">
+      ${chips(f.groups, libGroup, 'lib-group')}
+      ${chips(f.equips, libEquip, 'lib-equip')}
+      <div class="muted small" id="lib-count" style="margin-top:6px">${libCountText()}</div>
       <div id="lib-results">${renderLibraryCards()}</div>`;
   }
 
@@ -2347,6 +2753,8 @@
     const planWorkouts = wd.filter(d => { const s = sessionFor(d); return s && !s.rest && !(S.skipped && S.skipped[d] && !logHasProgress(S.logs[d])); }).length;
     const doneWorkouts = wd.filter(d => S.logs[d] && S.logs[d].done && sessionFor(d) && !sessionFor(d).rest).length;
     const totalVol = Math.round(wd.reduce((sum, d) => sum + sessionVolume(d).volumeKg, 0) * 10) / 10;
+    const yogaMin = wd.reduce((sum, d) => sum + yogaMinutesOn(d), 0);
+    const inYoga = placeOf(programForDate(t)) === 'yoga';
     const nutriDays = wd.map(d => S.nutrition[d]).filter(n => n && (n.protein > 0 || n.water > 0));
     const avgP = nutriDays.length ? Math.round(nutriDays.reduce((s, n) => s + (n.protein || 0), 0) / nutriDays.length) : 0;
     const avgW = nutriDays.length ? Math.round(nutriDays.reduce((s, n) => s + (n.water || 0), 0) / nutriDays.length) : 0;
@@ -2355,9 +2763,10 @@
       <div class="muted small">Tuần ${dm(wd[0] || t)}–${dm(wd[wd.length - 1] || t)}</div>
       <div class="weekly-grid">
         <div class="weekly-item"><b>${doneWorkouts}/${planWorkouts}</b><span>Buổi tập xong</span></div>
-        <div class="weekly-item"><b>${totalVol ? fmt(totalVol) + ' kg' : '0 kg'}</b><span>Khối lượng tạ</span></div>
+        ${inYoga ? `<div class="weekly-item"><b>${yogaMin} phút</b><span>Thời gian yoga</span></div>` : `<div class="weekly-item"><b>${totalVol ? fmt(totalVol) + ' kg' : '0 kg'}</b><span>Khối lượng tạ</span></div>`}
         <div class="weekly-item"><b>${nutriTxt}</b><span>Đạm / nước mỗi ngày</span></div>
       </div>
+      ${!inYoga && yogaMin ? `<div class="muted small" style="margin-top:10px">Tập yoga thêm ${yogaMin} phút.</div>` : ''}
     </div>`;
   }
 
@@ -2467,7 +2876,7 @@
             : ((b && b.type === 'exercise' && b[x.m]) ? b[x.m] : null);
           if (!v) return;
           const w = parseNum(x.w);
-          const key = `${v.name}${x.m && MODES[x.m] ? ' · ' + MODES[x.m] : ''}`;
+          const key = `${v.name}${x.m && MODES[x.m] && placeOf(programForDate(d)) !== 'gym' ? ' · ' + MODES[x.m] : ''}`;
           const cur = best[key] || (best[key] = { last: null, lastD: null, max: null, bw: v.reps_mode !== 'reps', reps: 0 });
           if (w !== null) { cur.last = w; cur.lastD = d; cur.max = Math.max(cur.max ?? 0, w); }
           cur.reps = Math.max(cur.reps, parseNum(x.r) ?? 0);
@@ -2476,7 +2885,7 @@
       });
     });
     const keys = Object.keys(best).sort();
-    h += `<h2>Tạ từng bài</h2><div class="card">${keys.length ? `<table class="list"><thead><tr><th>Bài</th><th>Gần nhất</th><th>Nặng nhất</th></tr></thead><tbody>
+    if (keys.length || placeOf(range.prog) !== 'yoga') h += `<h2>Tạ từng bài</h2><div class="card">${keys.length ? `<table class="list"><thead><tr><th>Bài</th><th>Gần nhất</th><th>Nặng nhất</th></tr></thead><tbody>
       ${keys.map(k => { const r = best[k]; return `<tr><td>${esc(k)}</td><td class="num">${r.bw ? `${fmt(r.reps)} lần` : (r.last !== null ? fmt(r.last) + ' kg' : '–')}</td><td class="num">${r.bw ? '' : (r.max !== null ? fmt(r.max) + ' kg' : '–')}</td></tr>`; }).join('')}
       </tbody></table>` : '<div class="muted small">Tập xong vài hiệp là bảng này sẽ có số liệu.</div>'}</div>`;
     return h;
@@ -2520,7 +2929,7 @@
     }
   }
 
-  // ===================== Màn Thêm, Lịch của tôi & Bộ tạo lịch 4 bước =====================
+  // ===================== Màn Thêm, Lịch của tôi & Bộ tạo lịch =====================
   const WIZ_EQUIPMENT = [
     { id: 'bodyweight', label: 'Tay không (luôn có)', locked: true },
     { id: 'mat', label: 'Thảm tập' },
@@ -2542,6 +2951,7 @@
     { id: 'lower_back', label: 'Lưng dưới' },
     { id: 'shoulder', label: 'Vai' },
     { id: 'wrist', label: 'Cổ tay' },
+    { id: 'neck', label: 'Cổ', yogaOnly: true },
   ];
   const WIZ_FOCUS = [
     { id: 'abs', label: 'Bụng' },
@@ -2555,11 +2965,53 @@
   const WIZ_DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
   const WIZ_DOW_LBL = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' };
 
-  function openWizard() {
+  // Dụng cụ phòng gym xếp theo nhóm. Mã theo docs/HOP_DONG_GYM_YOGA.md; tạ đơn ở phòng gym luôn có đủ cặp.
+  const CARDIO_IDS = ['treadmill', 'bike', 'rower', 'elliptical'];
+  const FREE_IDS = ['rack', 'adjustable_bench'];
+  const GYM_GEAR = [
+    { title: 'Tạ tự do', items: [
+      { ids: ['dumbbell', 'dumbbell_pair'], label: 'Tạ đơn' }, { ids: ['barbell'], label: 'Thanh đòn' },
+      ...FREE_IDS.filter(id => GYM_LABELS[id]).map(id => ({ ids: [id], label: GYM_LABELS[id] })),
+      { ids: ['bench'], label: 'Ghế phẳng' }, { ids: ['pullup_bar'], label: 'Xà đơn' }, { ids: ['band'], label: 'Dây kháng lực' }, { ids: ['mat'], label: 'Thảm tập' },
+    ] },
+    { title: 'Máy và cáp', items: Object.keys(GYM_LABELS).filter(id => !CARDIO_IDS.includes(id) && !FREE_IDS.includes(id)).map(id => ({ ids: [id], label: GYM_LABELS[id] })) },
+    { title: 'Máy cardio', items: CARDIO_IDS.filter(id => GYM_LABELS[id]).map(id => ({ ids: [id], label: GYM_LABELS[id] })) },
+  ];
+  const GYM_ALL = GYM_GEAR.flatMap(g => g.items.flatMap(it => it.ids));
+  const FREE_GEAR = GYM_GEAR[0].items.flatMap(it => it.ids);
+  const GYM_PRESETS = (Array.isArray(RULES.gymPresets) && RULES.gymPresets.length ? RULES.gymPresets : [
+    { id: 'full', label: 'Đủ máy', equipment: GYM_ALL },
+    { id: 'small', label: 'Phòng nhỏ', equipment: [...FREE_GEAR, 'cable', 'lat_pulldown', 'leg_press', 'treadmill', 'bike'] },
+    { id: 'free', label: 'Chỉ tạ tự do', equipment: FREE_GEAR },
+  ]).map(p => ({ id: p.id, label: p.label, equipment: (p.equipment || []).filter(id => GYM_ALL.includes(id)) }));
+  const hasItem = (list, it) => it.ids.every(id => list.includes(id));
+  const samePreset = (list, p) => GYM_GEAR.every(g => g.items.every(it => hasItem(list, it) === it.ids.some(id => p.equipment.includes(id))));
+  // attr: 'data-wiz-eq' trong bộ tạo lịch, 'data-edit-eq' trong tờ đổi dụng cụ
+  function gymGearHtml(list, attr) {
+    const n = GYM_GEAR.reduce((t, g) => t + g.items.filter(it => hasItem(list, it)).length, 0);
+    const total = GYM_GEAR.reduce((t, g) => t + g.items.length, 0);
+    return `<div class="wiz-field"><span>Chọn nhanh</span><div class="chip-wrap">${GYM_PRESETS.map(p => `<button type="button" class="chip" data-action="gym-preset" data-val="${esc(p.id)}" aria-pressed="${samePreset(list, p)}">${esc(p.label)}</button>`).join('')}</div></div>
+      <div class="muted small" id="gear-count" style="margin-top:8px">Đang chọn ${n}/${total}. Bỏ tick món phòng tập của bạn không có.</div>
+      ${GYM_GEAR.map(g => (g.items.length ? `<div class="wiz-field"><span>${g.title}</span><div class="eq-grid two">${g.items.map(it => `<label class="eq-item"><input type="checkbox" ${attr}="${it.ids.join(',')}" ${hasItem(list, it) ? 'checked' : ''}><span>${esc(it.label)}</span></label>`).join('')}</div></div>` : '')).join('')}`;
+  }
+  const homeGearHtml = (list, attr) => `<div class="eq-grid">${WIZ_EQUIPMENT.map(eq => `<label class="eq-item"><input type="checkbox" ${attr}="${eq.id}" ${list.includes(eq.id) || eq.locked ? 'checked' : ''} ${eq.locked ? 'disabled' : ''}><span>${esc(eq.label)}</span></label>`).join('')}</div>`;
+  const propsHtml = (list, attr) => `<div class="eq-grid">${Object.entries(YDATA.propLabels).map(([id, lbl]) => `<label class="eq-item"><input type="checkbox" ${attr}="${id}" ${list.includes(id) ? 'checked' : ''}><span>${esc(lbl)}</span></label>`).join('')}</div>`;
+
+  const WIZ_LAST = 6;      // 1 nơi tập, 2 về bạn, 3 mục tiêu, 4 lịch tuần, 5 dụng cụ, 6 xem trước
+  const WIZ_PLACES = [
+    { id: 'home', sub: 'Tay không, tạ, ghế, dây ở nhà', anim: 'pushup' },
+    { id: 'gym', sub: 'Máy, cáp, tạ đòn. Tự đổi bài khi thiếu máy', anim: 'barcurl' },
+    { id: 'yoga', sub: 'Chuỗi tư thế có dẫn nhịp thở', anim: 'stcobra' },
+  ];
+  const YOGA_DAYS = { 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] };
+  const defaultDaysFor = n => [...((wizDraft && wizDraft.place === 'yoga' && YOGA_DAYS[n]) || (RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(n)]) || [1, 3, 5])];
+
+  function openWizard(place = null) {
     const prof = S.profile || {};
     const curW = latestMeasuredWeight();
     const defaultStart = todayISO() > PLAN_END ? GEN.snapToMonday(todayISO()) : '2027-02-08';
     wizDraft = {
+      place: null,
       name: '',
       startDate: defaultStart,
       weeks: 13,
@@ -2568,22 +3020,18 @@
       heightCm: parseNum(prof.heightCm) || 168,
       age: prof.age !== null && prof.age !== undefined ? prof.age : '',
       level: prof.level || 'beginner',
-      goal: 'fitness',
-      daysPerWeek: 4,
-      trainingDays: [1, 2, 4, 5],
-      minutes: 45,
-      equipment: Array.isArray(prof.equipment) && prof.equipment.length
-        ? [...new Set([...prof.equipment, 'bodyweight'])]
-        : ['bodyweight', 'mat', 'dumbbell', 'bench'],
       maxDumbbellKg: 14.5,
       limitations: Array.isArray(prof.limitations) ? [...prof.limitations] : [],
       focus: Array.isArray(prof.focus) ? [...prof.focus].slice(0, 2) : [],
       excluded: Array.isArray(prof.excluded) ? [...prof.excluded] : [],
+      cycleCare: false,
+      pregnant: false,
       seed: Math.floor(Date.now() % 1000000),
     };
     wizPreview = null;
     wizEditName = '';
     wizStep = 1;
+    if (PLACES[place]) { setWizPlace(place); wizStep = 2; }
     tab = 'more';
     document.querySelectorAll('.tabbar button').forEach(b => {
       if (b.dataset.tab === 'more') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -2592,44 +3040,82 @@
     window.scrollTo(0, 0);
   }
 
+  // Đổi nơi tập thì mục tiêu, số buổi và dụng cụ về mặc định của nơi đó; thông tin về bạn giữ nguyên
+  function setWizPlace(place) {
+    const d = wizDraft, prof = S.profile || {};
+    if (!d || d.place === place) return;
+    const yoga = place === 'yoga';
+    d.place = place;
+    wizEditName = ''; wizPreview = null;
+    d.goal = yoga ? (Object.keys(YDATA.goalLabels)[0] || 'flexibility') : 'fitness';
+    d.weeks = yoga ? 4 : 13;
+    d.daysPerWeek = yoga ? 3 : 4;
+    d.trainingDays = yoga ? [1, 3, 5] : [1, 2, 4, 5];
+    d.minutes = yoga ? 20 : 45;
+    const saved = place === 'gym' ? prof.gymEquipment : prof.equipment;
+    d.equipment = Array.isArray(saved) && saved.length ? [...new Set([...saved, 'bodyweight'])]
+      : ['bodyweight', ...(place === 'gym' ? GYM_PRESETS[0].equipment : ['mat', 'dumbbell', 'bench'])];
+    d.props = Array.isArray(prof.yogaProps) ? [...prof.yogaProps] : ['mat'];
+  }
+
+  const goalName = (place, goal) => (place === 'yoga' ? YDATA.goalLabels[goal] : (RULES.goalLabels && RULES.goalLabels[goal])) || goal;
   function buildWizardPreview() {
-    const d = wizDraft;
+    const d = wizDraft, yoga = d.place === 'yoga';
     const durLbl = d.weeks === 4 ? '1 tháng' : (d.weeks === 13 ? '3 tháng' : (d.weeks === 26 ? '6 tháng' : '1 năm'));
-    const goalLbl = (RULES.goalLabels && RULES.goalLabels[d.goal]) || d.goal;
-    if (!wizEditName) wizEditName = `${goalLbl} · ${durLbl}`;
-    const raw = Object.assign({}, d, {
-      name: wizEditName,
-      startDate: GEN.snapToMonday(d.startDate || '2027-02-08'),
-      excluded: (S.profile && S.profile.excluded) || [],
-    });
-    wizPreview = GEN.createProgram(raw, CATALOG, RULES, S.logs, {});
+    if (!wizEditName) wizEditName = `${d.place === 'home' ? '' : `${yoga ? 'Yoga' : 'Gym'}: `}${goalName(d.place, d.goal)} · ${durLbl}`;
+    const startDate = GEN.snapToMonday(d.startDate || '2027-02-08');
+    const limitations = d.limitations.filter(id => yoga || !(WIZ_LIMITS.find(l => l.id === id) || {}).yogaOnly);
+    if (yoga) {
+      const female = d.gender === 'female';
+      wizPreview = YOGA.createProgram({
+        kind: 'yoga', name: wizEditName, startDate, weeks: d.weeks, gender: d.gender, level: d.level, goal: d.goal,
+        daysPerWeek: d.daysPerWeek, trainingDays: [...d.trainingDays], minutes: d.minutes, props: [...d.props], limitations,
+        cycleCare: female && d.cycleCare, pregnant: female && d.pregnant,
+        age: parseNum(d.age), weightKg: d.weightKg, heightCm: d.heightCm, seed: d.seed,
+      }, YDATA);
+      wizPreview.kind = 'yoga';
+    } else {
+      const raw = Object.assign({}, d, { name: wizEditName, startDate, limitations, excluded: (S.profile && S.profile.excluded) || [] });
+      delete raw.place;
+      if (d.place === 'gym') Object.assign(raw, { place: 'gym', maxDumbbellKg: 50 });      // phòng gym có tạ đơn nặng, không giới hạn theo quả tạ ở nhà
+      wizPreview = GEN.createProgram(raw, CATALOG, RULES, S.logs, {});
+    }
     wizPreview.id = 'preview';
     wizPreview.overrides = {};
-    wizStep = 5;
+    wizStep = WIZ_LAST;
   }
+  const previewDay = (p, date) => (placeOf(p) === 'yoga' ? buildYogaDay(p, date) : GEN.buildDay(p, date, CATALOG, RULES, WEIGHTS));
 
   function renderWizard() {
     const d = wizDraft;
     if (!d) { wizStep = 0; return renderMore(); }
-    const bar = `<div class="wiz-steps" aria-label="Tiến độ tạo lịch">${[1, 2, 3, 4, 5].map(n => `<i class="wiz-step ${n <= wizStep ? 'on' : ''}"></i>`).join('')}</div>`;
+    const yoga = d.place === 'yoga', gym = d.place === 'gym';
+    const bar = `<div class="wiz-steps" aria-hidden="true">${Array.from({ length: WIZ_LAST }, (_, n) => `<i class="wiz-step ${n < wizStep ? 'on' : ''}"></i>`).join('')}</div>`;
     let h = `<div class="row" style="margin-bottom:4px">
       <button type="button" class="link" data-action="wiz-back">‹ ${wizStep === 1 ? 'Quay lại Thêm' : 'Bước trước'}</button>
       <span class="spacer"></span>
-      <span class="muted small">${wizStep <= 4 ? `Bước ${wizStep}/4` : 'Xem trước'}</span>
+      <span class="muted small">${wizStep < WIZ_LAST ? `${d.place && wizStep > 1 ? `${PLACES[d.place].label} · ` : ''}Bước ${wizStep}/${WIZ_LAST - 1}` : 'Xem trước'}</span>
     </div>${bar}`;
+    const nav = (action, label, ok = true) => `<div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="${action}" ${ok ? '' : 'disabled'}>${label} ›</button></div>`;
 
     if (wizStep === 1) {
+      h += `<h1>Bạn tập ở đâu?</h1>
+        <div class="place-list">${WIZ_PLACES.filter(p => p.id !== 'yoga' || YOGA).map(p => `<button type="button" class="place-card" data-tone="${PLACES[p.id].tone}" data-action="wiz-place" data-val="${p.id}" aria-pressed="${d.place === p.id}">
+          <span class="pc-t"><b>${PLACES[p.id].label === 'Tại nhà' ? 'Tập tại nhà' : PLACES[p.id].label}</b><span>${p.sub}</span></span>${buddyCanvas(p.anim, 'pc-buddy')}</button>`).join('')}</div>`;
+    } else if (wizStep === 2) {
+      const female = d.gender === 'female';
+      const blocked = yoga && female && d.pregnant;
       h += `<h1>Về bạn</h1><div class="card">
         <div class="wiz-field"><span>Giới tính</span>
-          <div class="seg"><button type="button" data-action="wiz-gender" data-val="male" aria-pressed="${d.gender === 'male'}">Nam</button>
-          <button type="button" data-action="wiz-gender" data-val="female" aria-pressed="${d.gender === 'female'}">Nữ</button></div>
+          <div class="seg"><button type="button" data-action="wiz-gender" data-val="male" aria-pressed="${!female}">Nam</button>
+          <button type="button" data-action="wiz-gender" data-val="female" aria-pressed="${female}">Nữ</button></div>
         </div>
         <div class="wiz-row2">
           <label class="wiz-field"><span>Cân nặng (kg)</span><input type="number" step="0.5" min="30" max="200" class="wiz-input" data-wiz="weightKg" value="${esc(d.weightKg)}"></label>
           <label class="wiz-field"><span>Chiều cao (cm)</span><input type="number" min="120" max="230" class="wiz-input" data-wiz="heightCm" value="${esc(d.heightCm)}"></label>
         </div>
         <label class="wiz-field"><span>Tuổi (không bắt buộc)</span><input type="number" min="12" max="95" class="wiz-input" data-wiz="age" placeholder="vd: 28" value="${esc(d.age)}"></label>
-        <div class="wiz-field"><span>Trình độ tập luyện</span>
+        <div class="wiz-field"><span>${yoga ? 'Bạn tập yoga bao lâu rồi?' : 'Trình độ tập luyện'}</span>
           <div class="seg">
             <button type="button" data-action="wiz-level" data-val="beginner" aria-pressed="${d.level === 'beginner'}">Mới tập</button>
             <button type="button" data-action="wiz-level" data-val="novice" aria-pressed="${d.level === 'novice'}">&lt; 1 năm</button>
@@ -2637,107 +3123,128 @@
           </div>
         </div>
         <div class="wiz-field"><span>Chỗ đang đau (nếu có)</span>
-          <div class="chip-wrap">${WIZ_LIMITS.map(l => `<button type="button" class="chip" data-action="wiz-limit" data-val="${l.id}" aria-pressed="${d.limitations.includes(l.id)}">${esc(l.label)}</button>`).join('')}</div>
+          <div class="chip-wrap">${WIZ_LIMITS.filter(l => yoga || !l.yogaOnly).map(l => `<button type="button" class="chip" data-action="wiz-limit" data-val="${l.id}" aria-pressed="${d.limitations.includes(l.id)}">${esc(l.label)}</button>`).join('')}</div>
         </div>
-      </div>
-      <div class="wiz-nav"><button type="button" class="btn primary" data-action="wiz-next">Tiếp theo ›</button></div>`;
-    } else if (wizStep === 2) {
+        ${yoga && female ? `<div class="eq-grid">
+          <label class="eq-item"><input type="checkbox" data-wiz-flag="cycleCare" ${d.cycleCare ? 'checked' : ''}><span>Tập nhẹ hơn vào ngày hành kinh<small>Bớt tư thế lộn ngược và siết bụng</small></span></label>
+          <label class="eq-item"><input type="checkbox" data-wiz-flag="pregnant" ${d.pregnant ? 'checked' : ''}><span>Mình đang mang thai</span></label>
+        </div>` : ''}
+        ${blocked ? `<div class="warn-box">${PREGNANT_NOTE}</div>` : ''}
+      </div>${nav('wiz-next', 'Tiếp theo', !blocked)}`;
+    } else if (wizStep === 3) {
       h += `<h1>Mục tiêu của bạn</h1><div class="card">
-        <div class="goal-grid">${WIZ_GOALS.map(g => `<button type="button" class="goal-card" data-action="wiz-goal" data-val="${g.id}" aria-pressed="${d.goal === g.id}"><b>${esc(g.title)}</b><span>${esc(g.sub)}</span></button>`).join('')}</div>
+        ${yoga ? yogaGoalCards(d.goal, 'wiz-goal') : `<div class="goal-grid">${WIZ_GOALS.map(g => `<button type="button" class="goal-card" data-action="wiz-goal" data-val="${g.id}" aria-pressed="${d.goal === g.id}"><b>${esc(g.title)}</b><span>${esc(g.sub)}</span></button>`).join('')}</div>
         <div class="wiz-field"><span>Vùng muốn ưu tiên (tối đa 2)</span>
           <div class="chip-wrap">${WIZ_FOCUS.map(f => `<button type="button" class="chip" data-action="wiz-focus" data-val="${f.id}" aria-pressed="${d.focus.includes(f.id)}">${esc(f.label)}</button>`).join('')}</div>
-        </div>
+        </div>`}
         <div class="wiz-field"><span>Thời lượng lịch</span>
           <div class="seg">${[[4, '1 tháng'], [13, '3 tháng'], [26, '6 tháng'], [52, '1 năm']].map(([w, lbl]) => `<button type="button" data-action="wiz-weeks" data-val="${w}" aria-pressed="${d.weeks === w}">${lbl}</button>`).join('')}</div>
         </div>
         <label class="wiz-field"><span>Ngày bắt đầu (tự chỉnh về Thứ 2 gần nhất)</span>
           <input type="date" class="wiz-input" data-wiz="startDate" value="${esc(d.startDate)}">
         </label>
-      </div>
-      <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="wiz-next">Tiếp theo ›</button></div>`;
-    } else if (wizStep === 3) {
+      </div>${nav('wiz-next', 'Tiếp theo')}`;
+    } else if (wizStep === 4) {
       const consec = GEN.maxConsecutiveDays(d.trainingDays);
       const countOk = d.trainingDays.length === d.daysPerWeek && d.trainingDays.length <= 6;
-      const suggestedDays = (RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(d.daysPerWeek)]) || [1, 2, 4, 5];
+      const suggestedDays = defaultDaysFor(d.daysPerWeek);
       h += `<h1>Lịch trong tuần</h1><div class="card">
         <div class="wiz-field"><span>Số buổi mỗi tuần (không chọn 7 ngày)</span>
-          <div class="seg">${[3, 4, 5, 6].map(n => `<button type="button" data-action="wiz-dpw" data-val="${n}" aria-pressed="${d.daysPerWeek === n}">${n} buổi</button>`).join('')}</div>
+          <div class="seg">${(yoga ? [2, 3, 4, 5, 6] : [3, 4, 5, 6]).map(n => `<button type="button" data-action="wiz-dpw" data-val="${n}" aria-pressed="${d.daysPerWeek === n}">${n}${yoga ? '' : ' buổi'}</button>`).join('')}</div>
         </div>
         <div class="wiz-field"><span>Chọn đúng ${d.daysPerWeek} thứ tập (đang chọn ${d.trainingDays.length})</span>
           <div class="dow-grid">${WIZ_DOW_ORDER.map(dow => `<button type="button" class="dow-btn" data-action="wiz-dow" data-val="${dow}" aria-pressed="${d.trainingDays.includes(dow)}">${WIZ_DOW_LBL[dow]}</button>`).join('')}</div>
         </div>
-        ${consec >= 3 ? `<div class="warn-box">Bạn đang chọn ${consec} ngày liên tiếp, nên xen ngày nghỉ để cơ hồi phục.
+        ${!yoga && consec >= 3 ? `<div class="warn-box">Bạn đang chọn ${consec} ngày liên tiếp, nên xen ngày nghỉ để cơ hồi phục.
           <div style="margin-top:6px"><button type="button" class="btn sm" data-action="wiz-suggest-days">Gợi ý bộ ngày giãn đều (${suggestedDays.map(x => WIZ_DOW_LBL[x]).join(', ')})</button></div></div>` : ''}
-        <div class="wiz-field"><span>Thời lượng mỗi buổi</span>
-          <div class="seg">${[30, 45, 60].map(m => `<button type="button" data-action="wiz-min" data-val="${m}" aria-pressed="${d.minutes === m}">${m} phút</button>`).join('')}</div>
+        <div class="wiz-field"><span>Thời lượng mỗi buổi${yoga ? ' (phút)' : ''}</span>
+          <div class="seg">${(yoga ? YOGA_MINUTES : [30, 45, 60]).map(m => `<button type="button" data-action="wiz-min" data-val="${m}" aria-pressed="${d.minutes === m}">${m}${yoga ? '' : ' phút'}</button>`).join('')}</div>
         </div>
-      </div>
-      <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="wiz-next" ${countOk ? '' : 'disabled'}>Tiếp theo ›</button></div>`;
-    } else if (wizStep === 4) {
-      h += `<h1>Dụng cụ bạn có</h1><div class="card">
-        <div class="eq-grid">${WIZ_EQUIPMENT.map(eq => `<label class="eq-item"><input type="checkbox" data-wiz-eq="${eq.id}" ${d.equipment.includes(eq.id) || eq.locked ? 'checked' : ''} ${eq.locked ? 'disabled' : ''}><span>${esc(eq.label)}</span></label>`).join('')}</div>
+      </div>${nav('wiz-next', 'Tiếp theo', countOk)}`;
+    } else if (wizStep === 5) {
+      h += `<h1>${gym ? 'Phòng gym của bạn có gì?' : (yoga ? 'Đồ tập yoga bạn có' : 'Dụng cụ bạn có')}</h1><div class="card">
+        ${gym ? gymGearHtml(d.equipment, 'data-wiz-eq') : (yoga ? `<div class="muted small">Không có cũng tập được. Có thêm gạch, dây hay gối thì app nhắc cách dùng để vào tư thế dễ hơn.</div>${propsHtml(d.props, 'data-wiz-prop')}` : `${homeGearHtml(d.equipment, 'data-wiz-eq')}
         <label class="wiz-field"><span>Tạ đơn nặng nhất đang có (kg)</span>
           <input type="number" step="0.5" min="2.5" max="60" class="wiz-input" data-wiz="maxDumbbellKg" value="${esc(d.maxDumbbellKg)}">
-        </label>
-      </div>
-      <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button><button type="button" class="btn primary" data-action="wiz-preview">Xem trước lịch ›</button></div>`;
-    } else if (wizStep === 5 && wizPreview) {
-      const p = wizPreview;
-      const phases = (RULES.phases && RULES.phases[String(p.params.weeks)]) || [];
-      const w1Days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(p.params.startDate, k));
-      const w1Cells = w1Days.map(dt => {
-        const dd = GEN.buildDay(p, dt, CATALOG, RULES, WEIGHTS);
-        return dd.session === 'Nghỉ'
-          ? { d: dt, label: 'Nghỉ', cls: 'rest' }
-          : { d: dt, label: dd.session, cls: 'hi' };
-      });
-      const blk0 = p.blocks[0];
-      const sessKeys = Object.keys(blk0.sessions || {});
-      h += `<h1>Xem trước lịch tập</h1>
-      <div class="card">
-        <label class="wiz-field" style="margin-top:0"><span>Tên lịch (sửa được)</span>
+        </label>`)}
+      </div>${nav('wiz-preview', 'Xem trước lịch')}`;
+    } else if (wizPreview) h += yoga ? renderYogaPreview(wizPreview) : renderGymHomePreview(wizPreview);
+    return h;
+  }
+
+  const previewWarnings = p => (p.warnings && p.warnings.length ? `<div class="warn-box">${p.warnings.map(w => `<div>• ${esc(w)}</div>`).join('')}</div>` : '');
+  const previewButtons = `<div style="display:grid;gap:8px;margin-top:14px">
+        <button type="button" class="btn primary block" data-action="wiz-commit">Bắt đầu lịch này</button>
+        <button type="button" class="btn block" data-action="wiz-reroll">↻ Đổi bài khác</button>
+      </div>`;
+  function previewWeek(p) {
+    const days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(p.params.startDate, k)).map(d => ({ d, day: previewDay(p, d) }));
+    const cells = days.map(({ d, day }) => (!day || day.session === 'Nghỉ' ? { d, label: 'Nghỉ', cls: 'rest' } : { d, label: day.session, cls: 'hi' }));
+    return { days, html: `<div style="margin-top:8px"><div class="small" style="font-weight:700">Tuần 1 mẫu</div>${renderWeekPreview(cells)}</div>` };
+  }
+  const previewHead = (p, place) => `<label class="wiz-field" style="margin-top:0"><span>Tên lịch (sửa được)</span>
           <input type="text" class="wiz-input" data-wiz-name="1" value="${esc(wizEditName)}">
         </label>
         <div class="head-meta" style="margin-top:10px">
+          <span class="badge place" data-tone="${PLACES[place].tone}">${PLACES[place].label}</span>
           <span class="badge accent">${p.params.weeks} tuần</span>
           <span class="badge">${dm(p.params.startDate)} → ${dm(p.endDate)}</span>
           <span class="badge">${p.params.daysPerWeek} buổi/tuần · ${p.params.minutes}p</span>
-        </div>
+        </div>`;
+
+  function renderYogaPreview(p) {
+    const wk = previewWeek(p), train = wk.days.filter(x => x.day && x.day.session !== 'Nghỉ');
+    if (p.params.pregnant || !train.length) {
+      return `<h1>Chưa xếp lịch được</h1><div class="warn-box">${(p.warnings && p.warnings.length ? p.warnings : [PREGNANT_NOTE]).map(esc).join('<br>')}</div>
+        <div class="wiz-nav"><button type="button" class="btn" data-action="wiz-back">‹ Quay lại</button></div>`;
+    }
+    const phases = [];
+    for (let w = 0; w < p.params.weeks; w++) {
+      const d = previewDay(p, addDays(p.params.startDate, w * 7)), last = phases[phases.length - 1];
+      if (!d || !d.phase) continue;
+      if (last && last.name === d.phase) last.to = w + 1; else phases.push({ name: d.phase, from: w + 1, to: w + 1 });
+    }
+    return `<h1>Xem trước lịch yoga</h1>
+      <div class="card">${previewHead(p, 'yoga')}
+        ${phases.length > 1 && phases.length < 9 ? `<div class="muted small" style="margin-top:6px"><b>Giai đoạn:</b> ${phases.map(x => `${esc(x.name)} (T${x.from}${x.to > x.from ? `–${x.to}` : ''})`).join(' · ')}</div>` : ''}
+        ${wk.html}
+      </div>${previewWarnings(p)}
+      <h2>Các buổi trong tuần 1</h2><div class="prev-sess-list">${train.map(({ d, day }, k) => {
+        const rows = poseRows(day.blocks.flatMap(b => b.steps || []));
+        return `<details class="prev-sess" ${k ? '' : 'open'}><summary class="prev-sess-head"><span>${wdLong(d)}</span><span class="badge">${rows.length} tư thế, ${day.estimatedMinutes} phút</span></summary>
+          ${rows.map(r => `<button type="button" class="prev-ex-row" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span class="prev-ex-info"><b>${esc(r.pose)}</b><span>${r.time}</span></span></button>`).join('')}
+        </details>`;
+      }).join('')}</div>${previewButtons.replace('Đổi bài khác', 'Đổi bộ tư thế')}`;
+  }
+
+  function renderGymHomePreview(p) {
+    const gym = placeOf(p) === 'gym';
+    const phases = (RULES.phases && RULES.phases[String(p.params.weeks)]) || [];
+    const wk = previewWeek(p);
+    const blk0 = p.blocks[0];
+    const sessKeys = Object.keys(blk0.sessions || {});
+    return `<h1>Xem trước lịch ${gym ? 'gym' : 'tập'}</h1>
+      <div class="card">${previewHead(p, gym ? 'gym' : 'home')}
         <div class="muted small" style="margin-top:6px"><b>Giai đoạn:</b> ${phases.map(ph => `${esc(ph.name)} (T${ph.from}–${ph.to})`).join(' · ')}</div>
         <div class="muted small" style="margin-top:4px"><b>Gợi ý hằng ngày:</b> Đạm <b>${p.nutrition.proteinG}g</b> · Nước <b>${p.nutrition.waterMl}ml</b> · Bước chân <b>${GEN.formatSteps(p.stepsTarget)}</b></div>
         ${p.params.weeks > 4 ? '<div class="muted small" style="margin-top:4px">Tuần 4, 8, 12… là tuần giảm tải; tuần cuối là tuần kiểm tra.</div>' : `<div class="muted small" style="margin-top:4px">Lịch 1 tháng: không giảm tải; tuần 4 là ${p.params.age !== null && p.params.age < 18 ? 'tuần hoàn thiện' : 'tuần kiểm tra'}.</div>`}
-        <div style="margin-top:8px"><div class="small" style="font-weight:700">Tuần 1 mẫu</div>${renderWeekPreview(w1Cells)}</div>
-      </div>`;
-
-      if (p.warnings && p.warnings.length) {
-        h += `<div class="warn-box">${p.warnings.map(w => `<div>• ${esc(w)}</div>`).join('')}</div>`;
-      }
-
-      h += `<h2>Các buổi tập (Khối 1)</h2><div class="prev-sess-list">${sessKeys.map(sk => {
+        ${wk.html}
+      </div>${previewWarnings(p)}
+      <h2>Các buổi tập (Khối 1)</h2><div class="prev-sess-list">${sessKeys.map(sk => {
         const slots = GEN.effectiveSlotsForWeek(p, 0, sk, 1, CATALOG).slots;
         const dowMatch = Object.entries(blk0.scheduleByDow).find(([, v]) => v === sk);
-        const sampleDate = dowMatch ? w1Days.find(dt => parseISO(dt).getDay() === Number(dowMatch[0])) : p.params.startDate;
-        const sampleDay = sampleDate ? GEN.buildDay(p, sampleDate, CATALOG, RULES, WEIGHTS) : null;
+        const hit = dowMatch ? wk.days.find(x => parseISO(x.d).getDay() === Number(dowMatch[0])) : wk.days[0];
         return `<div class="prev-sess">
-          <div class="prev-sess-head"><span>${esc(sk)}</span><span class="badge">≈ ${sampleDay ? sampleDay.estimatedMinutes : p.params.minutes} phút</span></div>
+          <div class="prev-sess-head"><span>${esc(sk)}</span><span class="badge">≈ ${hit && hit.day ? hit.day.estimatedMinutes : p.params.minutes} phút</span></div>
           ${slots.map((sl, si) => {
-            const m = getMedia(sl.name);
-            const thumb = m ? `<img src="${esc(m.img)}" alt="${esc(sl.name)}" width="48" height="27">` : '';
             const cands = GEN.swapCandidates(p, 0, sk, si, CATALOG, RULES, S.profile || {}, 1);
-            return `<div class="prev-ex-row">${thumb}
+            return `<div class="prev-ex-row">${exThumb(sl.name)}
               <div class="prev-ex-info"><b>${esc(sl.name)}</b><span>${sl.sets} hiệp · ${sl.reps_mode === 'hold_sec' ? `giữ ${sl.reps_min}–${sl.reps_max} giây` : (sl.reps_mode === 'amrap_leave_in_reserve' ? 'chừa 2 lần' : `${sl.reps_min}–${sl.reps_max} lần`)}</span></div>
               ${cands.length ? `<button type="button" class="link small" data-action="swap-ex-sheet" data-prog="preview" data-block-idx="0" data-sess="${esc(sk)}" data-slot="${si}" data-week="1">Đổi bài</button>` : ''}
             </div>`;
           }).join('')}
         </div>`;
-      }).join('')}</div>`;
-
-      h += `<div style="display:grid;gap:8px;margin-top:14px">
-        <button type="button" class="btn primary block" data-action="wiz-commit">Bắt đầu lịch này</button>
-        <button type="button" class="btn block" data-action="wiz-reroll">↻ Đổi bài khác</button>
-      </div>`;
-    }
-    return h;
+      }).join('')}</div>${previewButtons}`;
   }
 
   function renderMore() {
@@ -2752,6 +3259,8 @@
     const reminderTime = (S.profile && S.profile.reminderTime) || '18:00';
     const activeId = (S.programs && S.programs.activeId) || 'tet-2027';
     const customProgs = Object.values((S.programs && S.programs.items) || {});
+    const placeBadge = p => { const k = PLACES[placeOf(p)]; return `<span class="badge place" data-tone="${k.tone}">${UI.icon(k.icon)}${k.label}</span>`; };
+    const progLine = p => (placeOf(p) === 'yoga' ? `${goalName('yoga', p.params.goal)} · ` : '');
     const ap = activeProgram();
     const range = activeRange(todayISO());
     const icsDesc = ap
@@ -2768,6 +3277,7 @@
               <span>Tập đến Tết 2027</span>
               ${activeId === 'tet-2027' ? '<span class="badge good">Đang dùng</span>' : ''}
             </div>
+            <div>${placeBadge(null)}</div>
             <div class="muted small">55 ngày · ${dm(PLAN_START)}–${dm(PLAN_END)} · lịch gốc</div>
             ${activeId !== 'tet-2027' ? `<div class="prog-actions"><button type="button" class="btn sm" data-action="prog-activate" data-prog="tet-2027">Dùng lịch này</button></div>` : ''}
           </div>
@@ -2776,12 +3286,13 @@
               <span>${esc(p.name)}</span>
               ${activeId === p.id ? '<span class="badge good">Đang dùng</span>' : ''}
             </div>
-            <div class="muted small">${p.params.weeks} tuần · ${dm(p.params.startDate)}–${dm(p.endDate || GEN.endDateOf(p.params.startDate, p.params.weeks))} · ${p.params.daysPerWeek} buổi/tuần (${p.params.trainingDays.map(x => WIZ_DOW_LBL[x]).join(', ')}) · ${p.params.minutes}p</div>
+            <div>${placeBadge(p)}</div>
+            <div class="muted small">${esc(progLine(p))}${p.params.weeks} tuần · ${dm(p.params.startDate)}–${dm(p.endDate || GEN.endDateOf(p.params.startDate, p.params.weeks))} · ${p.params.daysPerWeek} buổi/tuần (${p.params.trainingDays.map(x => WIZ_DOW_LBL[x]).join(', ')}) · ${p.params.minutes}p</div>
             <div class="prog-actions">
               ${activeId !== p.id ? `<button type="button" class="btn sm primary" data-action="prog-activate" data-prog="${esc(p.id)}">Dùng lịch này</button>` : ''}
               <button type="button" class="btn sm" data-action="prog-rename" data-prog="${esc(p.id)}">Đổi tên</button>
               <button type="button" class="btn sm" data-action="prog-days-sheet" data-prog="${esc(p.id)}">Đổi ngày tập</button>
-              <button type="button" class="btn sm" data-action="prog-eq-sheet" data-prog="${esc(p.id)}">Đổi dụng cụ/ưu tiên</button>
+              <button type="button" class="btn sm" data-action="prog-eq-sheet" data-prog="${esc(p.id)}">${{ home: 'Đổi dụng cụ/ưu tiên', gym: 'Đổi máy/ưu tiên', yoga: 'Đổi thời lượng/dụng cụ' }[placeOf(p)]}</button>
               <button type="button" class="btn sm ghost" style="color:var(--miss)" data-action="prog-delete" data-prog="${esc(p.id)}">Xóa</button>
             </div>
           </div>`).join('')}
@@ -2818,13 +3329,14 @@
             <span class="badge ${p.status === 'active' ? 'good' : ''}">${p.status === 'active' ? 'Đang mở' : 'Sắp mở'}</span>
           </div>
           <div class="muted small" style="margin-top:2px">${esc(p.subtitle)}</div>
-          <div class="roadmap-eq">${p.equipmentPool.map(eq => `<span>${esc(eq.label)}</span>`).join('')}</div>
+          <div class="roadmap-eq">${p.equipmentPool.slice(0, 8).map(eq => `<span>${esc(eq.label)}</span>`).join('')}${p.equipmentPool.length > 8 ? `<span>và ${p.equipmentPool.length - 8} món khác</span>` : ''}</div>
+          ${p.category !== 'home' ? `<button type="button" class="btn sm" style="margin-top:10px" data-action="open-wizard" data-place="${p.category}">Tạo lịch ${p.category === 'yoga' ? 'yoga' : 'gym'}</button>${p.category === 'yoga' ? ' <button type="button" class="btn sm" data-action="quick-yoga">Tập ngay</button>' : ''}` : ''}
         </div>`).join('')}</div>
       </div>
 
       <h2>Dụng cụ mặc định</h2>
       <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-action="default-mode" data-mode="${k}" aria-pressed="${S.defaultMode === k}">${v}</button>`).join('')}</div>
-      <div class="muted small" style="margin-top:6px">Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>
+      <div class="muted small" style="margin-top:6px">Dùng cho lịch tập tại nhà. Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>
 
       <h2>Mục tiêu đạm và nước</h2>
       <div class="card">
@@ -2897,8 +3409,8 @@
       html += `<div class="prev-sess-list">${cands.map(c => {
         const m = getMedia(c.name);
         return `<div class="prev-ex-row">
-          ${m ? `<img src="${esc(m.img)}" alt="${esc(c.name)}" width="48" height="27">` : ''}
-          <div class="prev-ex-info"><b>${esc(c.name)}</b><span>Mức ${c.level} · ${(m && m.equipment) || ''}</span></div>
+          ${exThumb(c.name)}
+          <div class="prev-ex-info"><b>${esc(c.name)}</b><span>Mức ${c.level} · ${esc(((m || getInfo(c.name)) || {}).equipment || '')}</span></div>
           <button type="button" class="btn sm primary" data-action="apply-swap" data-prog="${esc(progId)}" data-block-idx="${blockIdx}" data-sess="${esc(sessKey)}" data-slot="${slotIdx}" data-week="${effWeek}" data-name="${esc(c.name)}">Chọn</button>
         </div>`;
       }).join('')}</div>`;
@@ -2929,18 +3441,32 @@
   function openEditEqSheet(progId) {
     const prog = S.programs.items && S.programs.items[progId];
     if (!prog) return;
-    const eq = new Set(prog.params.equipment || ['bodyweight']);
+    if (placeOf(prog) === 'yoga') { openEditYogaSheet(progId, prog); return; }
+    const eq = prog.params.equipment || ['bodyweight'], gym = placeOf(prog) === 'gym';
     const foc = new Set(prog.params.focus || []);
     const notStarted = todayISO() < prog.params.startDate;
     openSheet(`<h3>Đổi dụng cụ / ưu tiên</h3>
       <div class="muted small">${notStarted ? 'Lịch chưa bắt đầu — thay đổi sẽ dựng lại toàn bộ lịch.' : `Dựng lại từ tuần hiện tại (tuần ${currentWeekOf(prog)}) trở đi; các tuần đã qua giữ nguyên.`}</div>
-      <div class="eq-grid">${WIZ_EQUIPMENT.map(item => `<label class="eq-item"><input type="checkbox" data-edit-eq="${item.id}" ${eq.has(item.id) || item.locked ? 'checked' : ''} ${item.locked ? 'disabled' : ''}><span>${esc(item.label)}</span></label>`).join('')}</div>
+      ${gym ? gymGearHtml(eq, 'data-edit-eq') : homeGearHtml(eq, 'data-edit-eq')}
       <div class="wiz-field"><span>Vùng ưu tiên (tối đa 2)</span>
         <div class="chip-wrap">${WIZ_FOCUS.map(f => `<button type="button" class="chip" data-action="edit-focus-toggle" data-val="${f.id}" aria-pressed="${foc.has(f.id)}">${esc(f.label)}</button>`).join('')}</div>
       </div>
       <div class="wiz-nav">
         <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button>
         <button type="button" class="btn primary" data-action="save-edit-eq" data-prog="${esc(progId)}">${notStarted ? 'Áp dụng ngay' : 'Áp dụng từ tuần hiện tại'}</button>
+      </div>`);
+  }
+
+  function openEditYogaSheet(progId, prog) {
+    const p = prog.params, notStarted = todayISO() < p.startDate;
+    openSheet(`<h3>Đổi thời lượng / dụng cụ</h3>
+      <div class="muted small">${notStarted ? 'Lịch chưa bắt đầu, thay đổi áp dụng cho cả lịch.' : 'Áp dụng từ ngày mai. Các buổi đã qua và buổi hôm nay giữ nguyên.'}</div>
+      <div class="wiz-field"><span>Thời lượng mỗi buổi (phút)</span>${minutesSeg(YOGA_MINUTES, p.minutes, 'pick-one')}</div>
+      <div class="wiz-field"><span>Mục tiêu</span>${yogaGoalCards(p.goal, 'pick-one')}</div>
+      <div class="wiz-field"><span>Đồ tập đang có</span>${propsHtml(p.props || [], 'data-edit-prop')}</div>
+      <div class="wiz-nav">
+        <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button>
+        <button type="button" class="btn primary" data-action="save-edit-yoga" data-prog="${esc(progId)}">Lưu thay đổi</button>
       </div>`);
   }
 
@@ -2974,12 +3500,15 @@
     const b = buddyStats();
     const levelUp = b.into === 0 && b.n > 0;
     const newFit = OUTFITS.find(o => o.at && o.at === b.n);
+    const yoga = !!(s && s.day && s.day.kind === 'yoga');
+    const tiles = yoga
+      ? [[`${s.day.estimatedMinutes} phút`, 'Thời gian tập'], [poseRows(s.day.blocks.flatMap(x => x.steps || [])).length, 'Tư thế trong buổi']]
+      : [[st.setsDone, 'Hiệp đã xong'], [st.volumeKg ? `${fmt(st.volumeKg)} kg` : 'Tay không', 'Tổng tạ đã nâng']];
     openSheet(`<div class="sum-stage" data-tone="${sessionTone(s && s.day, false)}">${buddyCanvas('cheer,flip,dance,laugh', 'sum-buddy')}</div>
       <h3 class="sum-title">${levelUp ? `${esc(buddyName())} lên cấp ${b.level}!` : 'Xong buổi rồi!'}</h3>
       <div class="muted sum-sub">Buổi ${esc(sessionName(s))} đã xong. ${newFit ? `Mở mới: ${newFit.name}.` : `${b.left} buổi nữa ${esc(buddyName())} lên cấp ${b.level + 1}.`}</div>
       <div class="summary-grid">
-        <div class="summary-tile"><b>${st.setsDone}</b><span>Hiệp đã xong</span></div>
-        <div class="summary-tile"><b>${st.volumeKg ? fmt(st.volumeKg) + ' kg' : 'Tay không'}</b><span>Tổng tạ đã nâng</span></div>
+        ${tiles.map(([v, k]) => `<div class="summary-tile"><b>${v}</b><span>${k}</span></div>`).join('')}
         <div class="summary-tile"><b>${streak} ngày</b><span>Chuỗi không bỏ buổi</span></div>
         <div class="summary-tile"><b>${score}/4</b><span>Điểm ngày</span></div>
       </div>
@@ -3054,6 +3583,47 @@
         break;
       }
       case 'open-ex': openExerciseModal(el.dataset.name); break;
+      case 'open-pose': openPoseModal(el.dataset.pose); break;
+      case 'yoga-light': toggleYogaLight(el.dataset.date); break;
+      case 'yoga-start': {
+        const s = sessionFor(date);
+        if (s && s.day) startYoga({ date, day: s.day, only: bi !== undefined ? +bi : null });
+        break;
+      }
+      case 'quick-yoga': openQuickYoga(true); break;
+      case 'quick-min': quick.minutes = +el.dataset.val; openQuickYoga(); break;
+      case 'quick-goal': quick.goal = el.dataset.val; openQuickYoga(); break;
+      case 'quick-preg': quick.pregnant = !quick.pregnant; openQuickYoga(); break;
+      case 'quick-reroll': quick.seed += 137; openQuickYoga(); break;
+      case 'quick-start':
+        if (quick.pregnant || !quick.day) break;
+        closeSheet();
+        startYoga({ date: todayISO(), day: quick.day, quick: { goal: quick.goal } });
+        break;
+      case 'weight-step': onWeightStep(+bi, +el.dataset.kg); break;
+      case 'pick-one':
+        el.parentElement.querySelectorAll('[data-action="pick-one"]').forEach(x => x.setAttribute('aria-pressed', x === el));
+        break;
+      case 'save-edit-yoga': {
+        const p = S.programs.items && S.programs.items[el.dataset.prog];
+        if (!p) break;
+        const [mins, goal] = [...document.querySelectorAll('#sheet [data-action="pick-one"][aria-pressed="true"]')].map(x => x.dataset.val);
+        const props = [...document.querySelectorAll('#sheet [data-edit-prop]:checked')].map(x => x.dataset.editProp);
+        patchYogaProgram(p, { minutes: +mins, goal, props }, todayISO() < p.params.startDate ? p.params.startDate : addDays(todayISO(), 1));
+        S.profile.yogaProps = props;
+        clearDayCache(); save(); closeSheet(); rerender();
+        toast('Đã cập nhật lịch yoga');
+        break;
+      }
+      case 'gym-preset': {
+        const pre = GYM_PRESETS.find(x => x.id === el.dataset.val);
+        if (!pre) break;
+        if (el.closest('#sheet')) {
+          document.querySelectorAll('#sheet [data-edit-eq]').forEach(x => { x.checked = x.dataset.editEq.split(',').some(id => pre.equipment.includes(id)); });
+          syncGearSheet();
+        } else if (wizDraft) { wizDraft.equipment = gearOf(pre); rerender(); }
+        break;
+      }
       case 'close-lightbox': closeLightbox(); break;
       case 'set-lr': onSetLR(el); break;
       case 'measure-today': {
@@ -3150,6 +3720,7 @@
         });
         break;
       }
+      case 'lib-place': libPlace = el.dataset.val; libGroup = libEquip = 'Tất cả'; rerender(); break;
       case 'lib-group': libGroup = el.dataset.val; rerender(); break;
       case 'lib-equip': libEquip = el.dataset.val; rerender(); break;
       case 'ba-angle': baAngle = el.dataset.angle; hydrateBeforeAfter(); break;
@@ -3199,7 +3770,7 @@
         else { iv.paused = true; iv.pausedLeft = iv.phaseEnd - Date.now(); el.textContent = 'Tiếp tục'; }
         break;
       case 'iv-skip': skipIntervalStep(); break;
-      case 'iv-stop': stopInterval(); break;
+      case 'iv-stop': { const f = iv.opts.onStop; stopInterval(); if (f) f(); break; }
       case 'timer-add': timer.end += 15000; timer.total += 15; timer.beeped = false; $('#timer').classList.remove('over'); timerBuddy('rest'); tickTimer(); break;
       case 'timer-stop': stopRest(); break;
       case 'habit': {
@@ -3342,18 +3913,19 @@
       case 'cal-month-next':
         if (calMonth) { calMonth = shiftMonth(calMonth, 1); rerender(); }
         break;
-      case 'open-wizard': openWizard(); break;
+      case 'open-wizard': closeSheet(); openWizard(el.dataset.place); break;
+      case 'wiz-place': if (wizDraft) { setWizPlace(el.dataset.val); wizStep = 2; render(true); window.scrollTo(0, 0); } break;
       case 'wiz-back':
         if (wizStep <= 1) { wizStep = 0; wizDraft = null; wizPreview = null; }
         else wizStep -= 1;
         render(true); window.scrollTo(0, 0);
         break;
       case 'wiz-next':
-        if (wizStep === 3 && (!wizDraft || wizDraft.trainingDays.length !== wizDraft.daysPerWeek)) {
+        if (wizStep === 4 && (!wizDraft || wizDraft.trainingDays.length !== wizDraft.daysPerWeek)) {
           toast(`Vui lòng chọn đúng ${wizDraft.daysPerWeek} ngày tập`);
           break;
         }
-        if (wizStep < 4) { wizStep += 1; render(true); window.scrollTo(0, 0); }
+        if (wizStep < WIZ_LAST - 1) { wizStep += 1; render(true); window.scrollTo(0, 0); }
         break;
       case 'wiz-gender': if (wizDraft) { wizDraft.gender = el.dataset.val; rerender(); } break;
       case 'wiz-level': if (wizDraft) { wizDraft.level = el.dataset.val; rerender(); } break;
@@ -3380,7 +3952,7 @@
         if (wizDraft) {
           const n = +el.dataset.val;
           wizDraft.daysPerWeek = n;
-          wizDraft.trainingDays = [...((RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(n)]) || [1, 3, 5])];
+          wizDraft.trainingDays = defaultDaysFor(n);
           rerender();
         }
         break;
@@ -3402,7 +3974,7 @@
         break;
       case 'wiz-suggest-days':
         if (wizDraft) {
-          wizDraft.trainingDays = [...((RULES.defaultTrainingDays && RULES.defaultTrainingDays[String(wizDraft.daysPerWeek)]) || [1, 3, 5])];
+          wizDraft.trainingDays = defaultDaysFor(wizDraft.daysPerWeek);
           rerender();
         }
         break;
@@ -3415,11 +3987,11 @@
           wizDraft.seed = (Number(wizDraft.seed) || 1) + 137;
           buildWizardPreview();
           rerender();
-          toast('Đã đổi tổ hợp bài mới');
+          toast(wizDraft.place === 'yoga' ? 'Đã đổi bộ tư thế' : 'Đã đổi tổ hợp bài mới');
         }
         break;
       case 'wiz-commit':
-        if (wizPreview && wizDraft) {
+        if (wizPreview && wizDraft && !wizPreview.params.pregnant) {
           const id = `prog_${Date.now()}`;
           const finalName = (wizEditName || wizPreview.params.name || 'Lịch tập mới').trim();
           const savedProg = Object.assign({}, wizPreview, {
@@ -3434,16 +4006,19 @@
           S.programs = S.programs || { activeId: 'tet-2027', items: {} };
           S.programs.items[id] = savedProg;
           S.programs.activeId = id;
-          S.profile = Object.assign(S.profile || {}, {
-            gender: savedProg.params.gender,
-            weightKg: savedProg.params.weightKg,
-            heightCm: savedProg.params.heightCm,
-            level: savedProg.params.level,
-            age: savedProg.params.age,
-            limitations: [...savedProg.params.limitations],
-            focus: [...savedProg.params.focus],
-            equipment: [...savedProg.params.equipment],
+          const kind = placeOf(savedProg), pp = savedProg.params, prof0 = S.profile || {};
+          S.profile = Object.assign(prof0, {
+            gender: pp.gender,
+            weightKg: pp.weightKg,
+            heightCm: pp.heightCm,
+            level: pp.level,
+            age: pp.age,
+            // Lịch tạ không hỏi về cổ nên giữ lại điều đã khai ở lịch yoga
+            limitations: [...(pp.limitations || []), ...(kind !== 'yoga' && (prof0.limitations || []).includes('neck') ? ['neck'] : [])],
+          }, kind === 'yoga' ? { yogaProps: [...(pp.props || [])] } : {
+            focus: [...pp.focus],
             stepsTarget: savedProg.stepsTarget,
+            [kind === 'gym' ? 'gymEquipment' : 'equipment']: [...pp.equipment],
           });
           // Không ghi đè S.goals của lịch Tết (mỗi lịch tự tạo có mục tiêu đạm/nước riêng theo goalsFor(date))
           clearDayCache();
@@ -3503,6 +4078,12 @@
         if (!p || editDaysBuf.length !== p.params.daysPerWeek) break;
         const curWeek = Math.max(1, Math.floor(diffDays(p.params.startDate, todayISO()) / 7) + 1);
         const fromWeek = todayISO() < p.params.startDate ? 1 : curWeek + 1;
+        if (placeOf(p) === 'yoga') {
+          patchYogaProgram(p, { trainingDays: [...editDaysBuf] }, addDays(p.params.startDate, (fromWeek - 1) * 7));
+          clearDayCache(); save(); closeSheet(); rerender();
+          toast(`Đã đổi ngày tập, áp dụng từ tuần ${fromWeek}`);
+          break;
+        }
         const sessKeys = Object.keys(p.blocks[0].sessions || {});
         const sched = GEN.scheduleSessionsToDays(sessKeys, editDaysBuf, p.params.goal, RULES);
         p.params.trainingDays = [...editDaysBuf];
@@ -3526,8 +4107,8 @@
       case 'save-edit-eq': {
         const p = S.programs.items && S.programs.items[el.dataset.prog];
         if (!p) break;
-        const eq = ['bodyweight'];
-        document.querySelectorAll('#sheet [data-edit-eq]:checked').forEach(inp => { if (!eq.includes(inp.dataset.editEq)) eq.push(inp.dataset.editEq); });
+        const eq = checkedGear();
+        if (placeOf(p) === 'gym') S.profile.gymEquipment = eq;
         const focus = [];
         document.querySelectorAll('#sheet [data-action="edit-focus-toggle"][aria-pressed="true"]').forEach(btn => focus.push(btn.dataset.val));
         const excluded = [...new Set([...(p.params.excluded || []), ...((S.profile && S.profile.excluded) || [])])];
@@ -3596,6 +4177,16 @@
       default: break;
     }
   });
+
+  // Dụng cụ đang tick trong tờ "Đổi dụng cụ"
+  const gearOf = pre => ['bodyweight', ...GYM_GEAR.flatMap(g => g.items).filter(it => it.ids.some(id => pre.equipment.includes(id))).flatMap(it => it.ids)];
+  const checkedGear = () => [...new Set(['bodyweight', ...[...document.querySelectorAll('#sheet [data-edit-eq]:checked')].flatMap(x => x.dataset.editEq.split(','))])];
+  function syncGearSheet() {
+    const list = checkedGear(), all = document.querySelectorAll('#sheet [data-edit-eq]');
+    document.querySelectorAll('#sheet [data-action="gym-preset"]').forEach(b => b.setAttribute('aria-pressed', samePreset(list, GYM_PRESETS.find(p => p.id === b.dataset.val))));
+    const n = $('#gear-count');
+    if (n) n.textContent = `Đang chọn ${[...all].filter(x => x.checked).length}/${all.length}. Bỏ tick món phòng tập của bạn không có.`;
+  }
 
   function completeSet(i, k, setRowEl) {
     const date = curDate;
@@ -3719,6 +4310,8 @@
         if (pl) pl.innerHTML = renderPlateSVG(wVal) || esc(platesText(wVal));
         const wu50 = document.getElementById(`wu-w50-${i}`);
         const wu75 = document.getElementById(`wu-w75-${i}`);
+        const ws = document.getElementById(`ws-${i}`);
+        if (ws) ws.innerHTML = renderWeightSteps(curDate, i, v.name, entry.sets, '');
         if (k === 0 && wu50 && wu75 && wVal) {
           const m50 = nearestStepKg(wVal * 0.5, modeFor(curDate));
           const m75 = nearestStepKg(wVal * 0.75, modeFor(curDate));
@@ -3770,7 +4363,7 @@
       const res = document.getElementById('lib-results');
       const cnt = document.getElementById('lib-count');
       if (res) res.innerHTML = renderLibraryCards();
-      if (cnt) cnt.textContent = `Đang hiện ${filterLibraryList().length} bài`;
+      if (cnt) cnt.textContent = libCountText();
     } else if (el.dataset.goal) {
       const k = el.dataset.goal;
       S.goals = S.goals || { protein: 100, water: 2000, weight: null, waist: null };
@@ -3811,12 +4404,18 @@
   document.addEventListener('change', ev => {
     const el = ev.target;
     if (el.dataset.wizEq && wizDraft) {
-      const id = el.dataset.wizEq;
-      if (id !== 'bodyweight') {
-        if (el.checked && !wizDraft.equipment.includes(id)) wizDraft.equipment.push(id);
-        if (!el.checked) wizDraft.equipment = wizDraft.equipment.filter(x => x !== id);
-      }
+      el.dataset.wizEq.split(',').filter(id => id !== 'bodyweight').forEach(id => {
+        wizDraft.equipment = wizDraft.equipment.filter(x => x !== id);
+        if (el.checked) wizDraft.equipment.push(id);
+      });
+      if (wizDraft.place === 'gym') rerender();
     }
+    if (el.dataset.wizProp && wizDraft) {
+      wizDraft.props = wizDraft.props.filter(x => x !== el.dataset.wizProp);
+      if (el.checked) wizDraft.props.push(el.dataset.wizProp);
+    }
+    if (el.dataset.wizFlag && wizDraft) { wizDraft[el.dataset.wizFlag] = el.checked; rerender(); }
+    if (el.dataset.editEq && document.querySelector('#sheet [data-action="gym-preset"]')) syncGearSheet();
     if ((el.dataset.measure || el.dataset.goal === 'weight' || el.dataset.goal === 'waist') && tab === 'progress') rerender();
     if (el.dataset.action === 'import' && el.files && el.files[0]) { importBackup(el.files[0]); el.value = ''; }
     if (el.dataset.action === 'ba-before') { baBefore = el.value; hydrateBeforeAfter(); }
@@ -3832,7 +4431,7 @@
   async function precacheAllMedia() {
     const btn = document.getElementById('precache-btn');
     const status = document.getElementById('precache-status');
-    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).filter(Boolean)), ...(window.BuddyClips ? BuddyClips.urls() : [])];
+    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).concat(Object.keys(POSES).map(name => (poseMedia(name) || {}).img)).filter(Boolean)), ...(window.BuddyClips ? BuddyClips.urls() : [])];
     if (!('caches' in window)) { toast('Trình duyệt không hỗ trợ lưu cache offline'); return; }
     if (btn) btn.disabled = true;
     try {
