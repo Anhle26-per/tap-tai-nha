@@ -156,7 +156,8 @@
         "shoulders"
       ],
       "order": 20,
-      "flow_secs": 15
+      "flow_secs": 15,
+      "pos_text": "Chống tay"
     },
     "Hạ người bốn điểm": {
       "slug": "chaturanga",
@@ -185,7 +186,8 @@
         "core",
         "shoulders"
       ],
-      "flow_secs": 10
+      "flow_secs": 10,
+      "pos_text": "Chống tay"
     },
     "Rắn hổ mang": {
       "slug": "ran-ho-mang",
@@ -750,7 +752,8 @@
       ],
       "counter": [
         "Em bé"
-      ]
+      ],
+      "pos_text": "Chống tay"
     },
     "Châu chấu": {
       "slug": "chau-chau",
@@ -1201,7 +1204,9 @@
       "strict_level": true,
       "needs": [
         "bolster"
-      ]
+      ],
+      "caution": "Bỏ qua nếu bạn bị huyết áp cao, tăng nhãn áp, bệnh võng mạc, đau cổ hoặc hay chóng mặt.",
+      "pos_text": "Lộn ngược"
     },
     "Nằm vặn mình": {
       "slug": "nam-van-minh",
@@ -1379,12 +1384,1110 @@
       ],
       "order": 99,
       "gentle": true
+    },
+    "Bán nguyệt": {
+      "slug": "ban-nguyet",
+      "position": "stand",
+      "level": 2,
+      "per_side": true,
+      "secs": 25,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [
+        "Mông",
+        "Đùi sau",
+        "Sườn"
+      ],
+      "cue": "Từ Tam giác, co gối trước, chống tay xuống trước mũi chân rồi nhấc chân sau ngang hông. Duỗi chân trụ, mở ngực sang bên, tay kia chỉ lên trần.",
+      "breath_cue": "Thở đều, nhìn một điểm yên dưới sàn.",
+      "mistakes": "Tránh dồn hết người lên tay chống hoặc khóa cứng gối trụ.",
+      "easier": "Tam giác",
+      "prop_cue": "Dựng gạch dưới tay chống để ngực mở được mà không phải cúi sâu.",
+      "hold": "active",
+      "areas": [
+        "balance",
+        "legs",
+        "sides"
+      ],
+      "order": 9.2,
+      "peak": true,
+      "prep": [
+        "Tam giác",
+        "Cái cây"
+      ],
+      "counter": [
+        "Gập người về trước",
+        "Em bé"
+      ]
+    },
+    "Lunge cao xoay người": {
+      "slug": "lunge-cao-xoay",
+      "position": "stand",
+      "level": 2,
+      "per_side": true,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "lower_back",
+        "knee"
+      ],
+      "muscles": [
+        "Đùi trước",
+        "Mông",
+        "Lưng",
+        "Cơ lõi"
+      ],
+      "cue": "Bước dài một chân, gối trước gập trên mắt cá, chân sau duỗi, gót nhấc. Chắp tay trước ngực, xoay thân sang phía gối trước, khuỷu tựa ngoài đùi.",
+      "breath_cue": "Hít vào vươn dài lưng, thở ra xoay thêm một chút.",
+      "mistakes": "Tránh gù lưng để xoay hoặc để gối trước đổ vào trong.",
+      "easier": "Chiến binh 1",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "legs",
+        "twist",
+        "balance"
+      ],
+      "order": 6.4,
+      "deep_twist": true
+    },
+    "Chiến binh khiêm nhường": {
+      "slug": "chien-binh-khiem-nhuong",
+      "position": "stand",
+      "level": 2,
+      "per_side": true,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "knee",
+        "shoulder"
+      ],
+      "muscles": [
+        "Đùi trước",
+        "Hông",
+        "Vai"
+      ],
+      "cue": "Từ Chiến binh 1, đan tay sau lưng, mở ngực rồi cúi thân vào phía trong gối trước. Gối trước vẫn gập, chân sau duỗi, đầu thả lỏng.",
+      "breath_cue": "Hít vào mở ngực, thở ra cúi xuống sâu hơn.",
+      "mistakes": "Tránh đè vai lên gối hoặc để gối trước đổ vào trong.",
+      "easier": "Chiến binh 1",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "legs",
+        "hips",
+        "shoulders"
+      ],
+      "order": 5.6
+    },
+    "Vòng hoa": {
+      "slug": "vong-hoa",
+      "position": "stand",
+      "level": 2,
+      "per_side": false,
+      "secs": 30,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [
+        "Hông",
+        "Đùi trong",
+        "Mắt cá chân"
+      ],
+      "cue": "Đứng rộng hơn hông, mũi chân xoay ra, ngồi xổm sâu xuống. Chắp tay trước ngực, khuỷu đẩy nhẹ hai gối ra, lưng vươn dài, gót cố chạm sàn.",
+      "breath_cue": "Hít vào vươn ngực lên, thở ra thả nặng hông xuống.",
+      "mistakes": "Tránh gù lưng hoặc để gối đổ vào trong.",
+      "easier": "Nữ thần",
+      "prop_cue": "Ngồi lên một hai viên gạch nếu gót chưa chạm sàn hoặc gối thấy căng.",
+      "hold": "active",
+      "areas": [
+        "hips",
+        "legs"
+      ],
+      "order": 11.2
+    },
+    "Cá heo": {
+      "slug": "ca-heo",
+      "position": "prone",
+      "level": 2,
+      "per_side": false,
+      "secs": 25,
+      "props": [],
+      "stress": [
+        "shoulder"
+      ],
+      "muscles": [
+        "Vai",
+        "Lưng trên",
+        "Đùi sau"
+      ],
+      "cue": "Chống hai cẳng tay song song, khuỷu ngay dưới vai, đẩy hông lên cao như Chó úp mặt. Ép cẳng tay xuống sàn, vai xa tai, gối có thể hơi co.",
+      "breath_cue": "Thở ra ép cẳng tay xuống, hông nâng thêm.",
+      "mistakes": "Tránh để khuỷu trượt rộng ra hoặc dồn vai sụp về sàn.",
+      "easier": "Chó úp mặt",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "shoulders",
+        "core",
+        "hamstrings"
+      ],
+      "order": 20.6,
+      "pos_text": "Chống tay"
+    },
+    "Thằn lằn": {
+      "slug": "than-lan",
+      "position": "kneel",
+      "level": 2,
+      "per_side": true,
+      "secs": 40,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [
+        "Hông",
+        "Hông trước",
+        "Đùi trong"
+      ],
+      "cue": "Từ Lunge thấp, đặt cả hai tay phía trong bàn chân trước, gối sau chạm thảm. Hạ hông xuống từ từ, thoải mái thì chống cẳng tay, ngực vẫn hướng tới trước.",
+      "breath_cue": "Thở ra dài, để hông nặng dần xuống thảm.",
+      "mistakes": "Tránh gù lưng hoặc ép hông xuống khi thấy đau nhói.",
+      "easier": "Lunge thấp",
+      "prop_cue": "Kê cẳng tay lên gạch khi chưa chạm được thảm.",
+      "hold": "passive",
+      "areas": [
+        "hips",
+        "quads"
+      ],
+      "order": 25.2
+    },
+    "Xoạc nửa": {
+      "slug": "xoac-nua",
+      "position": "kneel",
+      "level": 2,
+      "per_side": true,
+      "secs": 40,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [
+        "Đùi sau",
+        "Bắp chân"
+      ],
+      "cue": "Quỳ một gối, hông ở trên gối sau, duỗi chân trước ra, gót chạm thảm, mũi chân kéo về mình. Lưng thẳng, gập từ hông về phía trước.",
+      "breath_cue": "Hít vào vươn dài lưng, thở ra gập thêm từ hông.",
+      "mistakes": "Tránh gù lưng hoặc khóa cứng gối của chân đang duỗi.",
+      "easier": "Nằm kéo chân với dây",
+      "prop_cue": "Đặt gạch hai bên chân trước để chống tay, giữ lưng thẳng.",
+      "hold": "passive",
+      "areas": [
+        "hamstrings"
+      ],
+      "order": 25.6
+    },
+    "Cánh cổng": {
+      "slug": "canh-cong",
+      "position": "kneel",
+      "level": 2,
+      "per_side": true,
+      "secs": 30,
+      "props": [],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [
+        "Sườn",
+        "Đùi trong",
+        "Hông"
+      ],
+      "cue": "Quỳ thẳng, duỗi một chân sang ngang, bàn chân ép thảm. Tay cùng bên trượt dọc chân, tay kia vươn qua đầu, nghiêng cả thân sang phía chân duỗi.",
+      "breath_cue": "Hít vào vươn dài sườn, thở ra nghiêng thêm.",
+      "mistakes": "Tránh đổ ngực về trước hoặc tì nặng lên gối chân duỗi.",
+      "easier": "Ngồi vặn mình",
+      "prop_cue": "",
+      "hold": "passive",
+      "areas": [
+        "sides",
+        "hips"
+      ],
+      "order": 27.2
+    },
+    "Ngồi gập góc rộng": {
+      "slug": "ngoi-goc-rong",
+      "position": "seated",
+      "level": 2,
+      "per_side": false,
+      "secs": 45,
+      "props": [
+        "bolster"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [
+        "Đùi trong",
+        "Đùi sau",
+        "Lưng"
+      ],
+      "cue": "Ngồi mở rộng hai chân vừa sức, gối và mũi chân hướng lên trần. Vươn dài lưng rồi bò hai tay ra trước, gập từ hông, dừng khi lưng bắt đầu gù.",
+      "breath_cue": "Hít vào vươn dài, thở ra bò tay thêm một chút.",
+      "mistakes": "Tránh để gối đổ vào trong hoặc nhún nhảy để xuống sâu.",
+      "easier": "Con bướm",
+      "prop_cue": "Ngồi lên mép chăn gấp để hông nghiêng tới trước dễ hơn.",
+      "hold": "passive",
+      "areas": [
+        "hamstrings",
+        "hips"
+      ],
+      "order": 36.4
+    },
+    "Con cá": {
+      "slug": "con-ca",
+      "position": "supine",
+      "level": 2,
+      "per_side": false,
+      "secs": 30,
+      "props": [
+        "bolster"
+      ],
+      "stress": [
+        "neck",
+        "lower_back"
+      ],
+      "muscles": [
+        "Ngực",
+        "Cổ trước",
+        "Lưng trên"
+      ],
+      "cue": "Nằm ngửa, hai tay dưới hông, ép khuỷu xuống thảm để nâng ngực. Ngả đầu nhẹ, đỉnh đầu chỉ chạm hờ thảm, trọng lượng nằm ở khuỷu.",
+      "breath_cue": "Hít vào cho ngực căng lên, thở ra vẫn giữ ngực mở.",
+      "mistakes": "Tránh dồn trọng lượng lên đầu và cổ.",
+      "easier": "Cây cầu yoga",
+      "prop_cue": "Kê gối ôm dọc sống lưng rồi nằm lên, đầu có chỗ tựa thì rất dễ chịu.",
+      "hold": "passive",
+      "areas": [
+        "chest",
+        "spine"
+      ],
+      "order": 43.4
+    },
+    "Con quạ": {
+      "slug": "con-qua",
+      "position": "prone",
+      "level": 3,
+      "per_side": false,
+      "secs": 20,
+      "props": [
+        "block",
+        "bolster"
+      ],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [
+        "Vai",
+        "Tay",
+        "Cơ lõi"
+      ],
+      "cue": "Ngồi xổm, chống tay rộng bằng vai, tì gối lên bắp tay sau. Nhìn tới trước, nghiêng người cho nặng vào tay rồi nhấc từng bàn chân lên khỏi sàn.",
+      "breath_cue": "Thở ngắn và đều, siết bụng khi thở ra.",
+      "mistakes": "Tránh cúi đầu nhìn xuống chân hoặc nhảy bật lên.",
+      "easier": "Plank cao",
+      "prop_cue": "Đứng lên gạch để nhấc chân dễ hơn.",
+      "hold": "active",
+      "areas": [
+        "core",
+        "shoulders",
+        "balance"
+      ],
+      "order": 22.2,
+      "peak": true,
+      "prep": [
+        "Vòng hoa",
+        "Plank cao",
+        "Hạ người bốn điểm"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "prop_alt": {
+        "bolster": "Đặt gối trước mặt để đỡ sợ ngã khi nghiêng tới."
+      },
+      "pos_text": "Chống tay"
+    },
+    "Vũ công": {
+      "slug": "vu-cong",
+      "position": "stand",
+      "level": 3,
+      "per_side": true,
+      "secs": 25,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "lower_back",
+        "shoulder"
+      ],
+      "muscles": [
+        "Đùi trước",
+        "Ngực",
+        "Mông",
+        "Cơ lõi"
+      ],
+      "cue": "Đứng một chân, tay cùng bên nắm mắt cá chân sau, tay kia vươn tới trước. Đạp chân sau vào tay để ngực nâng lên, thân chỉ hơi nghiêng tới.",
+      "breath_cue": "Hít vào nâng ngực, thở ra đạp chân ra sau.",
+      "mistakes": "Tránh mở hông sang bên hoặc cúi gập thân xuống.",
+      "easier": "Cái cây",
+      "prop_cue": "Vòng dây qua cổ chân sau khi tay chưa với tới.",
+      "hold": "active",
+      "areas": [
+        "balance",
+        "chest",
+        "quads"
+      ],
+      "order": 10.4,
+      "peak": true,
+      "prep": [
+        "Cái cây",
+        "Lunge thấp"
+      ],
+      "counter": [
+        "Gập người về trước",
+        "Em bé"
+      ]
+    },
+    "Tam giác xoay": {
+      "slug": "tam-giac-xoay",
+      "position": "stand",
+      "level": 3,
+      "per_side": true,
+      "secs": 25,
+      "props": [
+        "block"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [
+        "Đùi sau",
+        "Lưng",
+        "Cơ lõi"
+      ],
+      "cue": "Hai chân duỗi, bước vừa phải, hông hướng về chân trước. Vươn dài lưng, gập tới, đặt tay đối bên cạnh bàn chân trước rồi xoay ngực, tay kia lên trần.",
+      "breath_cue": "Hít vào vươn dài lưng, thở ra xoay ngực.",
+      "mistakes": "Tránh gù lưng để tay chạm sàn hoặc để hông lệch hẳn.",
+      "easier": "Tam giác",
+      "prop_cue": "Dựng gạch trong bàn chân trước để chống tay, lưng sẽ thẳng hơn.",
+      "hold": "active",
+      "areas": [
+        "twist",
+        "hamstrings",
+        "balance"
+      ],
+      "order": 8.6,
+      "deep_twist": true
+    },
+    "Đứng nắm ngón chân": {
+      "slug": "dung-nam-ngon-chan",
+      "position": "stand",
+      "level": 3,
+      "per_side": true,
+      "secs": 25,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [
+        "Đùi sau",
+        "Hông trước",
+        "Cơ lõi"
+      ],
+      "cue": "Đứng một chân, co gối kia lên, hai ngón tay móc ngón chân cái rồi duỗi chân ra trước tới mức còn đứng thẳng. Tay kia chống hông, vai thả xa tai.",
+      "breath_cue": "Thở đều, thở ra duỗi chân thêm chút.",
+      "mistakes": "Tránh gù lưng hoặc ngả ra sau để kéo chân cao.",
+      "easier": "Cái cây",
+      "prop_cue": "Vòng dây qua lòng bàn chân, nắm dây thay cho nắm ngón chân.",
+      "hold": "active",
+      "areas": [
+        "balance",
+        "hamstrings",
+        "legs"
+      ],
+      "order": 10.7
+    },
+    "Plank nghiêng nâng chân": {
+      "slug": "plank-nghieng-nang-chan",
+      "position": "prone",
+      "level": 3,
+      "per_side": true,
+      "secs": 20,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [
+        "Sườn",
+        "Vai",
+        "Mông"
+      ],
+      "cue": "Vào Plank nghiêng, tay thẳng dưới vai, hông nâng cao. Khi đã vững mới nhấc chân trên lên cao hơn hông, tay trên chỉ lên trần, thân vẫn thành một đường.",
+      "breath_cue": "Thở đều, siết sườn khi thở ra.",
+      "mistakes": "Tránh để hông tụt hoặc vai sụp về phía tai.",
+      "easier": "Plank nghiêng yoga",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "core",
+        "sides",
+        "shoulders"
+      ],
+      "order": 21.8,
+      "pos_text": "Chống tay"
+    },
+    "Thuyền mở chân": {
+      "slug": "thuyen-mo-chan",
+      "position": "seated",
+      "level": 3,
+      "per_side": false,
+      "secs": 20,
+      "props": [],
+      "stress": [
+        "lower_back"
+      ],
+      "muscles": [
+        "Bụng",
+        "Đùi sau",
+        "Đùi trong"
+      ],
+      "cue": "Ngồi co gối, nắm hai ngón chân cái, ngả nhẹ ra sau tìm điểm thăng bằng. Duỗi từng chân ra hai bên cao ngang mắt, ngực mở, lưng vẫn thẳng.",
+      "breath_cue": "Hít vào nâng ngực, thở ra duỗi chân thêm.",
+      "mistakes": "Tránh gù lưng hoặc ngã ra sau vì duỗi chân quá nhanh.",
+      "easier": "Con thuyền",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "core",
+        "hamstrings",
+        "balance"
+      ],
+      "order": 30.6,
+      "peak": true,
+      "prep": [
+        "Con thuyền",
+        "Ngồi gập góc rộng"
+      ],
+      "counter": [
+        "Ngồi gập trước",
+        "Con bướm"
+      ]
+    },
+    "Xoạc dọc": {
+      "slug": "xoac-doc",
+      "position": "seated",
+      "level": 3,
+      "per_side": true,
+      "secs": 45,
+      "props": [
+        "block",
+        "bolster"
+      ],
+      "stress": [
+        "knee",
+        "lower_back"
+      ],
+      "muscles": [
+        "Đùi sau",
+        "Hông trước"
+      ],
+      "cue": "Từ Xoạc nửa, trượt gót trước ra xa và gối sau ra sau, hai tay chống hai bên. Giữ hai hông cùng hướng tới trước, xuống tới đâu còn thở êm thì dừng ở đó.",
+      "breath_cue": "Thở ra dài, để hông tự hạ xuống từng chút.",
+      "mistakes": "Tránh nhún nhảy, xoay hông ra ngoài hoặc cố chạm sàn.",
+      "easier": "Xoạc nửa",
+      "prop_cue": "Dựng gạch hai bên hông để chống tay, hạ dần chiều cao gạch.",
+      "hold": "passive",
+      "areas": [
+        "hamstrings",
+        "hips",
+        "quads"
+      ],
+      "order": 32.4,
+      "peak": true,
+      "prep": [
+        "Xoạc nửa",
+        "Thằn lằn",
+        "Lunge thấp"
+      ],
+      "counter": [
+        "Con bướm",
+        "Ngồi gập trước"
+      ],
+      "prop_alt": {
+        "bolster": "Kê gối dưới đùi trước để hông có chỗ tựa."
+      }
+    },
+    "Hoa sen": {
+      "slug": "hoa-sen",
+      "position": "seated",
+      "level": 3,
+      "per_side": false,
+      "secs": 60,
+      "props": [
+        "bolster"
+      ],
+      "stress": [
+        "knee"
+      ],
+      "muscles": [
+        "Hông",
+        "Đùi trong"
+      ],
+      "cue": "Ngồi thẳng, đặt bàn chân này lên đùi kia rồi đến chân còn lại, gót gần bụng dưới. Độ mở phải đến từ hông, gối thấy căng thì về ngồi khoanh chân.",
+      "breath_cue": "Thở chậm và êm, vai thả lỏng.",
+      "mistakes": "Tránh dùng tay kéo ép bàn chân khi gối thấy đau.",
+      "easier": "Con bướm",
+      "prop_cue": "Ngồi lên mép chăn gấp để hông cao hơn gối.",
+      "hold": "passive",
+      "areas": [
+        "hips",
+        "calm"
+      ],
+      "order": 37.4
+    },
+    "Bánh xe": {
+      "slug": "banh-xe",
+      "position": "supine",
+      "level": 3,
+      "per_side": false,
+      "secs": 20,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder",
+        "lower_back",
+        "neck"
+      ],
+      "muscles": [
+        "Lưng",
+        "Vai",
+        "Mông",
+        "Đùi trước"
+      ],
+      "cue": "Nằm ngửa, gối co, bàn tay chống cạnh tai, ngón tay hướng về vai. Đạp chân, đẩy tay nâng cả người lên, ngực hướng về phía tay, gối song song.",
+      "breath_cue": "Hít vào đẩy lên, thở đều khi giữ, thở ra hạ xuống.",
+      "mistakes": "Tránh để gối và bàn chân xòe ra ngoài hoặc đội nặng lên đầu.",
+      "easier": "Cây cầu yoga",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "chest",
+        "spine",
+        "shoulders",
+        "back_strength"
+      ],
+      "order": 41.8,
+      "peak": true,
+      "prep": [
+        "Cây cầu yoga",
+        "Rắn hổ mang",
+        "Lạc đà"
+      ],
+      "counter": [
+        "Nằm vặn mình"
+      ]
+    },
+    "Cái cày": {
+      "slug": "cai-cay-nam",
+      "position": "supine",
+      "level": 3,
+      "per_side": false,
+      "secs": 35,
+      "props": [
+        "bolster",
+        "chair"
+      ],
+      "stress": [
+        "neck",
+        "shoulder",
+        "lower_back"
+      ],
+      "muscles": [
+        "Lưng",
+        "Đùi sau",
+        "Vai"
+      ],
+      "cue": "Nằm ngửa, vai trên chăn gấp dày. Tay đỡ lưng, đưa hai chân thẳng qua đầu tới khi mũi chân chạm sàn. Trọng lượng ở vai, cổ luôn nhẹ, thấy căng cổ thì lăn người xuống từ từ.",
+      "breath_cue": "Thở chậm, bụng khó thở thì hạ người xuống.",
+      "mistakes": "Tránh quay đầu hoặc để trọng lượng dồn lên cổ.",
+      "easier": "Cây cầu yoga",
+      "prop_cue": "Gấp chăn dày kê dưới vai để cổ có khoảng trống.",
+      "hold": "active",
+      "areas": [
+        "spine",
+        "hamstrings",
+        "inversion"
+      ],
+      "order": 44.6,
+      "peak": true,
+      "prep": [
+        "Cây cầu yoga"
+      ],
+      "counter": [
+        "Nằm vặn mình"
+      ],
+      "prop_alt": {
+        "chair": "Đặt ghế phía sau đầu để gác chân khi mũi chân chưa chạm sàn."
+      },
+      "inversion": true,
+      "strict_level": true,
+      "caution": "Bỏ qua nếu bạn bị huyết áp cao, tăng nhãn áp, bệnh võng mạc, đau cổ hoặc hay chóng mặt."
+    },
+    "Trồng chuối bằng đầu": {
+      "slug": "trong-chuoi-dau",
+      "position": "prone",
+      "level": 4,
+      "per_side": false,
+      "secs": 20,
+      "props": [],
+      "stress": [
+        "neck",
+        "shoulder"
+      ],
+      "muscles": [
+        "Vai",
+        "Cơ lõi",
+        "Lưng trên"
+      ],
+      "cue": "Đan tay, chống cẳng tay thành tam giác, đỉnh đầu chạm nhẹ sàn. Bước chân lại gần, co hai gối lên rồi duỗi thẳng. Lực chủ yếu ở cẳng tay, cổ gần như không chịu nặng.",
+      "breath_cue": "Thở chậm và êm, hết êm thì hạ chân xuống.",
+      "mistakes": "Tránh vung chân lấy đà, xoay đầu hoặc dồn nặng lên cổ.",
+      "easier": "Cá heo",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "inversion",
+        "core",
+        "shoulders",
+        "balance"
+      ],
+      "order": 22.6,
+      "peak": true,
+      "prep": [
+        "Cá heo",
+        "Chó úp mặt"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "pos_text": "Lộn ngược",
+      "inversion": true,
+      "strict_level": true,
+      "caution": "Bỏ qua nếu bạn bị huyết áp cao, tăng nhãn áp, bệnh võng mạc, đau cổ hoặc hay chóng mặt. Lần đầu nên có người hướng dẫn đứng cạnh."
+    },
+    "Đứng trên cẳng tay": {
+      "slug": "dung-cang-tay",
+      "position": "prone",
+      "level": 4,
+      "per_side": false,
+      "secs": 15,
+      "props": [
+        "block",
+        "strap"
+      ],
+      "stress": [
+        "shoulder",
+        "neck",
+        "lower_back"
+      ],
+      "muscles": [
+        "Vai",
+        "Lưng trên",
+        "Cơ lõi"
+      ],
+      "cue": "Quay mặt vào tường, chống cẳng tay song song, khuỷu dưới vai. Bước chân lại gần rồi nâng từng chân lên, gót tựa nhẹ vào tường, đầu không chạm sàn.",
+      "breath_cue": "Thở đều, ép cẳng tay xuống khi thở ra.",
+      "mistakes": "Tránh để khuỷu trượt rộng ra hoặc ưỡn thắt lưng.",
+      "easier": "Cá heo",
+      "prop_cue": "Kẹp một viên gạch giữa hai bàn tay để cẳng tay luôn song song.",
+      "hold": "active",
+      "areas": [
+        "inversion",
+        "shoulders",
+        "core",
+        "balance"
+      ],
+      "order": 22.7,
+      "peak": true,
+      "prep": [
+        "Cá heo",
+        "Plank cao"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "prop_alt": {
+        "strap": "Vòng dây quanh hai bắp tay để khuỷu không trượt ra."
+      },
+      "pos_text": "Lộn ngược",
+      "inversion": true,
+      "strict_level": true,
+      "caution": "Bỏ qua nếu bạn bị huyết áp cao, tăng nhãn áp, bệnh võng mạc, đau cổ hoặc hay chóng mặt. Lần đầu nên có người hướng dẫn đứng cạnh."
+    },
+    "Trồng chuối bằng tay": {
+      "slug": "trong-chuoi-tay",
+      "position": "prone",
+      "level": 4,
+      "per_side": false,
+      "secs": 15,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder",
+        "neck",
+        "lower_back"
+      ],
+      "muscles": [
+        "Vai",
+        "Tay",
+        "Cơ lõi"
+      ],
+      "cue": "Chống tay cách tường khoảng một gang, vai ngay trên cổ tay, tay thẳng. Đá nhẹ từng chân lên cho gót chạm tường, siết bụng, đẩy sàn ra xa.",
+      "breath_cue": "Thở ngắn và đều, đừng nín thở.",
+      "mistakes": "Tránh cong khuỷu, ưỡn lưng hoặc đá chân quá mạnh.",
+      "easier": "Chó úp mặt",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "inversion",
+        "shoulders",
+        "core",
+        "balance"
+      ],
+      "order": 22.8,
+      "peak": true,
+      "prep": [
+        "Chó úp mặt",
+        "Plank cao",
+        "Cá heo"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "pos_text": "Lộn ngược",
+      "inversion": true,
+      "strict_level": true,
+      "caution": "Bỏ qua nếu bạn bị huyết áp cao, tăng nhãn áp, bệnh võng mạc, đau cổ hoặc hay chóng mặt. Lần đầu nên có người hướng dẫn đứng cạnh."
+    },
+    "Quạ nghiêng": {
+      "slug": "qua-nghieng",
+      "position": "prone",
+      "level": 4,
+      "per_side": true,
+      "secs": 15,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder",
+        "lower_back"
+      ],
+      "muscles": [
+        "Vai",
+        "Tay",
+        "Sườn"
+      ],
+      "cue": "Ngồi xổm, xoay thân sang một bên, chống hai tay rộng bằng vai. Tì cạnh đùi lên bắp tay, nghiêng tới trước, khuỷu gập, rồi nhấc cả hai chân.",
+      "breath_cue": "Thở ra khi nhấc chân, rồi thở ngắn đều.",
+      "mistakes": "Tránh để một vai sụp thấp hơn vai kia.",
+      "easier": "Con quạ",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "core",
+        "shoulders",
+        "twist"
+      ],
+      "order": 22.3,
+      "peak": true,
+      "prep": [
+        "Con quạ",
+        "Ghế xoay"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "pos_text": "Chống tay",
+      "deep_twist": true
+    },
+    "Đom đóm": {
+      "slug": "dom-dom",
+      "position": "prone",
+      "level": 4,
+      "per_side": false,
+      "secs": 15,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder",
+        "lower_back"
+      ],
+      "muscles": [
+        "Tay",
+        "Cơ lõi",
+        "Đùi sau"
+      ],
+      "cue": "Ngồi xổm chân rộng, luồn vai ra sau gối, chống tay phía sau gót. Ngồi nhẹ lên bắp tay, dồn nặng vào tay rồi duỗi hai chân ra trước.",
+      "breath_cue": "Thở ra duỗi chân, giữ hơi thở ngắn và đều.",
+      "mistakes": "Tránh duỗi chân khi hông chưa nâng hoặc sụp vai.",
+      "easier": "Con quạ",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "core",
+        "hamstrings",
+        "shoulders"
+      ],
+      "order": 22.4,
+      "peak": true,
+      "prep": [
+        "Con quạ",
+        "Vòng hoa"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "pos_text": "Chống tay"
+    },
+    "Tám góc": {
+      "slug": "tam-goc",
+      "position": "prone",
+      "level": 4,
+      "per_side": true,
+      "secs": 15,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [
+        "Tay",
+        "Vai",
+        "Bụng",
+        "Đùi trong"
+      ],
+      "cue": "Ngồi, gác một đùi lên bắp tay, móc chéo hai cổ chân. Chống tay, nhấc hông, gập khuỷu đưa ngực tới trước, hai chân duỗi sang ngang và kẹp chặt cánh tay.",
+      "breath_cue": "Thở ra đưa ngực tới, rồi thở đều.",
+      "mistakes": "Tránh để vai thấp hơn khuỷu hoặc thả lỏng hai chân.",
+      "easier": "Con quạ",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "core",
+        "shoulders",
+        "hips"
+      ],
+      "order": 22.5,
+      "peak": true,
+      "prep": [
+        "Plank cao",
+        "Hạ người bốn điểm",
+        "Con quạ"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "pos_text": "Chống tay"
+    },
+    "Con công": {
+      "slug": "con-cong",
+      "position": "prone",
+      "level": 4,
+      "per_side": false,
+      "secs": 10,
+      "props": [],
+      "stress": [
+        "wrist",
+        "shoulder"
+      ],
+      "muscles": [
+        "Tay",
+        "Bụng",
+        "Lưng"
+      ],
+      "cue": "Quỳ, chống tay với ngón tay hướng về chân, khuỷu khép tựa vào bụng. Duỗi chân ra sau, nghiêng tới trước tới khi cả người nằm ngang trên tay.",
+      "breath_cue": "Thở nông và đều, chỉ giữ vài nhịp.",
+      "mistakes": "Tránh dang khuỷu hoặc bật người lên lấy đà.",
+      "easier": "Hạ người bốn điểm",
+      "prop_cue": "",
+      "hold": "active",
+      "areas": [
+        "core",
+        "shoulders",
+        "back_strength"
+      ],
+      "order": 22.9,
+      "peak": true,
+      "prep": [
+        "Plank cao",
+        "Hạ người bốn điểm",
+        "Châu chấu"
+      ],
+      "counter": [
+        "Em bé"
+      ],
+      "pos_text": "Chống tay",
+      "caution": "Không tập lúc vừa ăn no, đang có kinh hoặc có vấn đề vùng bụng."
+    },
+    "Vua vũ công": {
+      "slug": "vua-vu-cong",
+      "position": "stand",
+      "level": 4,
+      "per_side": true,
+      "secs": 20,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "shoulder",
+        "lower_back",
+        "neck"
+      ],
+      "muscles": [
+        "Ngực",
+        "Vai",
+        "Đùi trước",
+        "Lưng"
+      ],
+      "cue": "Từ Vũ công, xoay khuỷu lên trên để nắm bàn chân sau qua đầu, rồi đưa tay kia lên nắm cùng. Nâng ngực trước, đạp chân ra sau, hông vẫn hướng tới.",
+      "breath_cue": "Hít vào nâng ngực, thở ra giữ yên.",
+      "mistakes": "Tránh gập ở thắt lưng thay vì mở ngực và vai.",
+      "easier": "Vũ công",
+      "prop_cue": "Vòng dây qua bàn chân sau, hai tay lần dần theo dây.",
+      "hold": "active",
+      "areas": [
+        "balance",
+        "chest",
+        "quads"
+      ],
+      "order": 10.9,
+      "peak": true,
+      "prep": [
+        "Vũ công",
+        "Lunge thấp"
+      ],
+      "counter": [
+        "Gập người về trước",
+        "Em bé"
+      ]
+    },
+    "Vua bồ câu": {
+      "slug": "vua-bo-cau",
+      "position": "seated",
+      "level": 4,
+      "per_side": true,
+      "secs": 20,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "knee",
+        "lower_back",
+        "shoulder",
+        "neck"
+      ],
+      "muscles": [
+        "Ngực",
+        "Hông trước",
+        "Đùi trước",
+        "Lưng"
+      ],
+      "cue": "Từ Bồ câu, co gối sau, nắm bàn chân sau. Giữ hông thẳng, nâng ngực lên trước, xoay khuỷu lên trần và đưa bàn chân lại gần đầu.",
+      "breath_cue": "Hít vào nâng ngực, thở ra mở vai.",
+      "mistakes": "Tránh nghiêng hông sang bên hoặc gập gãy thắt lưng.",
+      "easier": "Bồ câu",
+      "prop_cue": "Vòng dây qua bàn chân sau, kéo nhẹ dần về phía đầu.",
+      "hold": "active",
+      "areas": [
+        "chest",
+        "hips",
+        "quads",
+        "spine"
+      ],
+      "order": 33.4,
+      "peak": true,
+      "prep": [
+        "Bồ câu",
+        "Lunge thấp",
+        "Lạc đà"
+      ],
+      "counter": [
+        "Ngồi gập trước",
+        "Con bướm"
+      ]
+    },
+    "La bàn": {
+      "slug": "la-ban",
+      "position": "seated",
+      "level": 4,
+      "per_side": true,
+      "secs": 20,
+      "props": [
+        "strap"
+      ],
+      "stress": [
+        "shoulder",
+        "lower_back",
+        "knee"
+      ],
+      "muscles": [
+        "Đùi sau",
+        "Sườn",
+        "Vai"
+      ],
+      "cue": "Ngồi khoanh, luồn vai xuống dưới một gối, tay đó chống sàn. Tay kia nắm cạnh bàn chân, duỗi chân lên cao và nghiêng thân, nhìn lên dưới cánh tay.",
+      "breath_cue": "Hít vào vươn dài, thở ra duỗi chân thêm.",
+      "mistakes": "Tránh gù lưng hoặc giật chân lên khi đùi sau còn căng.",
+      "easier": "Ngồi gập một chân",
+      "prop_cue": "Vòng dây qua lòng bàn chân khi tay chưa nắm tới.",
+      "hold": "active",
+      "areas": [
+        "hamstrings",
+        "sides",
+        "shoulders"
+      ],
+      "order": 34.4,
+      "peak": true,
+      "prep": [
+        "Ngồi gập một chân",
+        "Cánh cổng",
+        "Ngồi gập góc rộng"
+      ],
+      "counter": [
+        "Con bướm",
+        "Ngồi gập trước"
+      ]
     }
   },
   "levelLabels": {
-    "beginner": "Mới tập",
-    "novice": "Đã quen vài tháng",
-    "intermediate": "Tập đều trên 1 năm"
+    "beginner": "Dễ",
+    "novice": "Trung bình",
+    "intermediate": "Khó",
+    "advanced": "Chuyên nghiệp"
   },
   "limitationLabels": {
     "knee": "gối",
@@ -1518,7 +2621,8 @@
         ],
         "peaks": [
           "Bồ câu",
-          "Con bướm"
+          "Con bướm",
+          "Vua bồ câu"
         ]
       },
       {
@@ -1529,7 +2633,9 @@
         ],
         "peaks": [
           "Ngồi gập trước",
-          "Nằm kéo chân với dây"
+          "Nằm kéo chân với dây",
+          "Xoạc dọc",
+          "La bàn"
         ]
       },
       {
@@ -1544,7 +2650,10 @@
           "Cánh cung",
           "Châu chấu",
           "Mặt bò",
-          "Cây cầu yoga"
+          "Cây cầu yoga",
+          "Bánh xe",
+          "Vũ công",
+          "Vua bồ câu"
         ]
       },
       {
@@ -1559,7 +2668,9 @@
           "Mặt bò",
           "Con bướm",
           "Bồ câu",
-          "Em bé vui vẻ"
+          "Em bé vui vẻ",
+          "La bàn",
+          "Quạ nghiêng"
         ]
       },
       {
@@ -1574,7 +2685,10 @@
           "Cánh cung",
           "Lạc đà",
           "Bồ câu",
-          "Cây cầu yoga"
+          "Cây cầu yoga",
+          "Xoạc dọc",
+          "Vũ công",
+          "Vua vũ công"
         ]
       },
       {
@@ -1591,7 +2705,10 @@
           "Mặt bò",
           "Ngồi gập trước",
           "Châu chấu",
-          "Em bé vui vẻ"
+          "Em bé vui vẻ",
+          "Xoạc dọc",
+          "Bánh xe",
+          "Vua bồ câu"
         ]
       }
     ],
@@ -1605,7 +2722,10 @@
         "peaks": [
           "Cây cầu yoga",
           "Đại bàng",
-          "Châu chấu"
+          "Châu chấu",
+          "Bán nguyệt",
+          "Vũ công",
+          "Vua vũ công"
         ]
       },
       {
@@ -1617,7 +2737,11 @@
         "peaks": [
           "Con thuyền",
           "Plank nghiêng yoga",
-          "Cây cầu yoga"
+          "Cây cầu yoga",
+          "Thuyền mở chân",
+          "Con quạ",
+          "Tám góc",
+          "Đom đóm"
         ]
       },
       {
@@ -1630,7 +2754,12 @@
           "Chiến binh 3",
           "Đại bàng",
           "Plank nghiêng yoga",
-          "Cây cầu yoga"
+          "Cây cầu yoga",
+          "Bán nguyệt",
+          "Vũ công",
+          "Con quạ",
+          "Trồng chuối bằng đầu",
+          "Trồng chuối bằng tay"
         ]
       },
       {
@@ -1644,7 +2773,9 @@
           "Châu chấu",
           "Cánh cung",
           "Lạc đà",
-          "Cây cầu yoga"
+          "Cây cầu yoga",
+          "Bánh xe",
+          "Con công"
         ]
       },
       {
@@ -1658,7 +2789,11 @@
           "Plank nghiêng yoga",
           "Đứng trên vai",
           "Cánh cung",
-          "Châu chấu"
+          "Châu chấu",
+          "Con quạ",
+          "Quạ nghiêng",
+          "Đứng trên cẳng tay",
+          "Trồng chuối bằng tay"
         ]
       },
       {
@@ -1674,7 +2809,11 @@
           "Đứng trên vai",
           "Con thuyền",
           "Cây cầu yoga",
-          "Châu chấu"
+          "Châu chấu",
+          "Cái cày",
+          "Con quạ",
+          "Trồng chuối bằng đầu",
+          "Đom đóm"
         ]
       }
     ],

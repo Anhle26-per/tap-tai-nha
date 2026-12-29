@@ -164,6 +164,7 @@ h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 30px 0 1
 .badge.accent { background: var(--accent-soft); color: var(--accent); }
 .badge.gold { background: var(--warn-soft); color: var(--gold); }
 .badge.good { background: var(--good-soft); color: var(--good); }
+.badge.pro { background: var(--text); color: var(--bg); }
 
 .btn {
   border: 1px solid var(--line); background: var(--surface);

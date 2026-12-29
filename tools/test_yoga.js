@@ -53,15 +53,15 @@ const ok = (cond, group, msg) => {
   if (n <= 3) lines.push(`LỖI [${group}] ${typeof msg === 'function' ? msg() : msg}`);
 };
 const LIMITS = ['knee', 'lower_back', 'shoulder', 'wrist', 'neck'], PROPS = ['mat', 'block', 'strap', 'bolster', 'chair'];
-const LEVELS = ['beginner', 'novice', 'intermediate'], GOALS = ['flexibility', 'strength', 'relax', 'back_care'], MINS = [15, 20, 30, 45, 60];
+const LEVELS = ['beginner', 'novice', 'intermediate', 'advanced'], GOALS = ['flexibility', 'strength', 'relax', 'back_care'], MINS = [15, 20, 30, 45, 60];
 const POS = ['stand', 'prone', 'kneel', 'seated', 'supine'];
 const PARTS = ['breath', 'warmup', 'flow', 'peak', 'cooldown'];
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 
-// ===================== 1. Nội dung 42 tư thế =====================
+// ===================== 1. Nội dung 72 tư thế =====================
 const names = Object.keys(P);
-ok(names.length === 42, 'data', `có ${names.length} tư thế`);
-ok(new Set(names.map(n => P[n].slug)).size === 42, 'data', 'slug trùng');
+ok(names.length === 72, 'data', `có ${names.length} tư thế`);
+ok(new Set(names.map(n => P[n].slug)).size === 72, 'data', 'slug trùng');
 if (JOB === 4) for (const n of names) {
   const x = P[n], bad = m => `${n}: ${m}`;
   ['cue', 'breath_cue', 'mistakes'].forEach(k => ok(typeof x[k] === 'string' && x[k].length >= 20 && /[.]$/.test(x[k]), 'data', bad(`thiếu ${k}`)));
@@ -72,11 +72,15 @@ if (JOB === 4) for (const n of names) {
   ok(x.props.length ? x.prop_cue.length > 20 : x.prop_cue === '', 'data', bad('prop_cue'));
   x.props.slice(1).forEach(p => ok(x.prop_alt && x.prop_alt[p], 'data', bad(`thiếu prop_alt.${p}`)));
   (x.needs || []).forEach(p => ok(x.props.includes(p) && D.propSwaps[p], 'data', bad('needs')));
-  ok([1, 2, 3].includes(x.level) && x.secs >= 10 && x.secs <= 180 && POS.includes(x.position), 'data', bad('level/secs/position'));
+  ok([1, 2, 3, 4].includes(x.level) && x.secs >= 10 && x.secs <= 180 && POS.includes(x.position), 'data', bad('level/secs/position'));
   ok(x.stress.every(s => LIMITS.includes(s)) && x.props.every(p => PROPS.includes(p)), 'data', bad('mã lạ'));
   ok(['active', 'passive', 'dynamic', 'move', 'rest'].includes(x.hold) && x.areas.length, 'data', bad('hold/areas'));
   [...(x.prep || []), ...(x.counter || [])].forEach(k => ok(P[k], 'data', bad(`${k} không có thật`)));
   if (x.peak || x.peak_soft) ok(x.counter && x.counter.length, 'data', bad('thiếu counter'));
+  if (x.inversion && x.level > 1) ok(x.strict_level && /huyết áp/.test(x.caution || '') && x.stress.includes('neck') && x.stress.includes('shoulder'), 'data', bad('lộn ngược phải có strict_level, caution, stress cổ và vai'));
+  if (x.pos_text === 'Chống tay' && x.level >= 3) ok(x.stress.includes('wrist') && x.stress.includes('shoulder'), 'data', bad('chống tay phải khai cổ tay và vai'));
+  if (x.level >= 3) ok(x.easier && P[x.easier].level < x.level, 'data', bad('tư thế khó phải có bản dễ hơn'));
+  if (x.level === 4) ok(x.peak && x.prep.length, 'data', bad('mức 4 phải có bước chuẩn bị'));
   let cur = x.easier, hop = 0;                                           // gợi ý dễ hơn không được khó hơn, không đi vòng
   ok(cur === null || (P[cur] && P[cur].level <= x.level), 'data', bad('easier'));
   while (cur && hop < 9) { cur = P[cur].easier; hop++; }
@@ -111,12 +115,21 @@ function checkDay(day, params, minutes, light, tag) {
       if (s.prop) ok(params.props.includes(s.prop.id) ? !s.prop.swap && s.prop.text.length > 15 : s.prop.swap === true && /^Không có/.test(s.prop.text), 'dụng cụ', () => T() + JSON.stringify(s.prop));
       else ok(!x.props.some(p => params.props.includes(p)) && !(x.needs || []).length, 'thiếu cách dùng dụng cụ', () => T() + s.pose);
       if (light) ok(x.gentle && !x.inversion && !x.deep_twist, 'buổi nhẹ', () => T() + s.pose);
-      if (x.strict_level) ok(params.level === 'intermediate' && !(params.age >= 55), 'đứng trên vai', T);
+      if (x.strict_level) ok(['intermediate', 'advanced'].includes(params.level) && !(params.age >= 55) && !(params.age !== null && params.age < 16) && !(params.weightKg / (params.heightCm / 100) ** 2 >= 30), 'lộn ngược', T);
+      if (x.level === 4) ok(params.level === 'advanced' && !(params.age >= 55) && !(params.age !== null && params.age < 16) && s.pose === day.peak, 'mức 4 chỉ cho mức Chuyên nghiệp, chỉ làm tư thế chính', () => T() + s.pose);
+      if (x.level === 4) ok(s.kind === 'rest' || s.secs <= Math.max(20, x.secs * 1.5 + 2.5), 'mức 4 giữ ngắn', () => T() + s.pose + s.secs);
     });
   }
   ok(Math.abs(total - minutes * 60) <= minutes * 6, 'thời lượng ±10%', () => `${T()} ${total}s`);
   ok(Math.abs(day.minutes - total / 60) <= 0.5, 'day.minutes', T);
   const all = day.blocks.flatMap(b => b.steps), w = workOf(day);
+  const pk = P[day.peak];
+  if (pk && pk.level >= 3 && pk.peak) {                                  // tư thế chính khó thì phải được chuẩn bị trước đó
+    const can = pk.prep.filter(n => P[n].level <= Y.maxLevel(params, day.week) && !P[n].stress.some(k => params.limitations.includes(k)));
+    const before = w.slice(0, w.findIndex(s => s.pose === day.peak)).map(s => s.pose);
+    ok(!can.length || can.some(n => before.includes(n)), 'có bước chuẩn bị', () => `${T()} ${before.join(' > ')}`);
+    if (pk.caution) ok(day.blocks[3].text.includes(pk.caution), 'có lời cảnh báo', T);
+  }
   ok(all[0].kind === 'work' && all[0].pose === 'Ngồi thở', 'mở đầu bằng thở', T);
   const last = w[w.length - 1];
   ok(last.pose === 'Thư giãn nằm ngửa' && last.secs >= 60 && last.secs <= minutes * 60 * 0.25 + 60, 'thư giãn cuối', () => T() + last.name + last.secs);
@@ -198,7 +211,7 @@ for (const level of LEVELS) for (const goal of ['flexibility', 'strength', 'back
   }
   const m = a => a.reduce((x, y) => x + y, 0) / a.length;
   ok(m(avg[1]) > m(avg[0]) * 1.05, 'giữ lâu dần', `${level}/${goal}: ${m(avg[0]).toFixed(2)} → ${m(avg[1]).toFixed(2)}`);
-  ok(level === 'intermediate' || (level === 'novice' && goal !== 'strength') || lv[1] > lv[0], 'mở tư thế mới', `${level}/${goal}: bậc ${lv}`);
+  ok(['intermediate', 'advanced'].includes(level) || (level === 'novice' && goal !== 'strength') || lv[1] > lv[0], 'mở tư thế mới', `${level}/${goal}: bậc ${lv}`);
 }
 
 // ===================== 6. Nam và nữ =====================
@@ -213,8 +226,8 @@ ok(hipM > hipF && strF > strM, 'khác biệt nam nữ', JSON.stringify({ hipM, h
 ok(hipM - hipF < 0.2 && strF - strM < 0.2, 'khác biệt vừa phải', JSON.stringify({ hipM, hipF, strM, strF }));
 for (const gender of ['male', 'female']) {                               // không tư thế nào bị khóa theo giới
   const set = new Set();
-  for (let seed = 1; seed <= 400; seed++) workOf(Y.quickSession({ gender, level: 'intermediate', minutes: MINS[seed % 5], goal: GOALS[seed % 4], seed }, D)).forEach(s => set.add(s.pose));
-  ok(set.size === 42, 'mọi tư thế đều có dịp dùng', `${gender}: thiếu ${names.filter(n => !set.has(n))}`);
+  for (let seed = 1; seed <= 1200; seed++) workOf(Y.quickSession({ gender, level: seed % 2 ? 'advanced' : 'intermediate', minutes: MINS[seed % 5], goal: GOALS[(seed >> 1) % 4], seed }, D)).forEach(s => set.add(s.pose));
+  ok(set.size === 72, 'mọi tư thế đều có dịp dùng', `${gender}: thiếu ${names.filter(n => !set.has(n))}`);
 }
 
 // ===================== 7. Buổi nhẹ, mang thai, dữ liệu hỏng =====================
@@ -225,6 +238,14 @@ ok(Y.buildDay(care, '2027-02-10', D, { light: true }).light && !Y.buildDay(care,
 ok(Y.normalizeParams({ gender: 'male', cycleCare: true }).cycleCare === false, 'cycleCare chỉ cho nữ', '');
 const preg = Y.createProgram({ gender: 'female', pregnant: true, limitations: ['knee'] }, D);
 ok(preg.blocks.length === 0 && preg.warnings.length === 1 && /bác sĩ/.test(preg.warnings[0]) && /hướng dẫn/.test(preg.warnings[0]), 'mang thai', JSON.stringify(preg));
+// Bốn mức phải khác nhau thật: mức càng cao thì tư thế chính càng khó, và mức cao vẫn né chỗ đau
+const peakAvg = LEVELS.map(level => { let t = 0; for (let seed = 1; seed <= 120; seed++) t += P[Y.quickSession({ level, minutes: 30, goal: seed % 2 ? 'strength' : 'flexibility', seed }, D).peak].level; return t / 120; });
+ok(peakAvg.every((v, i) => !i || v > peakAvg[i - 1] + 0.3), 'bốn mức khác nhau', JSON.stringify(peakAvg));
+for (const extra of [{ age: 60 }, { age: 14 }, { weightKg: 95, heightCm: 165 }, { limitations: ['neck'] }, { limitations: ['wrist', 'shoulder'] }, {}]) for (let seed = 1; seed <= 60; seed++) {
+  const raw = Object.assign({ level: 'advanced', minutes: MINS[seed % 5], goal: GOALS[seed % 4], seed }, extra), p = Y.normalizeParams(raw);
+  checkDay(Y.quickSession(raw, D), p, p.minutes, false, () => 'mức cao');
+}
+ok(Y.createProgram({ level: 'advanced', goal: 'strength' }, D).warnings.some(w => /huyết áp/.test(w)), 'cảnh báo lộn ngược', '');
 ok(Y.buildDay(preg, '2027-02-08', D).blocks.length === 0, 'mang thai buildDay', '');
 const pq = Y.quickSession({ gender: 'female', pregnant: true }, D);
 ok(pq.blocks.length === 0 && pq.warnings.length === 1, 'mang thai buổi lẻ', '');

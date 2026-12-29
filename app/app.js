@@ -42,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v24';
+  const CACHE_NAME = 'tap-den-tet-v25';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -806,7 +806,19 @@
   // ---------- Bài và tư thế chưa có hình: ô chữ thay hình ----------
   const toneOfGroup = g => ({ 'Đẩy': 'push', 'Kéo': 'pull', 'Chân': 'legs', 'Mông': 'legs', 'Tay': 'arms', 'Bụng': 'full' }[g] || 'cardio');
   const POSITIONS = { stand: 'Đứng', kneel: 'Quỳ', seated: 'Ngồi', prone: 'Nằm sấp', supine: 'Nằm ngửa' };
-  const LEVELS = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
+  const LEVELS = { 1: 'Dễ', 2: 'Trung bình', 3: 'Khó', 4: 'Chuyên nghiệp' };
+  const POSE_GROUPS = [...Object.values(POSITIONS), 'Chống tay', 'Lộn ngược'];
+  const poseGroup = p => (p && (p.pos_text || POSITIONS[p.position])) || '';
+  // Trình độ yoga lưu riêng: khỏe tạ chưa chắc đã quen yoga, và bộ xếp lịch tạ chỉ biết 3 mức
+  const YOGA_LEVELS = [
+    ['beginner', 'Dễ', 'Mới tập, học tư thế nền'],
+    ['novice', 'Trung bình', 'Đã quen chuỗi chào mặt trời'],
+    ['intermediate', 'Khó', 'Tập trên 1 năm: con quạ, bánh xe'],
+    ['advanced', 'Chuyên nghiệp', 'Tập lâu năm: trồng chuối, đom đóm'],
+  ];
+  const yogaLevelOf = prof => [prof && prof.yogaLevel, prof && prof.level].find(l => YOGA_LEVELS.some(([id]) => id === l)) || 'beginner';
+  const yogaLevelNote = lv => (lv === 'advanced' ? 'Chỉ chọn khi bạn đã giữ vững con quạ, cá heo và bánh xe. Đau cổ, vai, cổ tay hoặc lưng thì khai ở mục chỗ đang đau, app sẽ bỏ các tư thế dồn lực vào đó.'
+    : lv === 'intermediate' ? 'Chưa hạ người bốn điểm chắc thì nên tập mức Trung bình trước.' : '');
   const textThumb = (tone, text, cls = '') => `<span class="tx-thumb ${cls}" data-tone="${tone}"><b>${esc(text)}</b></span>`;
   const exText = info => (info.muscles || []).slice(0, 2).join(', ') || info.group || '';
   const exThumb = (name, cls = '') => {
@@ -816,7 +828,7 @@
   };
   const poseThumb = (pose, cls = '') => {
     const m = poseMedia(pose);
-    return m ? `<img class="${cls}" src="${esc(m.img)}" alt="" width="800" height="450" decoding="async" loading="lazy">` : textThumb('yoga', POSITIONS[(POSES[pose] || {}).position] || 'Yoga', cls);
+    return m ? `<img class="${cls}" src="${esc(m.img)}" alt="" width="800" height="450" decoding="async" loading="lazy">` : textThumb('yoga', poseGroup(POSES[pose]) || 'Yoga', cls);
   };
   // Tách câu hướng dẫn thành từng bước để đọc nhanh khi đang tập
   const cueSteps = cue => String(cue || '').replace(/([.!?])\s+/g, '$1\n').split('\n').map(s => s.trim()).filter(Boolean);
@@ -884,12 +896,12 @@
   function easierOf(pose) {
     const prof = S.profile || {};
     if (!YOGA || !YOGA.easierPose) return POSES[pose].easier || null;
-    return YOGA.easierPose(pose, YOGA.normalizeParams({ kind: 'yoga', startDate: todayISO(), weeks: 4, daysPerWeek: 3, level: prof.level || 'beginner', gender: prof.gender, limitations: prof.limitations || [], props: prof.yogaProps || ['mat'] }), YDATA);
+    return YOGA.easierPose(pose, YOGA.normalizeParams({ kind: 'yoga', startDate: todayISO(), weeks: 4, daysPerWeek: 3, level: yogaLevelOf(prof), gender: prof.gender, limitations: prof.limitations || [], props: prof.yogaProps || ['mat'] }), YDATA);
   }
   function openPoseModal(pose) {
     const p = POSES[pose];
     if (!p) return;
-    const m = poseMedia(pose), pos = POSITIONS[p.position] || '';
+    const m = poseMedia(pose), pos = poseGroup(p);
     const easier = easierOf(pose);
     const props = (p.props || []).map(x => YDATA.propLabels[x]).filter(Boolean);
     const sore = (p.stress || []).map(x => (WIZ_LIMITS.find(l => l.id === x) || {}).label).filter(Boolean).map(x => x.toLowerCase());
@@ -897,7 +909,7 @@
       <div class="lightbox-head">
         <div>
           <h3 id="lb-title">${esc(pose)}</h3>
-          <div class="head-meta" style="margin-top:4px"><span class="badge">${esc(pos)}</span><span class="badge ${{ 2: 'gold', 3: 'accent' }[p.level] || 'good'}">Mức ${esc((LEVELS[p.level] || 'Dễ').toLowerCase())}</span><span class="badge">${durText(p.secs)}${p.per_side ? ' mỗi bên' : ''}</span></div>
+          <div class="head-meta" style="margin-top:4px"><span class="badge">${esc(pos)}</span><span class="badge ${{ 2: 'gold', 3: 'accent', 4: 'pro' }[p.level] || 'good'}">Mức ${esc((LEVELS[p.level] || 'Dễ').toLowerCase())}</span><span class="badge">${durText(p.secs)}${p.per_side ? ' mỗi bên' : ''}</span></div>
         </div>
         <button type="button" class="lightbox-close" data-action="close-lightbox" aria-label="Đóng">✕</button>
       </div>
@@ -909,6 +921,7 @@
       ${p.prop_cue ? `<div class="sugg"><b>${esc(props[0] || 'Dụng cụ')}:</b> ${esc(p.prop_cue)}</div>` : ''}
       ${Object.entries(p.prop_alt || {}).filter(([id, t]) => t && YDATA.propLabels[id]).map(([id, t]) => `<div class="sugg"><b>${esc(YDATA.propLabels[id])}:</b> ${esc(t)}</div>`).join('')}
       ${p.mistakes ? `<div class="mistake">${esc(p.mistakes)}</div>` : ''}
+      ${p.caution ? `<div class="warn-box">${esc(p.caution)}</div>` : ''}
       ${sore.length ? `<div class="muted small" style="margin-top:8px">Đang đau ${esc(sore.join(', '))} thì làm nhẹ hoặc bỏ qua tư thế này.</div>` : ''}
       ${easier && POSES[easier] ? `<button type="button" class="link" data-action="open-pose" data-pose="${esc(easier)}">Bản dễ hơn: ${esc(easier)}</button>` : ''}`;
     showLightbox();
@@ -1388,12 +1401,12 @@
   const PREGNANT_NOTE = 'Đang mang thai thì nên hỏi bác sĩ và tập với giáo viên yoga bầu. App không xếp buổi tập cho giai đoạn này để bạn được an toàn.';
   const minutesSeg = (list, cur, action) => `<div class="seg">${list.map(m => `<button type="button" data-action="${action}" data-val="${m}" aria-pressed="${cur === m}">${m}<span class="seg-unit"> phút</span></button>`).join('')}</div>`;
   const yogaGoalCards = (cur, action) => `<div class="goal-grid">${Object.entries(YDATA.goalLabels).map(([id, lbl]) => `<button type="button" class="goal-card" data-action="${action}" data-val="${id}" aria-pressed="${cur === id}"><b>${esc(lbl)}</b><span>${esc(YOGA_GOAL_SUB[id] || '')}</span></button>`).join('')}</div>`;
-  const quick = { minutes: 20, goal: '', pregnant: false, seed: 1, day: null };
+  const quick = { minutes: 20, goal: '', level: '', pregnant: false, seed: 1, day: null };
   function buildQuickDay() {
     const prof = S.profile || {}, date = todayISO();
     const raw = {
       kind: 'yoga', name: 'Tập yoga ngay', startDate: date, weeks: 4, minutes: quick.minutes, goal: quick.goal, seed: quick.seed, pregnant: false, cycleCare: false,
-      gender: prof.gender === 'female' ? 'female' : 'male', level: prof.level || 'beginner', props: prof.yogaProps || ['mat'], limitations: [...(prof.limitations || [])],
+      gender: prof.gender === 'female' ? 'female' : 'male', level: quick.level || yogaLevelOf(prof), props: prof.yogaProps || ['mat'], limitations: [...(prof.limitations || [])],
       age: parseNum(prof.age), weightKg: parseNum(prof.weightKg), heightCm: parseNum(prof.heightCm), daysPerWeek: 2, trainingDays: [parseISO(date).getDay(), (parseISO(date).getDay() + 3) % 7],
     };
     if (YOGA && YOGA.quickSession) return completeYogaDay(YOGA.quickSession(raw, YDATA));
@@ -1402,7 +1415,7 @@
   function openQuickYoga(fresh) {
     if (fresh) {
       quick.goal = YDATA.goalLabels[quick.goal] ? quick.goal : Object.keys(YDATA.goalLabels)[0];
-      quick.pregnant = false; quick.seed = Date.now() % 1000000;
+      quick.level = yogaLevelOf(S.profile); quick.pregnant = false; quick.seed = Date.now() % 1000000;
     }
     quick.day = buildQuickDay();
     const flows = quick.day ? quick.day.blocks.filter(b => b.type === 'yoga_flow') : [];
@@ -1412,6 +1425,7 @@
       <div class="muted small">Một buổi lẻ, lịch đang dùng giữ nguyên.</div>
       <div class="wiz-field"><span>Bạn có bao lâu?</span>${minutesSeg(YOGA_MINUTES, quick.minutes, 'quick-min')}</div>
       <div class="wiz-field"><span>Muốn tập kiểu gì?</span>${yogaGoalCards(quick.goal, 'quick-goal')}</div>
+      <div class="wiz-field"><span>Mức độ</span><div class="chip-wrap">${YOGA_LEVELS.map(([id, lbl]) => `<button type="button" class="chip" data-action="quick-level" data-val="${id}" aria-pressed="${quick.level === id}">${lbl}</button>`).join('')}</div>${yogaLevelNote(quick.level) ? `<div class="muted small">${yogaLevelNote(quick.level)}</div>` : ''}</div>
       ${S.profile && S.profile.gender === 'female' ? `<div class="chip-wrap"><button type="button" class="chip" data-action="quick-preg" aria-pressed="${quick.pregnant}">Mình đang mang thai</button></div>` : ''}
       ${quick.pregnant ? `<div class="warn-box">${PREGNANT_NOTE}</div>` : `
       <div class="quick-strip" aria-label="Các tư thế trong buổi">${rows.map(r => `<button type="button" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span>${esc(r.pose)}</span></button>`).join('')}</div>
@@ -1460,6 +1474,7 @@
   let libPlace = null;       // null = theo lịch đang dùng
   let libGroup = 'Tất cả';
   let libEquip = 'Tất cả';
+  let libLevel = 'Tất cả';
   let libQuery = '';
   let baAngle = 'front';
   let baBefore = '';
@@ -2703,7 +2718,8 @@
     const items = libItems(place), all = ['Tất cả', 'Tất cả'];
     if (place === 'yoga') {
       return {
-        groups: [all, ...Object.entries(POSITIONS)],
+        groups: [all, ...POSE_GROUPS.map(g => [g, g])],
+        levels: [['Tất cả', 'Mọi mức'], ...Object.entries(LEVELS)],
         equips: [all, ['none', 'Không cần dụng cụ'], ...Object.entries(YDATA.propLabels).filter(([id]) => items.some(x => (x.info.props || []).includes(id)))],
       };
     }
@@ -2717,7 +2733,8 @@
     return libItems(place).filter(({ name, info: m }) => {
       const cat = CATALOG[name];
       const req = place === 'yoga' ? (m.props || []) : ((cat && cat.requires) || []);
-      if (libGroup !== 'Tất cả' && (place === 'yoga' ? m.position : m.group) !== libGroup) return false;
+      if (libGroup !== 'Tất cả' && (place === 'yoga' ? poseGroup(m) : m.group) !== libGroup) return false;
+      if (place === 'yoga' && libLevel !== 'Tất cả' && String(m.level) !== libLevel) return false;
       if (libEquip !== 'Tất cả') {
         if (libEquip === 'none') { if (req.length) return false; }
         else if (place !== 'home') { if (!libEquip.split(',').some(id => req.includes(id))) return false; }
@@ -2726,11 +2743,11 @@
         else if (m.equipment !== libEquip) return false;
       }
       if (q) {
-        const hay = stripAccents(`${name} ${(m.muscles || []).join(' ')} ${m.group || POSITIONS[m.position] || ''} ${m.equipment || ''}`);
+        const hay = stripAccents(`${name} ${(m.muscles || []).join(' ')} ${m.group || poseGroup(m)} ${m.equipment || ''}`);
         if (!hay.includes(q)) return false;
       }
       return true;
-    }).sort((a, b) => b.pic - a.pic);
+    }).sort((a, b) => b.pic - a.pic || (a.pose ? a.info.level - b.info.level : 0));
   }
   function renderLibraryCards() {
     const list = filterLibraryList();
@@ -2739,7 +2756,7 @@
         ${pose ? poseThumb(name) : exThumb(name)}
         <div class="lc-body">
           <div class="lc-name">${esc(name)}${info.isNew ? '<span class="new-pill">Mới</span>' : ''}</div>
-          <div class="lc-meta">${pose ? `${esc(POSITIONS[info.position] || '')}, mức ${esc((LEVELS[info.level] || 'Dễ').toLowerCase())}` : `${esc(info.group)} · ${esc(eqText(info.equipment))}`}</div>
+          <div class="lc-meta">${pose ? `${esc(poseGroup(info))}, mức ${esc((LEVELS[info.level] || 'Dễ').toLowerCase())}` : `${esc(info.group)} · ${esc(eqText(info.equipment))}`}</div>
         </div>
       </button>`).join('')}</div>`;
   }
@@ -2750,6 +2767,7 @@
     return `<h1>Thư viện động tác</h1>
       <div class="seg place-seg" role="group" aria-label="Nơi tập">${Object.entries(PLACES).map(([id, p]) => `<button type="button" data-action="lib-place" data-val="${id}" aria-pressed="${place === id}">${UI.icon(p.icon)} ${p.label.replace('Phòng gym', 'Gym')}</button>`).join('')}</div>
       <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="${place === 'yoga' ? 'Tìm tư thế (vd: chiến binh, bồ câu)' : 'Tìm bài hoặc nhóm cơ (vd: ngực, xô)'}" aria-label="Tìm động tác">
+      ${f.levels ? chips(f.levels, libLevel, 'lib-level') : ''}
       ${chips(f.groups, libGroup, 'lib-group')}
       ${chips(f.equips, libEquip, 'lib-equip')}
       <div class="muted small" id="lib-count" style="margin-top:6px">${libCountText()}</div>
@@ -3094,6 +3112,7 @@
       heightCm: parseNum(prof.heightCm) || 168,
       age: prof.age !== null && prof.age !== undefined ? prof.age : '',
       level: prof.level || 'beginner',
+      yogaLevel: yogaLevelOf(prof),
       maxDumbbellKg: 14.5,
       limitations: Array.isArray(prof.limitations) ? [...prof.limitations] : [],
       focus: Array.isArray(prof.focus) ? [...prof.focus].slice(0, 2) : [],
@@ -3142,7 +3161,7 @@
     if (yoga) {
       const female = d.gender === 'female';
       wizPreview = YOGA.createProgram({
-        kind: 'yoga', name: wizEditName, startDate, weeks: d.weeks, gender: d.gender, level: d.level, goal: d.goal,
+        kind: 'yoga', name: wizEditName, startDate, weeks: d.weeks, gender: d.gender, level: d.yogaLevel, goal: d.goal,
         daysPerWeek: d.daysPerWeek, trainingDays: [...d.trainingDays], minutes: d.minutes, props: [...d.props], limitations,
         cycleCare: female && d.cycleCare, pregnant: female && d.pregnant,
         age: parseNum(d.age), weightKg: d.weightKg, heightCm: d.heightCm, seed: d.seed,
@@ -3189,12 +3208,12 @@
           <label class="wiz-field"><span>Chiều cao (cm)</span><input type="number" min="120" max="230" class="wiz-input" data-wiz="heightCm" value="${esc(d.heightCm)}"></label>
         </div>
         <label class="wiz-field"><span>Tuổi (không bắt buộc)</span><input type="number" min="12" max="95" class="wiz-input" data-wiz="age" placeholder="vd: 28" value="${esc(d.age)}"></label>
-        <div class="wiz-field"><span>${yoga ? 'Bạn tập yoga bao lâu rồi?' : 'Trình độ tập luyện'}</span>
-          <div class="seg">
+        <div class="wiz-field"><span>${yoga ? 'Bạn muốn tập ở mức nào?' : 'Trình độ tập luyện'}</span>
+          ${yoga ? `<div class="goal-grid">${YOGA_LEVELS.map(([id, lbl, sub]) => `<button type="button" class="goal-card" data-action="wiz-yoga-level" data-val="${id}" aria-pressed="${d.yogaLevel === id}"><b>${lbl}</b><span>${sub}</span></button>`).join('')}</div>${yogaLevelNote(d.yogaLevel) ? `<div class="muted small" style="margin-top:8px">${yogaLevelNote(d.yogaLevel)}</div>` : ''}` : `<div class="seg">
             <button type="button" data-action="wiz-level" data-val="beginner" aria-pressed="${d.level === 'beginner'}">Mới tập</button>
             <button type="button" data-action="wiz-level" data-val="novice" aria-pressed="${d.level === 'novice'}">&lt; 1 năm</button>
             <button type="button" data-action="wiz-level" data-val="intermediate" aria-pressed="${d.level === 'intermediate'}">&gt; 1 năm</button>
-          </div>
+          </div>`}
         </div>
         <div class="wiz-field"><span>Chỗ đang đau (nếu có)</span>
           <div class="chip-wrap">${WIZ_LIMITS.filter(l => yoga || !l.yogaOnly).map(l => `<button type="button" class="chip" data-action="wiz-limit" data-val="${l.id}" aria-pressed="${d.limitations.includes(l.id)}">${esc(l.label)}</button>`).join('')}</div>
@@ -3763,6 +3782,7 @@
       }
       case 'quick-yoga': openQuickYoga(true); break;
       case 'quick-min': quick.minutes = +el.dataset.val; openQuickYoga(); break;
+      case 'quick-level': quick.level = el.dataset.val; openQuickYoga(); break;
       case 'quick-goal': quick.goal = el.dataset.val; openQuickYoga(); break;
       case 'quick-preg': quick.pregnant = !quick.pregnant; openQuickYoga(); break;
       case 'quick-reroll': quick.seed += 137; openQuickYoga(); break;
@@ -3891,7 +3911,8 @@
         });
         break;
       }
-      case 'lib-place': libPlace = el.dataset.val; libGroup = libEquip = 'Tất cả'; rerender(); break;
+      case 'lib-place': libPlace = el.dataset.val; libGroup = libEquip = libLevel = 'Tất cả'; rerender(); break;
+      case 'lib-level': libLevel = el.dataset.val; rerender(); break;
       case 'lib-group': libGroup = el.dataset.val; rerender(); break;
       case 'lib-equip': libEquip = el.dataset.val; rerender(); break;
       case 'ba-angle': baAngle = el.dataset.angle; hydrateBeforeAfter(); break;
@@ -4099,6 +4120,7 @@
         if (wizStep < WIZ_LAST - 1) { wizStep += 1; render(true); window.scrollTo(0, 0); }
         break;
       case 'wiz-gender': if (wizDraft) { wizDraft.gender = el.dataset.val; rerender(); } break;
+      case 'wiz-yoga-level': if (wizDraft) { wizDraft.yogaLevel = el.dataset.val; rerender(); } break;
       case 'wiz-level': if (wizDraft) { wizDraft.level = el.dataset.val; rerender(); } break;
       case 'wiz-limit':
         if (wizDraft) {
@@ -4183,7 +4205,7 @@
             gender: pp.gender,
             weightKg: pp.weightKg,
             heightCm: pp.heightCm,
-            level: pp.level,
+            [kind === 'yoga' ? 'yogaLevel' : 'level']: pp.level,
             age: pp.age,
             // Lịch tạ không hỏi về cổ nên giữ lại điều đã khai ở lịch yoga
             limitations: [...(pp.limitations || []), ...(kind !== 'yoga' && (prof0.limitations || []).includes('neck') ? ['neck'] : [])],

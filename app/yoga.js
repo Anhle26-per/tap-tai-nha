@@ -11,7 +11,7 @@
  */
 (() => {
   'use strict';
-  const LEVELS = ['beginner', 'novice', 'intermediate'];
+  const LEVELS = ['beginner', 'novice', 'intermediate', 'advanced'];         // Dễ, Trung bình, Khó, Chuyên nghiệp
   const GOALS = ['flexibility', 'strength', 'relax', 'back_care'];
   const PROPS = ['mat', 'block', 'strap', 'bolster', 'chair'];
   const LIMITS = ['knee', 'lower_back', 'shoulder', 'wrist', 'neck'];
@@ -87,12 +87,14 @@
     const base = LEVELS.indexOf(params.level) + 1;
     if (base === 1) return week > 8 ? 2 : 1;
     if (base === 2) return week > 13 && !(params.age >= 55) ? 3 : 2;
-    return 3;
+    return base === 4 && canBearLoad(params) ? 4 : 3;
   }
-  function canInvert(params) {
+  // Trồng chuối, thăng bằng trên tay: cổ, vai và cổ tay gánh gần hết sức nặng, nên xét thêm tuổi và cân nặng
+  function canBearLoad(params) {
     const bmi = params.weightKg && params.heightCm ? params.weightKg / Math.pow(params.heightCm / 100, 2) : 0;
-    return params.level === 'intermediate' && !(params.age !== null && (params.age >= 55 || params.age < 16)) && bmi < 30;
+    return !(params.age !== null && (params.age >= 55 || params.age < 16)) && bmi < 30;
   }
+  const canInvert = params => LEVELS.indexOf(params.level) >= 2 && canBearLoad(params);
   function isEligible(name, params, data, opts = {}) {
     const x = data.poses[name];
     if (!x || x.level > (opts.maxLevel || maxLevel(params, opts.week || 1))) return false;
@@ -105,7 +107,7 @@
   function easierPose(name, raw, data, opts = {}) {
     const params = normalizeParams(raw);
     let cur = data.poses[name] && data.poses[name].easier;
-    while (cur && !isEligible(cur, params, data, { maxLevel: 3, light: opts.light })) cur = data.poses[cur].easier;
+    while (cur && !isEligible(cur, params, data, { maxLevel: 4, light: opts.light })) cur = data.poses[cur].easier;
     return cur || null;
   }
 
@@ -129,10 +131,10 @@
     if (has(theme.areas)) s += 2;
     if (has(GOAL_AREAS[params.goal])) s += 0.5;
     const g = GENDER_AREAS[params.gender];
-    if (has(g.areas)) s += g.bonus * (params.level === 'intermediate' ? 0.5 : 1);
+    if (has(g.areas)) s += g.bonus * (LEVELS.indexOf(params.level) >= 2 ? 0.5 : 1);
     if (params.goal === 'strength' && x.hold === 'active') s += 0.6;
     if (params.goal === 'relax' || ctx.light) s += x.hold === 'active' ? -1.5 : 0.8;
-    if (x.level > 1) s += 0.7 * ctx.progress;
+    if (x.level > 1) s += 0.7 * Math.max(ctx.progress, LEVELS.indexOf(params.level) >= 2 ? 0.7 : 0);
     if (name === 'Tư thế núi' || name === 'Gác chân lên tường') s -= 1.5;      // chỉ lấp chỗ trống
     return s;
   }
@@ -153,11 +155,12 @@
     // Buổi dài thì giữ lâu hơn chứ không nhồi thêm tư thế
     const peak = (role === 'peak' ? 1.2 : 1) * { 15: 0.95, 20: 1, 30: 1.05, 45: 1.2, 60: 1.3 }[ctx.minutes];
     if (x.hold === 'active') {
-      return { t: b * h * peak * [1, 1.1, 1.25][lv], lo: round5(Math.max(15, b * 0.65)), hi: round5(Math.min(75, b * [1.5, 1.8, 2.1][lv])) };
+      const most = x.level === 4 ? 1.5 : [1.5, 1.8, 2.1, 2.2][lv];           // tư thế khó nhất thì giữ ngắn, đẹp rồi xuống
+      return { t: b * h * peak * [1, 1.1, 1.25, 1.3][lv], lo: round5(Math.max(Math.min(15, b), b * 0.65)), hi: round5(Math.min(75, b * most)) };
     }
     const stiff = ctx.params.gender === 'male' && lv < 2 && x.areas.some(a => a === 'hips' || a === 'hamstrings') ? 1.12 : 1;
     const slow = ctx.params.goal === 'relax' || ctx.light ? 1.6 : 1;
-    return { t: b * h * peak * stiff * slow * [1, 1.08, 1.15][lv], lo: round5(b * 0.65), hi: round5(Math.min(150, b * 2.5)) };
+    return { t: b * h * peak * stiff * slow * [1, 1.08, 1.15, 1.2][lv], lo: round5(b * 0.65), hi: round5(Math.min(150, b * 2.5)) };
   }
 
   // ===================== Chuyển tư thế =====================
@@ -224,7 +227,8 @@
     const ok = n => isEligible(n, params, data, { maxLevel: ctx.maxLevel, light: ctx.light });
     const all = Object.keys(poses).filter(ok);
     // Mỗi buổi tạm cất đi vài tư thế để các ngày trong tuần khác nhau (chỉ khi còn nhiều lựa chọn)
-    const names = all.length < 13 ? all : all.filter(n => theme.peaks.includes(n) || poses[n].hold === 'rest' || (all.length < 20 && poses[n].position === 'stand') || rand(ctx.key, 'skip', n) >= 0.18);
+    const keep = new Set(theme.peaks.filter(n => ok(n) && poses[n].level >= 3).flatMap(n => poses[n].prep || []));      // bước chuẩn bị của tư thế khó thì không cất
+    const names = all.length < 13 ? all : all.filter(n => theme.peaks.includes(n) || keep.has(n) || poses[n].hold === 'rest' || (all.length < 20 && poses[n].position === 'stand') || rand(ctx.key, 'skip', n) >= 0.18);
     const score = {};
     names.forEach(n => { score[n] = scorePose(n, ctx); });
     const byScore = list => list.sort((a, b) => score[b] - score[a]);
@@ -240,7 +244,10 @@
     const fits = peaks.filter(p => flowBefore(p.n).length && coolAfter(p.n).length);
     // Ít tư thế quá thì ưu tiên tư thế chính còn chừa lại từ 2 tư thế giãn để lặp vòng
     if (names.length < 14) { const roomy = fits.filter(p => coolAfter(p.n).length >= 2); if (roomy.length) fits.splice(0, fits.length, ...roomy); }
-    const pool = fits.some(p => p.first) ? fits.filter(p => p.first) : (fits.length ? fits : peaks);
+    let pool = fits.some(p => p.first) ? fits.filter(p => p.first) : (fits.length ? fits : peaks);
+    // Mức Khó và Chuyên nghiệp: tư thế chính phải xứng tầm, miễn là còn từ 2 lựa chọn
+    const lv = LEVELS.indexOf(params.level), hard = lv >= 2 && !ctx.light ? pool.filter(p => poses[p.n].level >= lv) : [];
+    if (hard.length >= 2) pool = hard;
     const peak = pool[ctx.turn % pool.length].n;
 
     const used = new Set([peak, 'Ngồi thở', 'Thư giãn nằm ngửa']);
@@ -261,31 +268,36 @@
     const floorOnly = ctx.light && names.filter(n => !isStand(n)).length >= 7;     // buổi nhẹ: ở luôn dưới thảm
     const repeat = { stand: 1, cool: 1, pre: 1 };
 
+    // Tư thế cần khởi động đúng vùng thì chỉ làm tư thế chính, không dùng để lấp chỗ trống
+    const prep = (poses[peak].prep || []).filter(ok);
+    const names0 = names.filter(n => prep.includes(n) || !(poses[n].level === 4 || (poses[n].level === 3 && poses[n].peak && !isStand(n))));
     const cands = {
-      warm: () => names.filter(n => poses[n].warm && !used.has(n) && !(isStand(n) && (floorOnly || maxRounds))),
-      stand: () => names.filter(n => !used.has(n) && ord(n) >= 0 && ord(n) <= 12 && ord(n) < ord(peak)
+      warm: () => names0.filter(n => poses[n].warm && !used.has(n) && !(isStand(n) && (floorOnly || maxRounds))),
+      stand: () => names0.filter(n => !used.has(n) && ord(n) >= 0 && ord(n) <= 12 && ord(n) < ord(peak)
         && !(floorOnly && isStand(n))
         && !(poses[n].hold === 'passive' && isStand(n) && flowParts.stand.some(k => isStand(k) && poses[k].hold === 'passive'))   // một thế gập người đứng là đủ
         && !(n === 'Lunge thấp' && warm.some(isStand))                                              // đang đứng thì không quỳ xuống rồi đứng lại
         && !(params.goal === 'relax' && poses[n].hold === 'active' && poses[n].areas.includes('legs') && n !== 'Tam giác')),
-      active: () => names.filter(n => ctx.shares.active && !used.has(n) && ord(n) >= 20 && ord(n) < ord(peak) && poses[n].hold === 'active' && !poses[n].inversion),
-      pre: () => names.filter(n => !used.has(n) && ord(n) >= 20 && ord(n) < ord(peak) && poses[n].hold !== 'active'),
-      cool: () => names.filter(n => !used.has(n) && ord(n) > coolFrom && ord(n) < 99 && (poses[n].hold === 'passive' || poses[n].hold === 'rest')),
+      active: () => names0.filter(n => ctx.shares.active && !used.has(n) && ord(n) >= 20 && ord(n) < ord(peak) && poses[n].hold === 'active' && !poses[n].inversion),
+      pre: () => names0.filter(n => !used.has(n) && ord(n) >= 20 && ord(n) < ord(peak) && poses[n].hold !== 'active'),
+      cool: () => names0.filter(n => !used.has(n) && ord(n) > coolFrom && ord(n) < 99 && (poses[n].hold === 'passive' || poses[n].hold === 'rest')),
     };
     const lists = { warm, stand: flowParts.stand, active: flowParts.active, pre: flowParts.pre, cool };
     const put = (part, n) => { lists[part].push(n); used.add(n); };
 
     // --- Khung tối thiểu
-    const hipFirst = params.gender === 'male' && params.level !== 'intermediate' && !ctx.light
+    const hipFirst = params.gender === 'male' && lv < 2 && !ctx.light
       ? byScore(cands.warm().filter(n => poses[n].areas.includes('hips') && n !== 'Em bé'))[0] : null;
     const firstWarm = hipFirst || byScore(cands.warm())[0] || 'Tư thế núi';
     put('warm', firstWarm);
     if (maxRounds && (ctx.minutes >= 20 || round.some(n => (poses[peak].prep || []).includes(n)))) flowParts.rounds = 1;
-    const prep = (poses[peak].prep || []).filter(ok);
-    if (prep.length && !prep.some(n => used.has(n)) && !flowParts.rounds) {
+    const addPrep = () => {
       const part = ['stand', 'active', 'pre', 'warm'].find(p => cands[p]().some(n => prep.includes(n)));
       if (part) put(part, prep.find(n => cands[part]().includes(n)));
-    }
+    };
+    const ready = () => prep.some(n => used.has(n) && n !== counter);
+    if (prep.length && !ready() && (!flowParts.rounds || poses[peak].level >= 3)) addPrep();
+    if (poses[peak].level === 4 && ctx.minutes >= 20) addPrep();             // tư thế khó nhất: chuẩn bị thêm một bậc nữa
     if (!cool.length) { const c = byScore(cands.cool().filter(n => poses[n].hold === 'passive'))[0]; if (c) put('cool', c); }
     if ((params.goal === 'relax' || theme.id === 'sleep') && ctx.minutes >= 20 && !ctx.light && !used.has('Gác chân lên tường')
       && cands.cool().includes('Gác chân lên tường')) put('cool', 'Gác chân lên tường');
@@ -294,7 +306,7 @@
     const expand = (list, role, times = 1) => {
       const out = [], sorted = list.slice().sort((a, b) => sortKey[a] - sortKey[b]);
       const units = [];
-      const chainMax = ctx.light || params.goal === 'relax' ? 1 : [1, 2, 3][LEVELS.indexOf(params.level)];
+      const chainMax = ctx.light || params.goal === 'relax' ? 1 : [1, 2, 3, 3][lv];
       sorted.forEach(n => {                                                  // nối vài thế đứng một bên thành chuỗi: hết bên trái rồi mới sang phải
         const last = units[units.length - 1];
         if (role === 'stand' && last && CHAIN.includes(n) && CHAIN.includes(last[0]) && last.length < chainMax) last.push(n); else units.push([n]);
@@ -456,7 +468,7 @@
       const work = b.steps.filter(s => s.kind === 'work');
       const n = new Set(work.map(s => s.pose)).size;
       const txt = (!childOk && data.partTextsNoKnee[b.part]) || data.partTexts[b.part];
-      b.text = b.part === 'peak' ? `${work[0].pose}. ${txt}` : (n > 1 ? `${n} tư thế. ${txt}` : txt);
+      b.text = b.part === 'peak' ? `${work[0].pose}. ${txt}${poses[work[0].pose].caution ? ` ${poses[work[0].pose].caution}` : ''}` : (n > 1 ? `${n} tư thế. ${txt}` : txt);
       b.minutes = Math.max(1, Math.round(sum(b.steps, s => s.secs) / 60));
     });
     return blocks;
@@ -523,9 +535,12 @@
       if (left < 14 && params.minutes >= 30) out.push('Với những chỗ đau bạn chọn, số tư thế phù hợp còn ít nên buổi dài sẽ có vài vòng lặp lại. Buổi 15 đến 20 phút sẽ đỡ chán hơn.');
     }
     if (!params.props.includes('mat')) out.push(data.propSwaps.mat);
-    if (params.age >= 55) out.push('Lịch để thêm thời gian chuyển tư thế và không có tư thế đứng trên vai. Đứng lên, ngồi xuống cứ thong thả nhé.');
-    const inverts = data.themes[params.goal].some(t => t.peaks.includes('Đứng trên vai'));
-    if (inverts && isEligible('Đứng trên vai', params, data, { week: 1 })) out.push('Lịch có tư thế Đứng trên vai. Bỏ qua tư thế này nếu bạn bị huyết áp cao, bệnh mắt như tăng nhãn áp, hoặc thấy căng cổ.');
+    if (params.age >= 55) out.push('Lịch để thêm thời gian chuyển tư thế và không có tư thế lộn ngược. Đứng lên, ngồi xuống cứ thong thả nhé.');
+    const peaks = [...new Set(data.themes[params.goal].flatMap(t => t.peaks))].filter(n => isEligible(n, params, data, { week: 1 }));
+    const inverts = peaks.filter(n => data.poses[n].inversion);
+    if (inverts.length) out.push(`Lịch có tư thế lộn ngược (${inverts.join(', ')}). Bỏ qua các tư thế này nếu bạn bị huyết áp cao, tăng nhãn áp, bệnh võng mạc, hay chóng mặt hoặc thấy căng cổ.`);
+    if (peaks.some(n => data.poses[n].level === 4)) out.push('Mức Chuyên nghiệp dành cho người đã giữ vững các tư thế mức Khó. Chưa quen tư thế nào thì bấm vào hình để xem bản dễ hơn, lần đầu nên có người hướng dẫn đứng cạnh.');
+    else if (params.level === 'advanced' && !canBearLoad(params)) out.push('Với tuổi hoặc cân nặng đã khai, lịch chỉ xếp tới mức Khó và không có tư thế lộn ngược, để giữ cổ, vai và cổ tay.');
     return out;
   }
   function createProgram(raw, data) {
