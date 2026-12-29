@@ -11,7 +11,7 @@
 - **Gym:** 46 bài `place: "gym"` trong `catalog.json`/`media.json`; lịch có `params.place = 'gym'`, không có `place` là tại nhà. Nấc tạ lấy từ `Generator.weightStep()`. Số hiệp mỗi nhóm cơ vượt trần `weeklyVolume` nhiều nhất 2.
 - **Yoga:** `data/yoga.json` (42 tư thế) và `app/yoga.js`; lịch có `kind: 'yoga'`, khối `yoga_flow`, buổi nhẹ lưu ở `params.lightDates`. Người đau từ 3 chỗ trở lên còn ít tư thế nên buổi dài phải lặp vòng.
 - **Đồng hồ giãn cơ:** `startCooldownTimer(minutes)` theo số phút của khối; từ 9 phút thì làm 2 lượt.
-- **Hình:** mới có 14 hình gym nam và 2 hình yoga nam, còn lại hiện chữ hướng dẫn. Phiên hình đang vẽ tiếp trên nhánh `claude/hinh-gym-yoga-7dac74`. Hình gym chưa chạy `analyze_poses.py` nên chưa có chuyển động, chưa có video.
+- **Hình:** đủ 176 hình (gym 46 nam + 46 nữ, yoga 42 nam + 42 nữ), khoảng 3,4 MB. Công cụ và câu lệnh: `assets/flow_prompts/`. Chưa chạy `analyze_poses.py` cho hình gym nên chưa có chuyển động, chưa có video. `nhon-dap-dui` (cả hai bản) chưa thấy rõ động tác nhón gót, đã thử vẽ lại không được; phần chữ đã nói rõ.
 - **Kiểm thử:** `test_gym.js`, `test_yoga.js`, `test_buddy_chat.js`, `test_generator.js` (và `--assume-ready 1..4`) 0 lỗi; tạo trọn cả ba loại lịch bằng Edge ẩn ở 390px và 320px, sáng và tối; mất mạng vẫn mở được. Chưa thử iPhone/Android thật. **Chưa gắn tag.**
 
 ### 2026-12-25 (tối, tiếp) — 11 hoạt hình vẽ riêng cho màn chơi (Claude, vẫn cache v21)

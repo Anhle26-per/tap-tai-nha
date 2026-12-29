@@ -728,7 +728,8 @@
   // Có hình thì trả hình theo giới tính, thiếu bản nữ hoặc bản nam thì dùng bản kia; chưa có hình nào thì null
   const pickMedia = raw => {
     if (!raw || (!raw.img && !raw.img_f)) return null;
-    const isFemale = S.profile && S.profile.gender === 'female';
+    const who = wizStep && wizDraft ? wizDraft : S.profile;      // đang tạo lịch thì theo giới tính vừa chọn
+    const isFemale = who && who.gender === 'female';
     if (raw.img_f && (isFemale || !raw.img)) {
       return Object.assign({}, raw, {
         img: raw.img_f,

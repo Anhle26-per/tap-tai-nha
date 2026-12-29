@@ -40,7 +40,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
   - Linh thú có thêm 12 động tác vẽ riêng: 7 tư thế giãn cơ, burpee, plank nghiêng, hollow hold, chặt củi, chống đẩy ghế.
   - Ngoài buổi tập, linh thú là bạn chơi: tự làm trò, tự bắt chuyện, và có nút **Chơi**: chạm chỗ nào phản ứng chỗ đó (cù bụng, chọc mũi, kéo đuôi), vuốt ve, kéo đồ ăn vào miệng, dỗ ngủ, hoặc nhắn tin để nghe chuyện cười, đố vui, oẳn tù tì, đoán số, thử thách nhanh. Tất cả chạy trong máy, không cần mạng và không gửi tin nhắn đi đâu.
   - 11 phản ứng ở màn chơi có hoạt hình vẽ riêng: lăn ra cười, hắt xì, ôm đuôi, mắc cỡ, nhai, phun lửa vì ớt, no căng, chóng mặt, được vuốt, đi ngủ, nhảy.
-  - Thêm **Phòng gym** và **Yoga** cho nam và nữ. Hình đang được vẽ dần; bài chưa có hình thì hiện chữ hướng dẫn.
+  - Thêm **Phòng gym** và **Yoga** cho nam và nữ, đủ 176 hình: 46 bài gym và 42 tư thế yoga, mỗi bài có bản nam và bản nữ.
   - Đồng hồ giãn cơ chạy đúng số phút ghi trên thẻ.
   - Nâng cache lên **`tap-den-tet-v22`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
