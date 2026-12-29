@@ -1,10 +1,12 @@
 # Bật tài khoản cho app (Firebase)
 
+> **Đã làm xong ngày 2026-12-29** cho dự án `tap-tai-nha`. Các bước dưới để dành khi cần dựng lại.
+
 Làm một lần. Chỉ dùng gói miễn phí **Spark**, không cần nhập thẻ. Nếu trang có mời nâng lên **Blaze** thì bỏ qua: ở gói Spark, dùng quá mức thì tạm ngừng chứ không phát sinh tiền.
 
 ## 1. Tạo dự án
 1. Mở <https://console.firebase.google.com> và đăng nhập Google.
-2. Bấm **Add project** (hoặc nút tạo dự án mới), đặt tên, ví dụ `tap-den-tet`.
+2. Bấm **Add project** (hoặc nút tạo dự án mới), đặt tên, ví dụ `tap-tai-nha`.
 3. Google Analytics và Gemini: tắt cả hai, app không dùng.
 4. Bấm **Create project**.
 
@@ -34,4 +36,5 @@ Hai mã này nằm trong app nên ai cũng xem được, và được phép như
 - Gộp 3 chiều bằng `merge3(base, local, remote)`; ghi kèm điều kiện `currentDocument.updateTime` nên hai máy không ghi đè nhau.
 - Đổi cấu trúc dữ liệu theo cách bản cũ không hiểu được thì tăng `v` ở cả `account.js` và luật.
 - Kiểm thử: `node tools/test_account.js`. `tools/fake_firebase.js` là Firebase giả, chạy được thành máy chủ để thử trên trình duyệt (khai báo thêm `authUrl, tokenUrl, firestoreUrl` trong cấu hình). Firebase giả **không** kiểm được file luật.
+- Sửa `firebase/firestore.rules` thì phải tự dán và **Publish** lại trong Firebase, đẩy code không tự cập nhật luật. Xong chạy `node tools/live_account.js` để kiểm với Firebase thật (tạo hai tài khoản thử rồi tự xóa).
 - Mức miễn phí mỗi ngày: 50.000 lượt đọc, 20.000 lượt ghi; tổng 1 GiB lưu trữ.

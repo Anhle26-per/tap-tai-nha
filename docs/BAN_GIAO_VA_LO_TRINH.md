@@ -6,12 +6,12 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 2026-12-29 (chiều) — Tài khoản và đồng bộ, đang chờ nối Firebase (Claude, cache v23)
-- **Trạng thái:** code xong, `app/account_config.js` còn để trống nên app **ẩn hoàn toàn** phần tài khoản. Chủ dự án tạo dự án Firebase theo `docs/TAI_KHOAN_FIREBASE.md` rồi điền `apiKey`, `projectId`.
+### 2026-12-29 (chiều) — Tài khoản và đồng bộ, đã nối Firebase thật (Claude, cache v23)
+- **Trạng thái:** đã nối dự án Firebase `tap-tai-nha` (gói Spark, Email/Password, Firestore Singapore, luật đã đăng). `app/account_config.js` có mã thì tab Thêm hiện mục Tài khoản; để trống thì ẩn hoàn toàn. Sửa `firebase/firestore.rules` phải tự đăng lại trong Firebase.
 - **Lõi:** `app/account.js` gọi REST, không thư viện. Khóa `tlt_state_v1` giữ nguyên là dữ liệu đang dùng; thêm `tlt_account_v1`, `tlt_sync_base_v1`, `tlt_guest_v1`, `tlt_state_u_<uid>`. Ảnh tiến độ không gửi lên, mỗi tài khoản một kho IndexedDB `tlt_photos_u_<uid>`.
 - **Khi sửa `S`:** luôn gọi `save()` để được đồng bộ. Đừng giữ tham chiếu lâu tới `S.logs[...]`, vì đồng bộ có thể thay cả `S`.
 - **Service worker:** lúc cài bỏ qua bộ nhớ đệm của trình duyệt (`cache: 'reload'`) để bộ dùng khi mất mạng không lẫn bản cũ.
-- **Kiểm thử:** `test_account.js` (Firebase giả, `tools/fake_firebase.js`) và các bài cũ 0 lỗi; đi trọn vòng đăng ký, máy thứ hai, đăng xuất, xóa bằng Edge ẩn ở 390px sáng và 320px tối. **Chưa thử với Firebase thật, chưa kiểm file luật, chưa thử iPhone/Android.** Chưa gắn tag.
+- **Kiểm thử:** `test_account.js` (Firebase giả, `tools/fake_firebase.js`) và các bài cũ 0 lỗi; đi trọn vòng đăng ký, máy thứ hai, đăng xuất, xóa bằng Edge ẩn ở 390px sáng và 320px tối. `tools/live_account.js` với Firebase thật: 31 kiểm tra 0 lỗi, gồm 14 kiểu truy cập trái phép đều bị luật chặn; Edge ẩn nối Firebase thật ở cả hai cỡ cũng đạt, tài khoản thử đã xóa. **Chưa thử iPhone/Android thật, chưa đọc thử thư xác nhận và thư đặt lại mật khẩu trong hộp thư thật.** Chưa gắn tag.
 
 ### 2026-12-29 — Gộp Gym và Yoga, nam và nữ (Claude, cache v22)
 - **Đã gộp vào `main`:** 4 nhánh làm song song: dữ liệu gym, dữ liệu yoga, giao diện, hình đợt đầu. Khuôn dữ liệu và ai sửa file nào: `docs/HOP_DONG_GYM_YOGA.md` (thay cho phần dự kiến trong `KIEN_TRUC_MO_RONG.md`).

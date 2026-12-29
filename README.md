@@ -13,6 +13,7 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
   - *Phòng gym*: 46 bài với máy, cáp và tạ. Bỏ tick món phòng tập không có thì lịch tự đổi bài; gợi ý tạ theo nấc của phòng gym.
   - *Yoga*: 42 tư thế, chuỗi tập 15 đến 60 phút theo mục tiêu, trình độ, chỗ đang đau và đồ tập đang có. Đồng hồ dẫn cả buổi, nhắc hít vào, thở ra và đổi bên. Có **Tập yoga ngay** cho một buổi lẻ.
 - **Linh thú bạn tập**: chú kỳ lân Lân đeo kính, sừng ngọc, đuôi lửa, **nổi khối 3D**: đầu quay từ chính diện sang nhìn ngang hẳn, ngước lên cúi xuống, ánh sáng đổ theo khối, nhìn theo ngón tay bạn, và xoay trọn một vòng thấy cả lưng. Nó **làm đúng động tác của bài bạn đang tập**: chống đất hít đất, plank, nằm đẩy ngực, đẩy vai, cuốn tạ, squat, lunge, RDL, chèo tạ, cầu mông, gập bụng, đu xà… **Hình 3D hướng dẫn và Lân cùng hiện**: ở màn đếm giờ và phần hướng dẫn, video 3D ở trên, Lân tập theo ở ngay bên dưới. Nghỉ giữa hiệp thì thở dốc, xong buổi thì nhảy mừng, ngày nghỉ thì ngủ. Đứng chơi thì tự bày trò hoặc tập vài cái. **Chạm vào** để nó nhào lộn, xoay vòng, cười, đập tay hoặc nhảy múa. Cứ **4 buổi lên một cấp**; buổi thứ 8 sừng phát sáng, buổi thứ 24 có hào quang vàng. Đặt tên cho nó trong tab **Thêm**. Đứng yên nếu máy bật giảm chuyển động.
+- **Tài khoản riêng (không bắt buộc)**: đăng ký bằng email và mật khẩu trong tab **Thêm** để lịch và nhật ký theo bạn sang máy khác. Hai máy cùng sửa thì app gộp lại; nhiều người dùng chung một máy thì dữ liệu và ảnh của mỗi người để riêng. Mất mạng vẫn tập và ghi bình thường, có mạng thì tự gửi tiếp. Có quên mật khẩu, đăng xuất và xóa hẳn tài khoản.
 - **Hôm nay**: mỗi loại buổi một màu riêng, dải 7 ngày trong tuần, nút **Vào buổi tập**, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
 - **61 video chuyển động (Google Flow)**: phủ kín bài `1 quả tạ`, `Đủ dụng cụ`, `Bụng`, cả **5 bài circuit cardio** và **7 tư thế giãn cơ** (tổng khoảng **`20 MB`**). Thẻ Cardio và thẻ Giãn cơ có hàng hình nhỏ, chạm vào để xem video và lỗi cần tránh. Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
 - **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
@@ -27,7 +28,7 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
 - **Tiến độ & Ảnh trước/sau**: cấp độ và tủ đồ của linh thú, số ngày còn lại đến Tết, thẻ **Tổng kết tuần này** (buổi tập xong, tổng khối lượng tạ, đạm/nước TB), biểu đồ cân nặng & vòng bụng có **đường đứt nét mục tiêu trước Tết**, nút **+ Ghi số đo hôm nay / ngày khác**, bảng tạ từng bài, lưu ảnh 3 góc (*Trước / Nghiêng / Sau*) cục bộ bằng **IndexedDB** và kéo thanh trượt so sánh **Before / After**.
 - **Thêm**: chuyển giao diện **Theo máy / Sáng / Tối**, **tải lịch nhắc giờ tập (`.ics`)** lặp hằng ngày cho Lịch iPhone/Android (hỗ trợ menu Chia sẻ gốc trên iPhone), chỉnh mục tiêu Đạm/Nước, lộ trình **Chương trình tập (Home / Gym Nam-Nữ / Yoga Nam-Nữ)**, xuất/nhập file sao lưu JSON **kèm ảnh tiến độ IndexedDB** (tương thích file cũ không có ảnh) + **nhắc sao lưu mỗi 7 ngày**, nút tải sẵn ảnh bài tập để xem khi mất mạng, bảng ghép tạ SVG, cách cài lên màn hình chính.
 
-Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt của điện thoại (không gửi lên mạng). Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
+Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của điện thoại. Có đăng nhập thì lịch, nhật ký và số đo được lưu thêm trong tài khoản của bạn; **ảnh tiến độ không bao giờ gửi lên mạng**. Thỉnh thoảng nên vào **Thêm → Xuất file sao lưu**.
 
 ## Phát hành (Release)
 - Xem các bản phát hành và ghi chú thay đổi tại: https://github.com/Anhle26-per/tap-tai-nha/releases
@@ -101,6 +102,9 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `app/img/exercises/` | Bộ 64 ảnh hướng dẫn động tác định dạng `.webp` (`800×450`, tối ưu offline). |
 | `app/video/exercises/` | Bộ 61 video chuyển động (`.mp4`, tổng khoảng `20 MB`) tạo từ Google Flow: 50 video `Veo 3.1 - Lite` và 11 video `Omni 1.2 Flash` (960×540, 3–6 giây). |
 | `app/data.js` | Giáo án & metadata ảnh/video/pose đã gộp từ `data/*.json`. **Không sửa tay.** |
+| `app/account.js`, `app/account_config.js` | Tài khoản và đồng bộ qua Firebase (gói miễn phí, không dùng thư viện), và mã nhận diện dự án Firebase. |
+| `firebase/firestore.rules` | Luật bảo vệ trên máy chủ: mỗi người chỉ đọc, ghi, xóa được dữ liệu của mình. |
+| `docs/TAI_KHOAN_FIREBASE.md` | Cách bật tài khoản và ghi chú cho người sửa code. |
 | `app/yoga.js` | Bộ xếp chuỗi yoga (hàm thuần): lịch nhiều tuần và buổi lẻ. |
 | `app/img/yoga/` | Hình tư thế yoga; bản nữ nằm trong `f/`. |
 | `docs/HOP_DONG_GYM_YOGA.md` | Khuôn dữ liệu chung của Gym và Yoga. |
@@ -109,6 +113,7 @@ Dữ liệu và ảnh tiến độ bạn nhập chỉ nằm trong trình duyệt
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`, tự tính `ready` / `ready_f` và kiểm tra khớp khóa catalog/media. |
 | `tools/test_generator.js` | Bộ kiểm thử tự động (784 tổ hợp lịch + các bất biến mục 9) cho `app/generator.js`. |
 | `tools/test_gym.js`, `tools/test_yoga.js` | Kiểm thử lịch gym (1.621 lịch) và buổi yoga (19.160 buổi). |
+| `tools/test_account.js`, `tools/live_account.js` | Kiểm thử tài khoản: bản đầu chạy với Firebase giả, bản sau chạy với Firebase thật và kiểm cả luật bảo vệ (tự xóa tài khoản thử). |
 | `tools/test_buddy_chat.js` | Kiểm thử phần trò chuyện: hiểu đúng câu, nút nào cũng có trả lời, động tác có thật. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
 | `tools/analyze_poses.py` | Phân tích 50 ảnh 2 tư thế, căn trục sàn, phát hiện mũi tên đỏ rời và ghi metadata `pose` vào `data/media.json`. |
@@ -160,4 +165,4 @@ git push
 Khoảng 1 phút sau, mở lại app trên điện thoại (khi có mạng) là có bản mới. Dữ liệu đã nhập không bị mất.
 
 ## Quyền riêng tư
-Repo public nên ai có link repo đều xem được code và giáo án. Số đo bạn nhập trong app **không** được đẩy lên GitHub. Folder `excel/` đã được loại khỏi git (`.gitignore`) vì file Excel có số đo cá nhân. Trong `CLAUDE.md` và `docs/` có chiều cao, cân nặng; nếu không muốn công khai thì xóa các dòng đó trước khi đẩy.
+Repo public nên ai có link repo đều xem được code và giáo án. Số đo bạn nhập trong app **không** được đẩy lên GitHub. Nếu đăng nhập, dữ liệu được lưu trên Firebase của Google (máy chủ ở Singapore), người dùng khác không đọc được, còn chủ dự án Firebase thì về kỹ thuật có thể xem; xóa tài khoản trong app là xóa luôn dữ liệu đó. `apiKey` trong `app/account_config.js` là mã nhận diện công khai, không phải mật khẩu. Folder `excel/` đã được loại khỏi git (`.gitignore`) vì file Excel có số đo cá nhân. Trong `CLAUDE.md` và `docs/` có chiều cao, cân nặng; nếu không muốn công khai thì xóa các dòng đó trước khi đẩy.
