@@ -12,8 +12,7 @@
 - **An toàn:** tư thế mức 4 chỉ làm tư thế chính, giữ ngắn, luôn có bước chuẩn bị trước đó (`prep`); từ 55 tuổi, dưới 16 tuổi hoặc BMI từ 30 thì chỉ tới mức 3 và không lộn ngược. `test_yoga.js` canh các luật này.
 - **Nguồn tham khảo về an toàn:** Cramer 2013 (PMC3797727), Cramer 2018 (PubMed 28958637), khảo sát 2019 (doi 10.1186/s12906-019-2612-7), NC State Yoga. Số giây giữ là ước lượng thận trọng, không có nguồn chuẩn.
 - **Gym:** 58 bài, 12 bài mới đều dùng dụng cụ đã có trong danh sách.
-- **Hình:** xem mục "Hình đang chờ" ngay dưới.
-- **Hình đang chờ:** 60 hình yoga (30 nam, 30 nữ) đã vẽ xong trong dự án Flow "Tháng 12 28 - 09:50", chưa tải về được vì hộp Lưu tệp cần người bấm. Chưa có hình thì app hiện ô chữ thay hình.
+- **Hình đang chờ:** 60 hình yoga (30 nam, 30 nữ) và 24 hình gym (12 nam, 12 nữ) đã vẽ xong trong dự án Flow "Tháng 12 28 - 09:50", chưa tải về được vì hộp Lưu tệp cần người bấm. Chưa có hình thì app hiện ô chữ thay hình.
 
 ### 2026-12-29 (tối) — Đổi lịch có hiệu lực ngay, căn chuyển động hình gym (Claude, cache v24)
 - **Lỗi đã sửa:** lịch mới luôn mặc định bắt đầu 8/2/2027 nên chọn xong mà hôm nay vẫn là lịch Tết, app không nói gì. Giờ trình tạo lịch hỏi **Từ hôm nay** (mặc định) hay **Sau Tết, chọn ngày**; lịch chưa tới ngày có nút **Dùng từ hôm nay**.
