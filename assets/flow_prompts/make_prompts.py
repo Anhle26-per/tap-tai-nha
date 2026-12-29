@@ -1,4 +1,4 @@
-"""Sinh câu lệnh Google Flow cho 46 bài gym và 72 tư thế yoga (nam, nữ).
+"""Sinh câu lệnh Google Flow cho 58 bài gym và 72 tư thế yoga (nam, nữ).
 
     python assets/flow_prompts/make_prompts.py            # ghi prompts.json
     python assets/flow_prompts/make_prompts.py gym m day-nguc-may   # in một câu lệnh
@@ -56,6 +56,18 @@ GYM = {
 "dap-xe-may": ("side", "an upright stationary exercise bike", "sitting on the saddle, hands on the handlebar, back straight, near leg almost extended with the pedal at the bottom, knee slightly soft", "same seat, near leg bent with the knee high and the pedal at the top"),
 "cheo-thuyen-may": ("side", "a rowing machine: long rail, sliding seat, footplates, flywheel, handle on a chain", "the catch: seat close to the front, knees fully bent, shins vertical, arms straight forward holding the handle, back flat leaning slightly forward", "the finish: legs extended along the rail, torso leaning slightly back, handle pulled to the lower ribs, elbows behind the body"),
 "may-elip": ("side", "an elliptical cross trainer with foot pedals and two moving arm handles", "standing upright on the pedals, near foot forward and far foot back, hands on the moving handles, opposite arm forward", "same machine, the pedals swapped: near foot back and far foot forward, arms swapped as well"),
+"rdl-hai-ta-don": ("side", "two black hex dumbbells", "standing tall, dumbbells in front of the thighs", "hips pushed far back, flat back leaning forward, knees soft, dumbbells close to the shins just below the knees"),
+"squat-truoc-ta-don": ("side", "a barbell with one black plate per side resting on the FRONT of the shoulders", "standing tall, elbows high", "deep squat, thighs parallel to the floor, torso upright, elbows high"),
+"cuon-bua-day-cap": ("side", "one cable column with a low pulley and a rope", "standing, arms straight down holding the rope, palms facing each other", "elbows still at the ribs, rope curled up to shoulder height"),
+"nam-duoi-tay-sau-ta-don": ("side", "a flat black bench and a short straight barbell with small plates", "lying on the back, arms straight up above the shoulders", "upper arms still vertical, elbows bent, barbell lowered just above the forehead"),
+"nang-vai-ngang-ngoi": ("front", "a flat bench and two small hex dumbbells", "sitting upright on the bench, arms hanging beside the hips", "both arms raised out to the sides to shoulder height, elbows slightly bent"),
+"nhon-bap-chan-smith": ("side", "a Smith machine with the bar across the upper back and a low step", "front half of both feet on the step, heels dropped clearly below its edge", "high on tiptoes, heels lifted very high, knees straight"),
+"chat-cui-cap-tu-duoi": ("front", "one cable column with a LOW pulley at the side and one D-handle", "knees bent, torso turned toward the low pulley, both hands on the handle beside the knee", "standing tall, torso rotated away, both arms almost straight reaching diagonally above the opposite shoulder"),
+"keo-nguoi-ngang-smith": ("side", "a Smith machine bar locked at hip height", "body straight as a plank under the bar, only the heels on the floor, arms straight", "chest pulled up to the bar, elbows bent, body still straight"),
+"keo-xa-may-tay-ngua": ("side", "a lat pulldown machine, weight stack in FRONT of the person, thigh pads and a straight bar", "arms stretched up, shoulder-width underhand grip, palms facing the face", "bar pulled down to the upper chest, elbows close to the ribs"),
+"ep-nguc-cap-tu-duoi": ("front", "two cable columns with LOW pulleys on both sides, one D-handle per hand", "arms open low beside the hips, small staggered stance", "both hands brought together in front of the upper chest at chin height, elbows slightly bent"),
+"day-vai-may-smith": ("side", "a Smith machine with an almost upright bench inside", "sitting, bar at chin height in front of the face, elbows bent", "bar pressed overhead, arms almost straight"),
+"lan-bung-thanh-don": ("side", "a mat and a barbell with round plates on the floor", "kneeling, arms vertical under the shoulders, barbell close to the knees", "barbell rolled far forward, arms stretched forward, body long and low, back flat, knees on the mat"),
 }
 
 # slug: (view, pose, props)

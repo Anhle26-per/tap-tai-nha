@@ -30,7 +30,7 @@
 
 ```js
 Yoga.normalizeParams(raw) → params
-params = { kind: 'yoga', name, startDate, weeks: 4|13|26|52, gender, level: 'beginner'|'novice'|'intermediate',
+params = { kind: 'yoga', name, startDate, weeks: 4|13|26|52, gender, level: 'beginner'|'novice'|'intermediate'|'advanced',
   goal: 'flexibility'|'strength'|'relax'|'back_care', daysPerWeek: 2..6, trainingDays: [0..6], minutes: 15|20|30|45|60,
   props: ['mat','block','strap','bolster','chair'], limitations: ['knee','lower_back','shoulder','wrist','neck'],
   cycleCare: bool, pregnant: bool, age, weightKg, heightCm, seed }

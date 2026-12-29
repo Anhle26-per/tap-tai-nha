@@ -10,8 +10,8 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
 
 ## App có gì
 - **Ba kiểu tập, có bản nam và nữ**: khi tạo lịch, chọn **Tập tại nhà**, **Phòng gym** hoặc **Yoga**.
-  - *Phòng gym*: 46 bài với máy, cáp và tạ. Bỏ tick món phòng tập không có thì lịch tự đổi bài; gợi ý tạ theo nấc của phòng gym.
-  - *Yoga*: 42 tư thế, chuỗi tập 15 đến 60 phút theo mục tiêu, trình độ, chỗ đang đau và đồ tập đang có. Đồng hồ dẫn cả buổi, nhắc hít vào, thở ra và đổi bên. Có **Tập yoga ngay** cho một buổi lẻ.
+  - *Phòng gym*: 58 bài với máy, cáp và tạ. Bỏ tick món phòng tập không có thì lịch tự đổi bài; gợi ý tạ theo nấc của phòng gym.
+  - *Yoga*: 72 tư thế, 4 mức **Dễ, Trung bình, Khó, Chuyên nghiệp** (từ Tư thế núi tới con quạ, bánh xe, trồng chuối). Chuỗi tập 15 đến 60 phút theo mục tiêu, mức độ, chỗ đang đau và đồ tập đang có. Đồng hồ dẫn cả buổi, nhắc hít vào, thở ra và đổi bên. Có **Tập yoga ngay** cho một buổi lẻ. Tư thế lộn ngược và thăng bằng trên tay chỉ xếp cho mức cao, luôn có bước chuẩn bị, tự bỏ khi khai đau cổ, vai, cổ tay.
 - **Linh thú bạn tập**: chú kỳ lân Lân đeo kính, sừng ngọc, đuôi lửa, **nổi khối 3D**: đầu quay từ chính diện sang nhìn ngang hẳn, ngước lên cúi xuống, ánh sáng đổ theo khối, nhìn theo ngón tay bạn, và xoay trọn một vòng thấy cả lưng. Nó **làm đúng động tác của bài bạn đang tập**: chống đất hít đất, plank, nằm đẩy ngực, đẩy vai, cuốn tạ, squat, lunge, RDL, chèo tạ, cầu mông, gập bụng, đu xà… **Hình 3D hướng dẫn và Lân cùng hiện**: ở màn đếm giờ và phần hướng dẫn, video 3D ở trên, Lân tập theo ở ngay bên dưới. Nghỉ giữa hiệp thì thở dốc, xong buổi thì nhảy mừng, ngày nghỉ thì ngủ. Đứng chơi thì tự bày trò hoặc tập vài cái. **Chạm vào** để nó nhào lộn, xoay vòng, cười, đập tay hoặc nhảy múa. Cứ **4 buổi lên một cấp**; buổi thứ 8 sừng phát sáng, buổi thứ 24 có hào quang vàng. Đặt tên cho nó trong tab **Thêm**. Đứng yên nếu máy bật giảm chuyển động.
 - **Tài khoản riêng (không bắt buộc)**: đăng ký bằng email và mật khẩu trong tab **Thêm** để lịch và nhật ký theo bạn sang máy khác. Hai máy cùng sửa thì app gộp lại; nhiều người dùng chung một máy thì dữ liệu và ảnh của mỗi người để riêng. Mất mạng vẫn tập và ghi bình thường, có mạng thì tự gửi tiếp. Có quên mật khẩu, đăng xuất và xóa hẳn tài khoản.
 - **Hôm nay**: mỗi loại buổi một màu riêng, dải 7 ngày trong tuần, nút **Vào buổi tập**, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
@@ -112,7 +112,7 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
 | `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`), hình cho circuit và giãn cơ (`demos.json`), thẻ phân loại (`catalog.json`), luật tạo lịch (`program_rules.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`, tự tính `ready` / `ready_f` và kiểm tra khớp khóa catalog/media. |
 | `tools/test_generator.js` | Bộ kiểm thử tự động (784 tổ hợp lịch + các bất biến mục 9) cho `app/generator.js`. |
-| `tools/test_gym.js`, `tools/test_yoga.js` | Kiểm thử lịch gym (1.621 lịch) và buổi yoga (19.160 buổi). |
+| `tools/test_gym.js`, `tools/test_yoga.js` | Kiểm thử lịch gym (1.621 lịch) và buổi yoga (24.280 buổi). |
 | `tools/test_account.js`, `tools/live_account.js` | Kiểm thử tài khoản: bản đầu chạy với Firebase giả, bản sau chạy với Firebase thật và kiểm cả luật bảo vệ (tự xóa tài khoản thử). |
 | `tools/test_buddy_chat.js` | Kiểm thử phần trò chuyện: hiểu đúng câu, nút nào cũng có trả lời, động tác có thật. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |

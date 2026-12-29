@@ -6,6 +6,15 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-29 (tối, tiếp) — Yoga 72 tư thế, 4 mức; gym thêm 12 bài (Claude, cache v25)
+- **Yoga:** thêm 30 tư thế (10 trung bình, 10 khó, 10 chuyên nghiệp). `level` trong `yoga.json` là 1..4; trường mới `pos_text` (Chống tay, Lộn ngược: chữ hiện thay cho `position`) và `caution` (lời cảnh báo).
+- **Mức của người tập:** `LEVELS` trong `app/yoga.js` thêm `advanced`. App lưu riêng ở `S.profile.yogaLevel`; `S.profile.level` vẫn chỉ 3 mức cho lịch tạ, đừng ghi `advanced` vào đó.
+- **An toàn:** tư thế mức 4 chỉ làm tư thế chính, giữ ngắn, luôn có bước chuẩn bị trước đó (`prep`); từ 55 tuổi, dưới 16 tuổi hoặc BMI từ 30 thì chỉ tới mức 3 và không lộn ngược. `test_yoga.js` canh các luật này.
+- **Nguồn tham khảo về an toàn:** Cramer 2013 (PMC3797727), Cramer 2018 (PubMed 28958637), khảo sát 2019 (doi 10.1186/s12906-019-2612-7), NC State Yoga. Số giây giữ là ước lượng thận trọng, không có nguồn chuẩn.
+- **Gym:** 58 bài, 12 bài mới đều dùng dụng cụ đã có trong danh sách.
+- **Hình:** xem mục "Hình đang chờ" ngay dưới.
+- **Hình đang chờ:** 60 hình yoga (30 nam, 30 nữ) đã vẽ xong trong dự án Flow "Tháng 12 28 - 09:50", chưa tải về được vì hộp Lưu tệp cần người bấm. Chưa có hình thì app hiện ô chữ thay hình.
+
 ### 2026-12-29 (tối) — Đổi lịch có hiệu lực ngay, căn chuyển động hình gym (Claude, cache v24)
 - **Lỗi đã sửa:** lịch mới luôn mặc định bắt đầu 8/2/2027 nên chọn xong mà hôm nay vẫn là lịch Tết, app không nói gì. Giờ trình tạo lịch hỏi **Từ hôm nay** (mặc định) hay **Sau Tết, chọn ngày**; lịch chưa tới ngày có nút **Dùng từ hôm nay**.
 - **`S.programs.history`** = mốc đổi lịch `[{ from, id }]`. `programForDate()` xét mốc mới nhất trước, nên ngày đã tập vẫn thuộc lịch cũ. Mọi chỗ đổi lịch phải đi qua `switchProgram()`, đừng gán thẳng `activeId`. Dữ liệu cũ không có `history` vẫn chạy như trước.
