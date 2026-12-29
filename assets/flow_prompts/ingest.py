@@ -77,7 +77,10 @@ def flatten(im):
     soft = soft[:, :, None]
     near_bg = np.clip(cream * np.clip(_blur(w, 6) * 3, 0, 1), 0, 1)[:, :, None]
     subject = np.clip(a * gain, 0, 255) * (1 - near_bg) + flat * near_bg
-    out = subject * (1 - soft) + BG * soft
+    out = np.minimum(subject * (1 - soft) + BG * soft, BG)
+    # Xóa vệt rất nhạt còn sót (đường nối, vết loang): lệch dưới 9 mức thì về hẳn BG, tới 19 mức thì chuyển dần
+    keep = np.clip(((BG - out).max(axis=2) - 9) / 10, 0, 1)[:, :, None]
+    out = BG * (1 - keep) + out * keep
     return Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8))
 
 
