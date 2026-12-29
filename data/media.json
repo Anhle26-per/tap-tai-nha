@@ -7099,5 +7099,188 @@
         "Đỉnh siết · Thở ra"
       ]
     }
+  },
+  "RDL hai tạ đơn": {
+    "slug": "rdl-hai-ta-don",
+    "img": "img/exercises/rdl-hai-ta-don.webp",
+    "video": "video/exercises/rdl-hai-ta-don.mp4",
+    "img_f": "img/exercises/f/rdl-hai-ta-don.webp",
+    "video_f": "video/exercises/f/rdl-hai-ta-don.mp4",
+    "muscles": [
+      "Đùi sau",
+      "Mông",
+      "Lưng dưới"
+    ],
+    "group": "Chân",
+    "equipment": "2 tạ đơn",
+    "cue": "Đứng rộng bằng hông, hai tạ trước đùi, gối hơi mềm. Đẩy hông ra sau, tạ trượt sát chân tới giữa ống quyển, lưng phẳng. Siết mông đứng lên.",
+    "mistakes": "Tránh gù lưng, tạ rời xa chân hoặc gập gối thành squat."
+  },
+  "Squat trước tạ đòn": {
+    "slug": "squat-truoc-ta-don",
+    "img": "img/exercises/squat-truoc-ta-don.webp",
+    "video": "video/exercises/squat-truoc-ta-don.mp4",
+    "img_f": "img/exercises/f/squat-truoc-ta-don.webp",
+    "video_f": "video/exercises/f/squat-truoc-ta-don.mp4",
+    "muscles": [
+      "Đùi trước",
+      "Mông",
+      "Bụng"
+    ],
+    "group": "Chân",
+    "equipment": "Tạ đòn, giá đỡ",
+    "cue": "Thanh đòn nằm trên vai trước, khuỷu nâng cao. Hít sâu siết bụng, ngồi xuống giữa hai chân, thân thẳng đứng, rồi đạp cả bàn chân đứng lên.",
+    "mistakes": "Tránh để khuỷu rớt xuống, ngực đổ về trước hoặc gối đổ vào trong."
+  },
+  "Cuốn búa dây cáp": {
+    "slug": "cuon-bua-day-cap",
+    "img": "img/exercises/cuon-bua-day-cap.webp",
+    "video": "video/exercises/cuon-bua-day-cap.mp4",
+    "img_f": "img/exercises/f/cuon-bua-day-cap.webp",
+    "video_f": "video/exercises/f/cuon-bua-day-cap.mp4",
+    "muscles": [
+      "Tay trước",
+      "Cẳng tay"
+    ],
+    "group": "Tay",
+    "equipment": "Máy cáp",
+    "cue": "Ròng rọc thấp nhất, gắn dây thừng, hai lòng bàn tay hướng vào nhau. Khuỷu ép sát sườn, cuốn lên ngang vai, siết 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh đưa khuỷu ra trước hoặc ngả người lấy đà."
+  },
+  "Nằm duỗi tay sau tạ đòn": {
+    "slug": "nam-duoi-tay-sau-ta-don",
+    "img": "img/exercises/nam-duoi-tay-sau-ta-don.webp",
+    "video": "video/exercises/nam-duoi-tay-sau-ta-don.mp4",
+    "img_f": "img/exercises/f/nam-duoi-tay-sau-ta-don.webp",
+    "video_f": "video/exercises/f/nam-duoi-tay-sau-ta-don.mp4",
+    "muscles": [
+      "Tay sau"
+    ],
+    "group": "Tay",
+    "equipment": "Tạ đòn, ghế phẳng",
+    "cue": "Nằm ghế, tay thẳng giữ thanh đòn trên vai, tay cầm rộng bằng vai. Giữ yên bắp tay, gập khuỷu hạ thanh về phía trán, rồi duỗi thẳng tay.",
+    "mistakes": "Tránh xòe khuỷu, hạ nhanh hoặc nắm thanh không vòng ngón cái."
+  },
+  "Nâng vai ngang ngồi": {
+    "slug": "nang-vai-ngang-ngoi",
+    "img": "img/exercises/nang-vai-ngang-ngoi.webp",
+    "video": "video/exercises/nang-vai-ngang-ngoi.mp4",
+    "img_f": "img/exercises/f/nang-vai-ngang-ngoi.webp",
+    "video_f": "video/exercises/f/nang-vai-ngang-ngoi.mp4",
+    "muscles": [
+      "Vai giữa"
+    ],
+    "group": "Đẩy",
+    "equipment": "2 tạ đơn, ghế",
+    "cue": "Ngồi thẳng ở mép ghế, hai tạ buông cạnh hông, khuỷu hơi cong. Nâng sang hai bên tới ngang vai, dừng một nhịp rồi hạ chậm.",
+    "mistakes": "Tránh nhún vai, đung đưa người hoặc nâng tạ quá vai."
+  },
+  "Nhón bắp chân máy Smith": {
+    "slug": "nhon-bap-chan-smith",
+    "img": "img/exercises/nhon-bap-chan-smith.webp",
+    "video": "video/exercises/nhon-bap-chan-smith.mp4",
+    "img_f": "img/exercises/f/nhon-bap-chan-smith.webp",
+    "video_f": "video/exercises/f/nhon-bap-chan-smith.mp4",
+    "muscles": [
+      "Bắp chân"
+    ],
+    "group": "Chân",
+    "equipment": "Máy Smith",
+    "cue": "Thanh đòn trên vai sau, nửa trước bàn chân đứng trên bục thấp. Hạ gót xuống thấp, nhón lên cao hết cỡ, giữ 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh nhún nhanh nửa quãng hoặc gập gối để đẩy thanh."
+  },
+  "Chặt củi cáp từ dưới": {
+    "slug": "chat-cui-cap-tu-duoi",
+    "img": "img/exercises/chat-cui-cap-tu-duoi.webp",
+    "video": "video/exercises/chat-cui-cap-tu-duoi.mp4",
+    "img_f": "img/exercises/f/chat-cui-cap-tu-duoi.webp",
+    "video_f": "video/exercises/f/chat-cui-cap-tu-duoi.mp4",
+    "muscles": [
+      "Bụng chéo",
+      "Cơ lõi",
+      "Vai"
+    ],
+    "group": "Bụng",
+    "equipment": "Máy cáp",
+    "cue": "Ròng rọc thấp, đứng nghiêng cạnh máy, hai tay nắm tay cầm ở cạnh gối. Xoay hông và thân, kéo chéo lên quá vai bên kia, tay gần thẳng rồi về chậm.",
+    "mistakes": "Tránh chỉ kéo bằng tay hoặc vặn lưng khi hông đứng yên."
+  },
+  "Kéo người ngang máy Smith": {
+    "slug": "keo-nguoi-ngang-smith",
+    "img": "img/exercises/keo-nguoi-ngang-smith.webp",
+    "video": "video/exercises/keo-nguoi-ngang-smith.mp4",
+    "img_f": "img/exercises/f/keo-nguoi-ngang-smith.webp",
+    "video_f": "video/exercises/f/keo-nguoi-ngang-smith.mp4",
+    "muscles": [
+      "Lưng giữa",
+      "Xô",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy Smith",
+    "cue": "Khóa thanh ngang tầm hông, nằm dưới thanh, nắm rộng hơn vai, gót chạm sàn, người thẳng. Kéo ngực lên chạm thanh, ép hai bả vai rồi hạ chậm. Thanh càng cao càng dễ.",
+    "mistakes": "Tránh để hông võng xuống hoặc rướn cổ tới thanh."
+  },
+  "Kéo xà máy tay ngửa": {
+    "slug": "keo-xa-may-tay-ngua",
+    "img": "img/exercises/keo-xa-may-tay-ngua.webp",
+    "video": "video/exercises/keo-xa-may-tay-ngua.mp4",
+    "img_f": "img/exercises/f/keo-xa-may-tay-ngua.webp",
+    "video_f": "video/exercises/f/keo-xa-may-tay-ngua.mp4",
+    "muscles": [
+      "Xô",
+      "Tay trước"
+    ],
+    "group": "Kéo",
+    "equipment": "Máy kéo xô",
+    "cue": "Chỉnh đệm giữ chặt đùi, nắm thanh rộng bằng vai, lòng bàn tay hướng về mặt. Ưỡn ngực, kéo thanh xuống ngực trên, khuỷu đi sát sườn rồi thả lên chậm.",
+    "mistakes": "Tránh ngả người ra sau nhiều hoặc giật thanh bằng lưng."
+  },
+  "Ép ngực cáp từ dưới": {
+    "slug": "ep-nguc-cap-tu-duoi",
+    "img": "img/exercises/ep-nguc-cap-tu-duoi.webp",
+    "video": "video/exercises/ep-nguc-cap-tu-duoi.mp4",
+    "img_f": "img/exercises/f/ep-nguc-cap-tu-duoi.webp",
+    "video_f": "video/exercises/f/ep-nguc-cap-tu-duoi.mp4",
+    "muscles": [
+      "Ngực trên",
+      "Vai trước"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy cáp",
+    "cue": "Hai ròng rọc ở thấp, mỗi tay một tay cầm, đứng giữa bước một chân lên. Khuỷu hơi cong, đưa hai tay vòng lên trước ngực trên, siết ngực rồi hạ chậm.",
+    "mistakes": "Tránh gập duỗi khuỷu như cuốn tay hoặc ngả lưng ra sau."
+  },
+  "Đẩy vai máy Smith": {
+    "slug": "day-vai-may-smith",
+    "img": "img/exercises/day-vai-may-smith.webp",
+    "video": "video/exercises/day-vai-may-smith.mp4",
+    "img_f": "img/exercises/f/day-vai-may-smith.webp",
+    "video_f": "video/exercises/f/day-vai-may-smith.mp4",
+    "muscles": [
+      "Vai trước",
+      "Vai giữa",
+      "Tay sau"
+    ],
+    "group": "Đẩy",
+    "equipment": "Máy Smith, ghế dốc",
+    "cue": "Ngồi tựa ghế gần thẳng đứng, thanh ngay trước mặt, tay rộng hơn vai. Hạ thanh xuống ngang cằm, đẩy lên gần thẳng tay, lưng tựa chắc vào đệm.",
+    "mistakes": "Tránh hạ thanh ra sau gáy hoặc cong lưng rời đệm."
+  },
+  "Lăn bụng thanh đòn": {
+    "slug": "lan-bung-thanh-don",
+    "img": "img/exercises/lan-bung-thanh-don.webp",
+    "video": "video/exercises/lan-bung-thanh-don.mp4",
+    "img_f": "img/exercises/f/lan-bung-thanh-don.webp",
+    "video_f": "video/exercises/f/lan-bung-thanh-don.mp4",
+    "muscles": [
+      "Bụng",
+      "Cơ lõi",
+      "Vai"
+    ],
+    "group": "Bụng",
+    "equipment": "Tạ đòn, thảm",
+    "cue": "Quỳ trên thảm, hai tay nắm thanh đòn có bánh tròn. Siết bụng và mông, lăn thanh ra trước tới khi còn giữ được lưng phẳng, rồi kéo về.",
+    "mistakes": "Tránh để lưng võng, hông gập lại hoặc lăn quá xa."
   }
 }

@@ -3209,5 +3209,300 @@
       ]
     },
     "stress": []
+  },
+  "RDL hai tạ đơn": {
+    "place": "gym",
+    "pattern": "hinge",
+    "level": 2,
+    "requires": [
+      "dumbbell_pair"
+    ],
+    "impact": "low",
+    "kind": "compound",
+    "start_ratio": 0.18,
+    "per_side": false,
+    "harder": "Deadlift tạ đòn",
+    "easier": "Kéo cáp qua háng",
+    "muscle_groups": {
+      "primary": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondary": [
+        "back"
+      ]
+    },
+    "stress": [
+      "lower_back"
+    ]
+  },
+  "Squat trước tạ đòn": {
+    "place": "gym",
+    "pattern": "squat",
+    "level": 3,
+    "requires": [
+      "barbell",
+      "rack"
+    ],
+    "impact": "low",
+    "kind": "compound",
+    "start_ratio": 0.4,
+    "per_side": false,
+    "harder": null,
+    "easier": "Squat tạ đòn",
+    "muscle_groups": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "abs"
+      ]
+    },
+    "stress": [
+      "knee",
+      "wrist"
+    ]
+  },
+  "Cuốn búa dây cáp": {
+    "place": "gym",
+    "pattern": "biceps",
+    "level": 1,
+    "requires": [
+      "cable"
+    ],
+    "impact": "low",
+    "kind": "isolation",
+    "start_ratio": 0.16,
+    "per_side": false,
+    "harder": "Cuốn tay ghế dốc",
+    "easier": "Cuốn tay cáp",
+    "muscle_groups": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    "stress": []
+  },
+  "Nằm duỗi tay sau tạ đòn": {
+    "place": "gym",
+    "pattern": "triceps",
+    "level": 2,
+    "requires": [
+      "barbell",
+      "bench"
+    ],
+    "impact": "low",
+    "kind": "isolation",
+    "start_ratio": 0.16,
+    "per_side": false,
+    "harder": null,
+    "easier": "Đẩy cáp tay sau",
+    "muscle_groups": {
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    "stress": [
+      "shoulder"
+    ]
+  },
+  "Nâng vai ngang ngồi": {
+    "place": "gym",
+    "pattern": "lateral_delt",
+    "level": 1,
+    "requires": [
+      "dumbbell_pair",
+      "bench"
+    ],
+    "impact": "low",
+    "kind": "isolation",
+    "start_ratio": 0.05,
+    "per_side": false,
+    "harder": "Nâng vai ngang cáp",
+    "easier": null,
+    "muscle_groups": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": []
+    },
+    "stress": [
+      "shoulder"
+    ]
+  },
+  "Nhón bắp chân máy Smith": {
+    "place": "gym",
+    "pattern": "calf",
+    "level": 1,
+    "requires": [
+      "smith"
+    ],
+    "impact": "low",
+    "kind": "isolation",
+    "start_ratio": 0.5,
+    "per_side": false,
+    "harder": "Nhón bắp chân 1 chân",
+    "easier": "Nhón bắp chân máy đạp đùi",
+    "muscle_groups": {
+      "primary": [
+        "calves"
+      ],
+      "secondary": []
+    },
+    "stress": []
+  },
+  "Chặt củi cáp từ dưới": {
+    "place": "gym",
+    "pattern": "core_rot",
+    "level": 2,
+    "requires": [
+      "cable"
+    ],
+    "impact": "low",
+    "kind": "core",
+    "start_ratio": 0.1,
+    "per_side": true,
+    "harder": null,
+    "easier": "Chặt củi cáp",
+    "muscle_groups": {
+      "primary": [
+        "abs"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    },
+    "stress": [
+      "lower_back"
+    ]
+  },
+  "Kéo người ngang máy Smith": {
+    "place": "gym",
+    "pattern": "horizontal_pull",
+    "level": 2,
+    "requires": [
+      "smith"
+    ],
+    "impact": "low",
+    "kind": "compound",
+    "start_ratio": null,
+    "per_side": false,
+    "harder": null,
+    "easier": "Kéo cáp ngồi",
+    "muscle_groups": {
+      "primary": [
+        "back"
+      ],
+      "secondary": [
+        "biceps",
+        "shoulders"
+      ]
+    },
+    "stress": []
+  },
+  "Kéo xà máy tay ngửa": {
+    "place": "gym",
+    "pattern": "vertical_pull",
+    "level": 1,
+    "requires": [
+      "lat_pulldown"
+    ],
+    "impact": "low",
+    "kind": "compound",
+    "start_ratio": 0.4,
+    "per_side": false,
+    "harder": null,
+    "easier": "Hít xà máy trợ lực",
+    "muscle_groups": {
+      "primary": [
+        "back"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    },
+    "stress": []
+  },
+  "Ép ngực cáp từ dưới": {
+    "place": "gym",
+    "pattern": "horizontal_push",
+    "level": 2,
+    "requires": [
+      "cable"
+    ],
+    "impact": "low",
+    "kind": "isolation",
+    "start_ratio": 0.09,
+    "per_side": false,
+    "harder": null,
+    "easier": "Ép ngực máy",
+    "muscle_groups": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    },
+    "stress": [
+      "shoulder"
+    ]
+  },
+  "Đẩy vai máy Smith": {
+    "place": "gym",
+    "pattern": "vertical_push",
+    "level": 2,
+    "requires": [
+      "smith",
+      "adjustable_bench"
+    ],
+    "impact": "low",
+    "kind": "compound",
+    "start_ratio": 0.25,
+    "per_side": false,
+    "harder": "Đẩy vai tạ đòn",
+    "easier": "Đẩy vai máy",
+    "muscle_groups": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    },
+    "stress": [
+      "shoulder"
+    ]
+  },
+  "Lăn bụng thanh đòn": {
+    "place": "gym",
+    "pattern": "core_anti_ext",
+    "level": 3,
+    "requires": [
+      "barbell",
+      "mat"
+    ],
+    "impact": "low",
+    "kind": "core",
+    "start_ratio": null,
+    "per_side": false,
+    "harder": null,
+    "easier": "Plank",
+    "muscle_groups": {
+      "primary": [
+        "abs"
+      ],
+      "secondary": [
+        "shoulders",
+        "back"
+      ]
+    },
+    "stress": [
+      "lower_back",
+      "shoulder"
+    ]
   }
 }

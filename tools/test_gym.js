@@ -192,7 +192,7 @@ function checkProgram(o, label) {
 
 // ---------- 1. Dữ liệu ----------
 function dataChecks() {
-  ok(GYM_NAMES.length === 46, 'dữ liệu', `có ${GYM_NAMES.length} bài gym, cần 46`);
+  ok(GYM_NAMES.length === 58, 'dữ liệu', `có ${GYM_NAMES.length} bài gym, cần 58`);
   const known = new Set([...Object.keys(R.equipmentLabels), ...Object.keys(R.gymEquipmentLabels)]);
   for (const n of GYM_NAMES) {
     const e = CAT[n], m = MEDIA[n];
