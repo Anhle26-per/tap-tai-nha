@@ -6,6 +6,12 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-29 (tối) — Đổi lịch có hiệu lực ngay, căn chuyển động hình gym (Claude, cache v24)
+- **Lỗi đã sửa:** lịch mới luôn mặc định bắt đầu 8/2/2027 nên chọn xong mà hôm nay vẫn là lịch Tết, app không nói gì. Giờ trình tạo lịch hỏi **Từ hôm nay** (mặc định) hay **Sau Tết, chọn ngày**; lịch chưa tới ngày có nút **Dùng từ hôm nay**.
+- **`S.programs.history`** = mốc đổi lịch `[{ from, id }]`. `programForDate()` xét mốc mới nhất trước, nên ngày đã tập vẫn thuộc lịch cũ. Mọi chỗ đổi lịch phải đi qua `switchProgram()`, đừng gán thẳng `activeId`. Dữ liệu cũ không có `history` vẫn chạy như trước.
+- **Hình gym:** đã chạy `analyze_poses.py` cho 46 bài nam và 46 bài nữ (`pose`, `pose_f`), hai tư thế khớp chỗ đứng khi hòa hình. Đây vẫn là **hòa hai tư thế, chưa phải video**. Yoga vẫn là ảnh đứng yên. Ba hình `day-nguc-may`, `day-vai-may` (nữ), `dang-hong-may` (nữ) có ô xóa mũi tên khai tay trong `media.json`, chạy lại công cụ sẽ mất.
+- **Đang làm tiếp:** mở rộng kho yoga và cho chọn 4 mức Dễ, Trung bình, Khó, Chuyên nghiệp (hiện có 29 dễ, 11 trung bình, 2 khó).
+
 ### 2026-12-29 (chiều) — Tài khoản và đồng bộ, đã nối Firebase thật (Claude, cache v23)
 - **Trạng thái:** đã nối dự án Firebase `tap-tai-nha` (gói Spark, Email/Password, Firestore Singapore, luật đã đăng). `app/account_config.js` có mã thì tab Thêm hiện mục Tài khoản; để trống thì ẩn hoàn toàn. Sửa `firebase/firestore.rules` phải tự đăng lại trong Firebase.
 - **Lõi:** `app/account.js` gọi REST, không thư viện. Khóa `tlt_state_v1` giữ nguyên là dữ liệu đang dùng; thêm `tlt_account_v1`, `tlt_sync_base_v1`, `tlt_guest_v1`, `tlt_state_u_<uid>`. Ảnh tiến độ không gửi lên, mỗi tài khoản một kho IndexedDB `tlt_photos_u_<uid>`.

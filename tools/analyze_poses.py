@@ -258,6 +258,9 @@ def analyze_image(path):
         "dx": rel_dx,
         "dy": dy,
     }
+    # Mũi tên thật luôn có đỏ tươi; ô không có là vùng da bị nhận nhầm, xóa sẽ thủng người
+    bright = (arr[:, :, 0] > 190) & (arr[:, :, 0] - arr[:, :, 1] > 95) & (arr[:, :, 0] - arr[:, :, 2] > 85)
+    erase = [e for e in erase if bright[e[1]:e[3], e[0]:e[2]].sum() >= 12]
     if erase:
         out["erase"] = erase
     return out

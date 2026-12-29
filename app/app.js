@@ -42,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v23';
+  const CACHE_NAME = 'tap-den-tet-v24';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -151,6 +151,7 @@
     if (!Array.isArray(out.profile.excluded)) out.profile.excluded = [];
     out.buddy = Object.assign({ name: '', call: '' }, (st && st.buddy) || {});
     out.programs = Object.assign({ activeId: 'tet-2027', items: {} }, (st && st.programs) || {});
+    if (out.programs.history) out.programs.history = (Array.isArray(out.programs.history) ? out.programs.history : []).filter(m => m && typeof m.from === 'string' && m.id);
     if (!out.programs.items || typeof out.programs.items !== 'object') out.programs.items = {};
     if (out.programs.activeId !== 'tet-2027' && !out.programs.items[out.programs.activeId]) {
       out.programs.activeId = 'tet-2027';
@@ -220,15 +221,20 @@
     return { start: prog.params.startDate, end, weeks: prog.params.weeks, isTet: false, prog };
   }
 
+  // Mốc đổi lịch { from, id }: ngày trước mốc vẫn thuộc lịch cũ, nên buổi đã tập không bị hiểu nhầm sang lịch mới
+  const progMarks = () => (S.programs && Array.isArray(S.programs.history) ? S.programs.history : []);
+
   function programForDate(date) {
-    const ap = activeProgram();
-    if (ap) {
-      const r = programRange(ap);
-      if (date >= r.start && date <= r.end) return ap;
+    const items = (S.programs && S.programs.items) || {}, marks = progMarks();
+    const ids = marks.length ? marks.filter(m => m.from <= date).map(m => m.id).reverse() : [S.programs && S.programs.activeId];
+    for (const id of ids) {
+      if (id === 'tet-2027') { if (date >= PLAN_START && date <= PLAN_END) return null; continue; }
+      if (!items[id]) continue;
+      const r = programRange(items[id]);
+      if (date >= r.start && date <= r.end) return items[id];
     }
     if (date >= PLAN_START && date <= PLAN_END) return null; // lịch Tết
     // Nếu không thuộc lịch Tết lẫn lịch đang chọn, kiểm tra lịch tự tạo khác
-    const items = (S.programs && S.programs.items) || {};
     for (const p of Object.values(items)) {
       const r = programRange(p);
       if (date >= r.start && date <= r.end) return p;
@@ -324,9 +330,50 @@
     return DAY_BY_DATE[date] || null;
   }
 
+  // ---------- Đổi lịch đang dùng ----------
+  // Bắt đầu ngay: tính tuần 1 từ thứ Hai tuần này. Chủ nhật mà không tập thì để sang thứ Hai cho đủ tuần
+  const startMondayFor = (from, days) => (parseISO(from).getDay() === 0 && !(days || []).includes(0) ? addDays(from, 1) : mondayOf(from));
+  /* now: kéo ngày bắt đầu của lịch chưa tới về hôm nay. fresh: lịch vừa tạo. Trả về câu báo cho người dùng. */
+  function switchProgram(id, { now = false, fresh = false } = {}) {
+    const P = S.programs, t = todayISO(), p = P.items[id] || null;
+    const move = p && (now ? p.params.startDate > t : fresh && p.params.startDate <= t);
+    const startAt = from => (move ? startMondayFor(from, p.params.trainingDays) : (p ? p.params.startDate : PLAN_START));
+    const before = P.activeId && P.items[P.activeId], cur = programForDate(t);
+    let from = t;
+    if (startAt(t) <= t && cur !== p && logHasProgress(S.logs[t])) {
+      if (!S.logs[t].done && confirm('Hôm nay bạn đã tick vài mục của lịch cũ.\n\nOK: đổi luôn hôm nay, các dấu tick đó sẽ mất.\nHủy: giữ buổi hôm nay, lịch mới bắt đầu từ mai.')) delete S.logs[t];
+      else from = addDays(t, 1);
+    }
+    let marks = progMarks();
+    if (!marks.length) marks = [{ from: '0000-00-00', id: before && before.params.startDate <= t ? before.id : 'tet-2027' }];
+    if (move) {
+      const start = startAt(from);
+      p.params = Object.assign({}, p.params, { startDate: start });
+      p.endDate = GEN.endDateOf(start, p.params.weeks);
+      p.updatedAt = Date.now();
+      marks = marks.filter(m => m.id !== id);
+    }
+    marks = marks.filter(m => m.from < from);
+    if (!marks.length || marks[marks.length - 1].id !== id) marks.push({ from, id });
+    P.history = marks; P.activeId = id;
+    clearDayCache();
+    // Buổi đã dời, nghỉ chủ động và nháp chưa tick là của lịch cũ, chỉ dọn từ ngày lịch mới có hiệu lực
+    const eff = p && p.params.startDate > from ? p.params.startDate : from;
+    [S.moves, S.skipped].forEach(o => Object.keys(o || {}).forEach(d => { if (d >= eff) delete o[d]; }));
+    Object.keys(S.logs).forEach(d => { if (d >= eff && !logHasProgress(S.logs[d])) delete S.logs[d]; });
+    if (eff > addDays(t, 1)) return `Lịch này bắt đầu từ ${dm(eff)}. Từ nay tới đó vẫn tập theo lịch cũ.`;
+    let first = eff;
+    for (let k = 0; k < 7 && (d => !d || d.session === 'Nghỉ')(getDay(first)); k++) first = addDays(first, 1);
+    const when = first === t ? 'ngay hôm nay' : `${wdLong(first)} ${dm(first)}`;
+    return `${from > t ? 'Giữ buổi bạn đã tập hôm nay.' : 'Đã đổi lịch.'} Buổi đầu của lịch mới: ${when}.`;
+  }
+
   function activeRange(refDate = curDate) {
     const p = programForDate(refDate);
-    if (p) return programRange(p);
+    if (p) {
+      const r = programRange(p), mark = progMarks().find(m => m.id === p.id);
+      return mark && mark.from > r.start ? Object.assign(r, { start: mark.from }) : r;   // đổi lịch giữa tuần thì tính từ ngày đổi
+    }
     if (refDate >= PLAN_START && refDate <= PLAN_END) return { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
     const ap = activeProgram();
     if (ap) return programRange(ap);
@@ -402,7 +449,7 @@
 
   // ===================== Trợ lý bù buổi thông minh =====================
   function missedInWeek(refDate) {
-    return weekDates(refDate).filter(d => inPlanFor(d, refDate) && d < refDate && dayStatus(d) === 'missed');
+    return weekDates(refDate).filter(d => d < refDate && inPlanFor(d, refDate) && programForDate(d) === programForDate(refDate) && dayStatus(d) === 'missed');
   }
   function previewOfWeek(refDate, moves, skipped, highlightDate) {
     return weekDates(refDate).map(d => {
@@ -1456,9 +1503,8 @@
   function rerender() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
 
   function calcStreak(t = todayISO()) {
-    const start = activeRange(t).start;
     let streak = 0;
-    for (let d = t; d >= start; d = addDays(d, -1)) {
+    for (let d = t; inPlan(d); d = addDays(d, -1)) {
       const st = dayStatus(d);
       if (st === 'done' || st === 'rest') streak++;
       else if (d === t) continue;
@@ -2512,6 +2558,17 @@
     return (st === 'missed' ? '<em></em>' : '') + (moved ? UI.icon('moved') : '')
       + (cal.measure ? UI.icon('scale') : '') + (cal.photo ? UI.icon('camera') : '') + (hasNote ? UI.icon('note') : '');
   }
+  // Ô ngày trong Lịch. Đang xem một lịch không dùng thì ngày sắp tới hiện đúng nội dung của lịch đó
+  function calCell(viewProg, cal, d, t) {
+    const own = d < t || programForDate(d) === viewProg;
+    const s = (own && sessionFor(d)) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
+    const st = own ? dayStatus(d) : (s.rest ? 'rest' : 'future');
+    const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
+    return `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="${own ? 'cal-day' : 'cal-other'}" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
+        <span class="dnum">${parseISO(d).getDate()}</span>
+        <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
+        <span class="icons">${calIcons(cal, hasNote, st, s.moved)}</span></button>`;
+  }
   function renderCalendar() {
     const t = todayISO();
     const ap = activeProgram();
@@ -2581,14 +2638,7 @@
             h += `<div class="cell empty"></div>`; return;
           }
           const cal = viewProg ? buildDayCached(viewProg, d) : DAY_BY_DATE[d];
-          const s = sessionFor(d) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
-          const st = dayStatus(d);
-          const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
-          const icons = calIcons(cal, hasNote, st, s.moved);
-          h += `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="cal-day" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
-              <span class="dnum">${parseISO(d).getDate()}</span>
-              <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
-              <span class="icons">${icons}</span></button>`;
+          h += calCell(viewProg, cal, d, t);
         });
       }
       h += `</div></div>`;
@@ -2609,14 +2659,7 @@
       weekDates(mon).forEach(d => {
         const cal = getCal(d);
         if (!cal) { h += `<div class="cell empty"></div>`; return; }
-        const s = sessionFor(d) || { rest: cal.session === 'Nghỉ', moved: false, day: cal };
-        const st = dayStatus(d);
-        const hasNote = S.notes[d] && (S.notes[d].text || S.notes[d].feel);
-        const icons = calIcons(cal, hasNote, st, s.moved);
-        h += `<button class="cell ${st} ${d === t ? 'today' : ''} ${s.moved ? 'moved' : ''}" data-action="cal-day" data-date="${d}" aria-label="${wdLong(d)} ${dm(d)}: ${esc(sessionName(s))}">
-            <span class="dnum">${parseISO(d).getDate()}</span>
-            <span class="sess">${esc(SHORT[sessionName(s)] || sessionName(s))}</span>
-            <span class="icons">${icons}</span></button>`;
+        h += calCell(viewProg, cal, d, t);
       });
       h += `</div></div>`;
     }
@@ -2779,7 +2822,7 @@
   }
 
   function renderWeeklyReview(t) {
-    const wd = weekDates(t).filter(d => inPlanFor(d, t));
+    const wd = weekDates(t).filter(inPlan);
     const planWorkouts = wd.filter(d => { const s = sessionFor(d); return s && !s.rest && !(S.skipped && S.skipped[d] && !logHasProgress(S.logs[d])); }).length;
     const doneWorkouts = wd.filter(d => S.logs[d] && S.logs[d].done && sessionFor(d) && !sessionFor(d).rest).length;
     const totalVol = Math.round(wd.reduce((sum, d) => sum + sessionVolume(d).volumeKg, 0) * 10) / 10;
@@ -2821,7 +2864,7 @@
     }
     const doneSessions = pastSessions.filter(d => S.logs[d] && S.logs[d].done).length;
     const streak = calcStreak(t);
-    const weekScores = weekDates(t).filter(d => inPlanFor(d, t) && d <= t).map(dayScore);
+    const weekScores = weekDates(t).filter(d => inPlan(d) && d <= t).map(dayScore);
     const avg = weekScores.length ? (weekScores.reduce((a, b) => a + b, 0) / weekScores.length) : 0;
     const goals = S.goals || {};
     const curW = latestMeasuredWeight();
@@ -3043,6 +3086,7 @@
     wizDraft = {
       place: null,
       name: '',
+      startWhen: 'now',
       startDate: defaultStart,
       weeks: 13,
       gender: prof.gender === 'female' ? 'female' : 'male',
@@ -3093,7 +3137,7 @@
     const d = wizDraft, yoga = d.place === 'yoga';
     const durLbl = d.weeks === 4 ? '1 tháng' : (d.weeks === 13 ? '3 tháng' : (d.weeks === 26 ? '6 tháng' : '1 năm'));
     if (!wizEditName) wizEditName = `${d.place === 'home' ? '' : `${yoga ? 'Yoga' : 'Gym'}: `}${goalName(d.place, d.goal)} · ${durLbl}`;
-    const startDate = GEN.snapToMonday(d.startDate || '2027-02-08');
+    const startDate = d.startWhen === 'now' ? startMondayFor(todayISO(), d.trainingDays) : GEN.snapToMonday(d.startDate || '2027-02-08');
     const limitations = d.limitations.filter(id => yoga || !(WIZ_LIMITS.find(l => l.id === id) || {}).yogaOnly);
     if (yoga) {
       const female = d.gender === 'female';
@@ -3170,9 +3214,13 @@
         <div class="wiz-field"><span>Thời lượng lịch</span>
           <div class="seg">${[[4, '1 tháng'], [13, '3 tháng'], [26, '6 tháng'], [52, '1 năm']].map(([w, lbl]) => `<button type="button" data-action="wiz-weeks" data-val="${w}" aria-pressed="${d.weeks === w}">${lbl}</button>`).join('')}</div>
         </div>
-        <label class="wiz-field"><span>Ngày bắt đầu (tự chỉnh về Thứ 2 gần nhất)</span>
+        <div class="wiz-field"><span>Bắt đầu</span>
+          <div class="seg">${[['now', 'Từ hôm nay'], ['date', todayISO() <= PLAN_END ? 'Sau Tết, chọn ngày' : 'Chọn ngày']].map(([v, lbl]) => `<button type="button" data-action="wiz-when" data-val="${v}" aria-pressed="${d.startWhen === v}">${lbl}</button>`).join('')}</div>
+          <div class="muted small" style="margin-top:6px">${d.startWhen === 'now' ? 'Thay lịch đang dùng từ hôm nay. Nhật ký cũ vẫn còn, đổi về lúc nào cũng được.' : 'Tự chỉnh về thứ Hai kế tiếp. Tới lúc đó vẫn tập theo lịch đang dùng.'}</div>
+        </div>
+        ${d.startWhen === 'now' ? '' : `<label class="wiz-field"><span>Ngày bắt đầu</span>
           <input type="date" class="wiz-input" data-wiz="startDate" value="${esc(d.startDate)}">
-        </label>
+        </label>`}
       </div>${nav('wiz-next', 'Tiếp theo')}`;
     } else if (wizStep === 4) {
       const consec = GEN.maxConsecutiveDays(d.trainingDays);
@@ -3218,7 +3266,7 @@
         <div class="head-meta" style="margin-top:10px">
           <span class="badge place" data-tone="${PLACES[place].tone}">${PLACES[place].label}</span>
           <span class="badge accent">${p.params.weeks} tuần</span>
-          <span class="badge">${dm(p.params.startDate)} → ${dm(p.endDate)}</span>
+          <span class="badge">${p.params.startDate <= todayISO() ? 'Hôm nay' : dm(p.params.startDate)} → ${dm(p.endDate)}</span>
           <span class="badge">${p.params.daysPerWeek} buổi/tuần · ${p.params.minutes}p</span>
         </div>`;
 
@@ -3409,7 +3457,9 @@
             </div>
             <div>${placeBadge(p)}</div>
             <div class="muted small">${esc(progLine(p))}${p.params.weeks} tuần · ${dm(p.params.startDate)}–${dm(p.endDate || GEN.endDateOf(p.params.startDate, p.params.weeks))} · ${p.params.daysPerWeek} buổi/tuần (${p.params.trainingDays.map(x => WIZ_DOW_LBL[x]).join(', ')}) · ${p.params.minutes}p</div>
+            ${activeId === p.id && p.params.startDate > todayISO() ? `<div class="warn-box">Lịch này chưa bắt đầu, nên từ nay đến ${dm(p.params.startDate)} vẫn tập theo lịch cũ.</div>` : ''}
             <div class="prog-actions">
+              ${activeId === p.id && p.params.startDate > todayISO() ? `<button type="button" class="btn sm primary" data-action="prog-activate" data-prog="${esc(p.id)}" data-when="now">Dùng từ hôm nay</button>` : ''}
               ${activeId !== p.id ? `<button type="button" class="btn sm primary" data-action="prog-activate" data-prog="${esc(p.id)}">Dùng lịch này</button>` : ''}
               <button type="button" class="btn sm" data-action="prog-rename" data-prog="${esc(p.id)}">Đổi tên</button>
               <button type="button" class="btn sm" data-action="prog-days-sheet" data-prog="${esc(p.id)}">Đổi ngày tập</button>
@@ -4103,6 +4153,7 @@
       case 'wiz-preview':
         if (wizDraft) { buildWizardPreview(); render(true); window.scrollTo(0, 0); }
         break;
+      case 'wiz-when': if (wizDraft) { wizDraft.startWhen = el.dataset.val; rerender(); } break;
       case 'wiz-reroll':
         if (wizDraft) {
           wizDraft.seed = (Number(wizDraft.seed) || 1) + 137;
@@ -4126,7 +4177,7 @@
           savedProg.params = Object.assign({}, savedProg.params, { name: finalName });
           S.programs = S.programs || { activeId: 'tet-2027', items: {} };
           S.programs.items[id] = savedProg;
-          S.programs.activeId = id;
+          const startMsg = switchProgram(id, { fresh: true });
           const kind = placeOf(savedProg), pp = savedProg.params, prof0 = S.profile || {};
           S.profile = Object.assign(prof0, {
             gender: pp.gender,
@@ -4146,15 +4197,24 @@
           wizStep = 0; wizDraft = null; wizPreview = null; wizEditName = '';
           calViewProgId = null; calMonth = null;
           save(); render(true); window.scrollTo(0, 0);
-          toast(`Đã tạo lịch "${finalName}"!`);
+          toast(`Đã tạo lịch. ${startMsg.replace('Đã đổi lịch. ', '')}`);
         }
         break;
-      case 'prog-activate':
-        S.programs.activeId = el.dataset.prog;
+      case 'cal-other': toast('Bạn đang xem lịch khác. Muốn tập theo lịch này: vào Thêm, bấm Dùng lịch này.'); break;
+      case 'prog-activate': {
+        const id = el.dataset.prog, p = S.programs.items[id];
+        if (p && p.params.startDate > todayISO() && !el.dataset.when) {
+          openSheet(`<h3>Bắt đầu khi nào?</h3><div class="muted">${esc(p.name)}</div>
+            <div class="actions"><button type="button" class="btn primary" data-action="prog-activate" data-prog="${esc(id)}" data-when="now">Từ hôm nay</button>
+            <button type="button" class="btn" data-action="prog-activate" data-prog="${esc(id)}" data-when="later">Đợi đến ${dm(p.params.startDate)}</button>
+            <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button></div>`);
+          break;
+        }
+        const msg = switchProgram(id, { now: el.dataset.when === 'now' });
         calViewProgId = null; calMonth = null;
-        clearDayCache(); save(); rerender();
-        toast(el.dataset.prog === 'tet-2027' ? 'Đã chuyển về lịch Tết 2027' : 'Đã chuyển sang lịch đã chọn');
+        closeSheet(); save(); rerender(); toast(msg);
         break;
+      }
       case 'prog-rename': {
         const p = S.programs.items && S.programs.items[el.dataset.prog];
         if (!p) break;
@@ -4167,7 +4227,10 @@
         if (!p) break;
         if (confirm(`Xóa lịch "${p.name}"? Các log buổi đã tập và ảnh tiến độ vẫn được giữ nguyên.`)) {
           delete S.programs.items[el.dataset.prog];
-          if (S.programs.activeId === el.dataset.prog) S.programs.activeId = 'tet-2027';
+          if (S.programs.activeId === el.dataset.prog) {
+            S.programs.activeId = 'tet-2027';
+            if (progMarks().length) S.programs.history = [...progMarks().filter(m => m.id !== el.dataset.prog && m.from < todayISO()), { from: todayISO(), id: 'tet-2027' }];
+          }
           if (calViewProgId === el.dataset.prog) calViewProgId = null;
           clearDayCache(); save(); rerender();
           toast('Đã xóa lịch (log đã tập vẫn còn nguyên)');
