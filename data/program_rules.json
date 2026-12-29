@@ -268,5 +268,121 @@
     "bike": "Xe đạp tại chỗ",
     "rower": "Máy chèo thuyền",
     "elliptical": "Máy trượt elip"
+  },
+  "gymPresets": [
+    {"id": "full", "label": "Đủ máy", "equipment": ["dumbbell", "dumbbell_pair", "barbell", "bench", "band", "pullup_bar", "mat", "rack", "adjustable_bench", "cable", "smith", "chest_press", "pec_deck", "shoulder_press", "lat_pulldown", "seated_row", "assisted_pullup", "back_extension", "leg_press", "leg_curl", "leg_extension", "hip_abductor", "calf_machine", "leg_raise_station", "treadmill", "bike", "rower", "elliptical"]},
+    {"id": "small", "label": "Phòng nhỏ", "equipment": ["dumbbell", "dumbbell_pair", "bench", "adjustable_bench", "cable", "lat_pulldown", "smith", "treadmill", "bike", "mat"]},
+    {"id": "free", "label": "Chỉ tạ tự do", "equipment": ["dumbbell", "dumbbell_pair", "barbell", "rack", "bench", "adjustable_bench", "pullup_bar", "mat"]}
+  ],
+  "gymBasicLabels": {
+    "dumbbell": "Tạ đơn",
+    "dumbbell_pair": "Cặp tạ đơn",
+    "barbell": "Tạ đòn",
+    "bench": "Ghế phẳng",
+    "band": "Dây kháng lực",
+    "pullup_bar": "Xà đơn",
+    "mat": "Thảm tập"
+  },
+  "gymBias": {"male": "upper", "female": "lower"},
+  "gymSplits": {
+    "upper": {
+      "3": ["Toàn thân A", "Toàn thân B", "Toàn thân C"],
+      "4": ["Thân trên A", "Thân dưới A", "Thân trên B", "Thân dưới B"],
+      "5": ["Đẩy", "Kéo", "Chân", "Thân trên A", "Thân dưới B"],
+      "6": ["Đẩy", "Kéo", "Chân", "Đẩy B", "Kéo B", "Chân B"]
+    },
+    "lower": {
+      "3": ["Toàn thân A", "Toàn thân B", "Toàn thân C"],
+      "4": ["Thân dưới A", "Thân trên A", "Thân dưới B", "Thân trên B"],
+      "5": ["Thân dưới A", "Thân trên A", "Cardio + Bụng", "Thân dưới B", "Thân trên B"],
+      "6": ["Chân", "Đẩy", "Kéo", "Mông", "Thân trên A", "Cardio + Bụng"]
+    },
+    "upper_fat_loss": {"6": ["Đẩy", "Kéo", "Chân", "Thân trên A", "Thân dưới B", "Cardio + Bụng"]},
+    "glutes": {
+      "3": ["Mông + Chân A", "Thân trên A", "Mông + Chân B"],
+      "4": ["Mông", "Thân trên A", "Chân sau + Mông", "Thân trên + Bụng"],
+      "5": ["Mông", "Thân trên A", "Chân", "Thân trên B", "Mông + Cardio"],
+      "6": ["Mông", "Thân trên A", "Chân", "Mông B", "Thân trên B", "Cardio + Bụng"]
+    }
+  },
+  "gymTemplates": {
+    "base": {
+      "Toàn thân A": ["squat", "horizontal_push", "horizontal_pull", "core_anti_ext|core_flex", "hinge", "lateral_delt", "calf"],
+      "Toàn thân B": ["hinge", "vertical_pull", "vertical_push", "core_anti_rot|core_rot", "lunge|squat", "biceps", "triceps"],
+      "Toàn thân C": ["squat", "horizontal_push", "vertical_pull|horizontal_pull", "core_flex", "glute_bridge", "rear_delt", "triceps"],
+      "Thân trên A": ["horizontal_push", "vertical_pull", "horizontal_pull", "core_anti_ext|core_flex", "vertical_push", "biceps", "triceps"],
+      "Thân trên B": ["horizontal_pull", "horizontal_push", "lateral_delt", "core_rot|core_anti_rot", "triceps", "biceps", "rear_delt", "vertical_pull", "horizontal_push:iso"],
+      "Thân trên + Bụng": ["horizontal_pull", "horizontal_push", "vertical_push", "core_anti_ext", "core_flex", "rear_delt", "vertical_pull"],
+      "Thân dưới A": ["squat", "hinge", "squat:iso|lunge", "core_flex", "calf", "hinge:iso|glute_bridge", "lunge|glute_bridge"],
+      "Thân dưới B": ["hinge", "squat|lunge", "hinge:iso|glute_bridge", "core_anti_lat|core_anti_ext", "glute_bridge", "calf", "squat:iso|hip_abduction"],
+      "Đẩy": ["horizontal_push", "vertical_push", "horizontal_push:iso|horizontal_push", "core_anti_ext", "triceps", "lateral_delt", "triceps"],
+      "Đẩy B": ["vertical_push", "horizontal_push", "lateral_delt", "core_rot|core_anti_rot", "triceps", "horizontal_push:iso|horizontal_push", "triceps"],
+      "Kéo": ["vertical_pull", "horizontal_pull", "rear_delt", "core_anti_lat|core_anti_ext", "biceps", "vertical_pull:iso|horizontal_pull", "biceps"],
+      "Kéo B": ["horizontal_pull", "vertical_pull", "biceps", "core_flex", "rear_delt", "back_ext", "biceps"],
+      "Chân": ["squat", "hinge", "squat:iso|lunge", "core_flex", "calf", "hinge:iso|glute_bridge", "lunge"],
+      "Chân B": ["hinge", "squat|lunge", "glute_bridge", "core_anti_ext", "hinge:iso|calf", "calf", "hip_abduction"],
+      "Mông": ["glute_bridge", "hinge", "lunge|squat", "core_anti_ext", "hip_abduction|glute_iso", "glute_iso|hip_abduction", "calf"],
+      "Mông B": ["hinge", "glute_bridge", "lunge|squat", "core_flex", "glute_iso|hip_abduction", "hip_abduction|glute_iso", "calf"],
+      "Mông + Chân A": ["glute_bridge", "squat", "hinge", "core_anti_ext", "hip_abduction|glute_iso", "calf", "squat:iso|lunge"],
+      "Mông + Chân B": ["hinge", "lunge|squat", "glute_bridge", "core_flex", "glute_iso|hip_abduction", "hinge:iso|calf", "calf"],
+      "Mông + Cardio": ["glute_bridge", "squat|lunge", "hip_abduction|glute_iso", "core_anti_ext", "hinge:iso|hinge", "glute_iso|hip_abduction"],
+      "Chân sau + Mông": ["hinge", "squat|lunge", "hinge:iso|glute_bridge", "core_anti_lat|core_flex", "calf", "glute_iso|hip_abduction", "glute_bridge"],
+      "Cardio + Bụng": ["core_anti_ext", "core_flex", "core_anti_lat|core_rot", "core_anti_rot|core_flex"]
+    },
+    "lower": {
+      "Toàn thân A": ["squat", "horizontal_push", "horizontal_pull", "core_anti_ext|core_flex", "hip_abduction|glute_bridge", "lateral_delt", "calf"],
+      "Toàn thân B": ["hinge", "vertical_pull", "vertical_push", "core_anti_rot|core_rot", "lunge|squat", "hinge:iso|glute_iso", "biceps"],
+      "Toàn thân C": ["glute_bridge", "horizontal_push", "horizontal_pull|vertical_pull", "core_flex", "squat|lunge", "glute_iso|hip_abduction", "triceps"],
+      "Thân trên A": ["vertical_pull", "horizontal_push", "horizontal_pull", "core_anti_ext|core_flex", "vertical_push", "rear_delt", "triceps"],
+      "Thân trên B": ["horizontal_pull", "horizontal_push", "lateral_delt", "core_rot|core_anti_rot", "vertical_pull", "biceps", "triceps"],
+      "Thân dưới A": ["squat", "glute_bridge", "hinge:iso|hinge", "core_flex", "hip_abduction|glute_iso", "squat:iso|lunge", "calf"],
+      "Thân dưới B": ["hinge", "lunge|squat", "glute_iso|hip_abduction", "core_anti_lat|core_anti_ext", "calf", "glute_bridge", "hinge:iso"]
+    }
+  },
+  "gymSlotCounts": {"default": {"30": 4, "45": 5, "60": 7}, "muscle": {"30": 4, "45": 5, "60": 6}},
+  "gymSessionSlots": {"Thân trên A": {"30": 5}, "Cardio + Bụng": {"30": 2, "45": 3, "60": 4}, "Mông + Cardio": {"30": 4, "45": 4, "60": 6}},
+  "gymPrescription": {
+    "muscle": {
+      "compound": {"sets": 4, "reps_min": 8, "reps_max": 12, "rest": "120s"},
+      "isolation": {"sets": 3, "reps_min": 10, "reps_max": 15, "rest": "75s"},
+      "core": {"sets": 3, "reps_min": 12, "reps_max": 15, "rest": "60s"}
+    }
+  },
+  "gymFinisherMinutes": {
+    "fat_loss": {"30": 0, "45": 8, "60": 12},
+    "fitness": {"30": 0, "45": 5, "60": 8},
+    "glutes": {"30": 0, "45": 0, "60": 5},
+    "muscle": {"30": 0, "45": 0, "60": 0}
+  },
+  "gymTimeFill": {
+    "fat_loss": {"cardio": [15, 22], "circuit": [10, 12], "rest": {"compound": 90, "isolation": 60, "core": 60}},
+    "fitness": {"cardio": [10, 20], "circuit": [6, 10], "rest": {"compound": 120, "isolation": 90, "core": 60}},
+    "glutes": {"cardio": [6, 16], "circuit": [4, 8], "rest": {"compound": 120, "isolation": 75, "core": 60}},
+    "muscle": {"cardio": [0, 12], "circuit": [0, 6], "rest": {"compound": 180, "isolation": 105, "core": 75}}
+  },
+  "gymSessionCardio": {"Cardio + Bụng": {"30": 8, "45": 16, "60": 24}, "Mông + Cardio": {"30": 6, "45": 10, "60": 14}},
+  "gymPatternLabels": {
+    "horizontal_push": "đẩy ngực",
+    "vertical_push": "đẩy vai",
+    "horizontal_pull": "kéo ngang lưng",
+    "vertical_pull": "kéo xô từ trên xuống",
+    "squat": "đùi trước",
+    "hinge": "đùi sau",
+    "lunge": "chùng chân",
+    "glute_bridge": "đẩy hông",
+    "hip_abduction": "dạng hông",
+    "glute_iso": "đá mông",
+    "calf": "bắp chân",
+    "biceps": "tay trước",
+    "triceps": "tay sau",
+    "lateral_delt": "vai giữa",
+    "rear_delt": "vai sau",
+    "back_ext": "lưng dưới",
+    "core_anti_ext": "bụng",
+    "core_anti_rot": "bụng",
+    "core_rot": "bụng",
+    "core_flex": "bụng",
+    "core_anti_lat": "bụng",
+    "conditioning": "tim mạch"
   }
 }

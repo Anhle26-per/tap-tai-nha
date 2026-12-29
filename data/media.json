@@ -3206,9 +3206,9 @@
       "Tay sau"
     ],
     "group": "Đẩy",
-    "equipment": "Tạ đòn + Ghế / sofa chắc + Giá đỡ tạ (rack)",
-    "cue": "",
-    "mistakes": ""
+    "equipment": "Tạ đòn + Ghế phẳng + Giá đỡ tạ (rack)",
+    "cue": "Nằm ghế phẳng, mắt ngay dưới thanh đòn, tay nắm rộng hơn vai. Ép bả vai xuống ghế, hạ thanh chạm nhẹ giữa ngực, khuỷu chếch 45°, rồi đẩy thẳng lên. Cài chốt an toàn hoặc nhờ người đỡ.",
+    "mistakes": "Tránh nhấc mông khỏi ghế, dang khuỷu 90° hoặc nảy thanh đòn trên ngực."
   },
   "Đẩy ngực dốc lên tạ đơn": {
     "slug": "day-nguc-doc-len",
@@ -3222,8 +3222,8 @@
     ],
     "group": "Đẩy",
     "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh lưng ghế dốc khoảng 30°, ngồi tựa sát, đặt tạ lên đùi rồi ngả ra. Hạ hai quả tạ xuống ngang ngực trên, khuỷu chếch 45°, đẩy lên thẳng trên vai.",
+    "mistakes": "Tránh để ghế dốc quá 45° (thành bài vai) hoặc ưỡn lưng rời khỏi ghế."
   },
   "Đẩy ngực máy": {
     "slug": "day-nguc-may",
@@ -3237,8 +3237,8 @@
     ],
     "group": "Đẩy",
     "equipment": "Máy đẩy ngực",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh yên sao cho tay nắm ngang giữa ngực, lưng và bả vai ép sát đệm, chân đặt vững. Đẩy tay nắm ra trước đến khi gần thẳng tay, rồi thu về chậm 2–3 giây.",
+    "mistakes": "Tránh để tay nắm cao ngang vai, nhún vai lên tai hoặc thả tạ rơi khi thu về."
   },
   "Ép ngực máy": {
     "slug": "ep-nguc-may",
@@ -3251,8 +3251,8 @@
     ],
     "group": "Đẩy",
     "equipment": "Máy ép ngực",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh yên để tay nắm ngang ngực, chốt tay mở vừa đủ căng ngực. Lưng tựa sát đệm, khuỷu hơi cong, ép hai tay vào giữa, siết ngực 1 giây rồi mở ra chậm.",
+    "mistakes": "Tránh mở tay quá sâu ra sau vai hoặc chồm người ra trước để lấy đà."
   },
   "Ép ngực cáp": {
     "slug": "ep-nguc-cap",
@@ -3265,8 +3265,8 @@
     ],
     "group": "Đẩy",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh hai ròng rọc cao ngang vai, mỗi tay một tay nắm, bước lên một bước cho cáp căng. Khuỷu hơi cong cố định, ép hai tay vào trước ngực như ôm cây, rồi mở ra chậm.",
+    "mistakes": "Tránh gập duỗi khuỷu như đẩy tạ hoặc để cáp kéo vai giật ra sau."
   },
   "Đẩy vai máy": {
     "slug": "day-vai-may",
@@ -3280,8 +3280,8 @@
     ],
     "group": "Đẩy",
     "equipment": "Máy đẩy vai",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh yên sao cho tay nắm ngang vai hoặc cằm, lưng tựa sát đệm, siết bụng. Đẩy lên qua đầu đến khi gần thẳng tay, rồi hạ chậm về ngang vai.",
+    "mistakes": "Tránh ưỡn thắt lưng rời đệm, khóa cứng khuỷu hoặc nhún vai lên tai."
   },
   "Đẩy vai tạ đòn": {
     "slug": "day-vai-ta-don",
@@ -3296,8 +3296,8 @@
     ],
     "group": "Đẩy",
     "equipment": "Tạ đòn + Giá đỡ tạ (rack)",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Đặt thanh đòn trên giá ngang ngực trên, tay nắm rộng hơn vai một chút. Nhấc ra, siết mông và bụng, đẩy thẳng qua đầu, mặt hơi né ra sau rồi đưa đầu về giữa hai tay.",
+    "mistakes": "Tránh ngả lưng ra sau để đẩy hoặc nhún gối lấy đà."
   },
   "Đẩy vai ngồi tạ đơn": {
     "slug": "day-vai-ngoi",
@@ -3311,8 +3311,8 @@
     ],
     "group": "Đẩy",
     "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Dựng lưng ghế gần thẳng (75–80°), ngồi tựa sát, hai quả tạ ngang tai, khuỷu hơi chếch ra trước. Siết bụng đẩy lên qua đầu rồi hạ chậm về ngang tai.",
+    "mistakes": "Tránh ưỡn thắt lưng khỏi ghế hoặc đập hai quả tạ vào nhau trên cao."
   },
   "Nâng vai ngang cáp": {
     "slug": "nang-vai-ngang-cap",
@@ -3325,8 +3325,8 @@
     ],
     "group": "Đẩy",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Hạ ròng rọc xuống thấp nhất, đứng nghiêng cạnh máy, tay phía ngoài cầm tay nắm, cáp chạy trước người. Khuỷu hơi cong, nâng tay sang ngang đến ngang vai rồi hạ chậm.",
+    "mistakes": "Tránh nhún vai, nghiêng người lấy đà hoặc nâng tay cao quá vai."
   },
   "Kéo xà máy": {
     "slug": "keo-xa-may",
@@ -3340,8 +3340,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy kéo xô",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh đệm chặn sát đùi, nắm thanh rộng hơn vai. Ngả người nhẹ ra sau, hạ bả vai trước, kéo thanh xuống ngực trên với khuỷu hướng xuống sàn, rồi thả lên chậm đến khi thẳng tay.",
+    "mistakes": "Tránh kéo thanh ra sau gáy, ngả người giật mạnh hoặc thả tạ rơi nhanh."
   },
   "Kéo xà máy tay hẹp": {
     "slug": "keo-xa-may-hep",
@@ -3355,8 +3355,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy kéo xô",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Lắp tay nắm chữ V, chỉnh đệm chặn sát đùi. Ưỡn ngực nhẹ, kéo tay nắm xuống ngực trên, khuỷu đi sát sườn, siết xô 1 giây rồi thả lên chậm đến khi thẳng tay.",
+    "mistakes": "Tránh gù lưng, kéo chỉ bằng bắp tay hoặc nhấc mông khỏi ghế."
   },
   "Hít xà máy trợ lực": {
     "slug": "hit-xa-tro-luc",
@@ -3370,8 +3370,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy hít xà trợ lực",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chọn mức trợ lực (số càng lớn càng nhẹ), quỳ gối lên bệ đỡ, nắm xà rộng hơn vai. Kéo ngực lên gần xà, hạ chậm đến khi thẳng tay. Đủ số lần thì bớt trợ lực 5 kg.",
+    "mistakes": "Tránh nhún người trên bệ, rụt cổ hoặc chỉ hạ nửa quãng đường."
   },
   "Kéo cáp ngồi": {
     "slug": "keo-cap-ngoi",
@@ -3385,8 +3385,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy kéo cáp ngồi",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Ngồi thẳng lưng, chân đặt lên bệ, gối hơi cong, cầm tay nắm chữ V. Kéo về bụng trên, khuỷu sát sườn, ép hai bả vai 1 giây rồi duỗi tay ra trước chậm rãi.",
+    "mistakes": "Tránh gù lưng khi duỗi tay hoặc ngả người ra sau để giật tạ."
   },
   "Chèo cáp đứng 1 tay": {
     "slug": "cheo-cap-1-tay",
@@ -3400,8 +3400,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc ngang bụng, đứng chân trước chân sau, hơi chùng gối. Kéo tay nắm về cạnh sườn, khuỷu sát thân, ép bả vai 1 giây rồi duỗi ra chậm. Hết một bên rồi đổi tay.",
+    "mistakes": "Tránh xoay cả thân theo tay kéo hoặc nhún vai lên tai."
   },
   "Chèo tạ tựa ghế dốc": {
     "slug": "cheo-ta-tua-ghe",
@@ -3415,8 +3415,8 @@
     ],
     "group": "Kéo",
     "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh lưng ghế dốc 30–45°, nằm sấp tựa ngực lên đệm, hai tay thả tạ thẳng xuống. Kéo khuỷu ra sau về phía hông, ép bả vai 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh nhấc ngực khỏi đệm, ngửa cổ hoặc giật tạ bằng đà."
   },
   "Kéo cáp thẳng tay": {
     "slug": "keo-cap-thang-tay",
@@ -3429,8 +3429,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc lên cao, đứng cách máy một bước, hơi gập hông, lưng thẳng. Tay gần thẳng, kéo thanh theo vòng cung xuống sát đùi, siết xô 1 giây rồi thả lên ngang mặt.",
+    "mistakes": "Tránh gập khuỷu thành bài tay sau hoặc đung đưa thân người."
   },
   "Kéo cáp ngang mặt": {
     "slug": "keo-cap-mat",
@@ -3444,8 +3444,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc cao ngang mặt, lắp dây thừng, lùi một bước. Kéo dây về phía trán, tách hai đầu dây, khuỷu cao ngang vai, siết vai sau 1 giây rồi thả ra chậm.",
+    "mistakes": "Tránh chọn tạ quá nặng khiến phải ngả người hoặc để khuỷu rớt xuống."
   },
   "Bay vai sau máy": {
     "slug": "bay-vai-sau-may",
@@ -3458,8 +3458,8 @@
     ],
     "group": "Kéo",
     "equipment": "Máy ép ngực",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Ngồi quay mặt vào đệm, ngực tựa sát, chốt tay nắm về phía trước và cao ngang vai. Khuỷu hơi cong, mở hai tay ra sau đến ngang thân, siết vai sau rồi thu về chậm.",
+    "mistakes": "Tránh nhún vai, rời ngực khỏi đệm hoặc vung tay lấy đà."
   },
   "Cuốn tay cáp": {
     "slug": "cuon-tay-cap",
@@ -3472,8 +3472,8 @@
     ],
     "group": "Tay",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Hạ ròng rọc xuống thấp nhất, lắp thanh ngắn, đứng thẳng cách máy nửa bước. Khóa khuỷu sát hông, cuốn thanh lên gần vai, siết 1 giây rồi hạ chậm đến gần thẳng tay.",
+    "mistakes": "Tránh đưa khuỷu ra trước hoặc ngả lưng để kéo tạ."
   },
   "Cuốn tay ghế dốc": {
     "slug": "cuon-tay-ghe-doc",
@@ -3486,8 +3486,8 @@
     ],
     "group": "Tay",
     "equipment": "2 quả tạ đơn + Ghế chỉnh dốc",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh lưng ghế dốc 45–60°, ngồi tựa sát, hai tay cầm tạ thả thẳng xuống. Giữ bắp tay đứng yên, cuốn tạ lên, siết 1 giây rồi hạ chậm hết tầm.",
+    "mistakes": "Tránh đưa khuỷu ra trước, nhấc vai khỏi ghế hoặc hạ tạ quá nhanh."
   },
   "Đẩy cáp tay sau": {
     "slug": "day-cap-tay-sau",
@@ -3500,8 +3500,8 @@
     ],
     "group": "Tay",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc lên cao, lắp dây thừng hoặc thanh ngắn. Đứng hơi chúi người, khuỷu khóa sát sườn, đẩy xuống đến khi thẳng tay, siết 1 giây rồi thả lên ngang ngực.",
+    "mistakes": "Tránh để khuỷu rời sườn hoặc đè cả thân người lên tay nắm."
   },
   "Duỗi cáp qua đầu": {
     "slug": "duoi-cap-qua-dau",
@@ -3514,8 +3514,8 @@
     ],
     "group": "Tay",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Lắp dây thừng vào ròng rọc, quay lưng vào máy, bước lên một bước, hai tay cầm dây sau gáy. Khuỷu hướng ra trước, duỗi thẳng tay qua đầu rồi gập lại chậm.",
+    "mistakes": "Tránh ưỡn thắt lưng hoặc bè rộng hai khuỷu sang hai bên."
   },
   "Squat tạ đòn": {
     "slug": "squat-ta-don",
@@ -3529,8 +3529,8 @@
     ],
     "group": "Chân",
     "equipment": "Tạ đòn + Giá đỡ tạ (rack)",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Đặt thanh trên giá thấp hơn vai một chút, gác lên cơ vai sau (không đè cổ), chỉnh thanh chặn ngang hông. Lùi ra, chân rộng bằng vai, ngồi xuống đến khi đùi song song sàn rồi đạp gót đứng lên.",
+    "mistakes": "Tránh chụm gối, nhấc gót, gù lưng hoặc tập nặng mà không có thanh chặn."
   },
   "Squat máy Smith": {
     "slug": "squat-smith",
@@ -3544,8 +3544,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy Smith",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh thanh ngang vai và cài chốt chặn dưới. Gác thanh lên cơ vai sau, chân đặt trước thanh nửa bàn chân, xoay thanh mở khóa. Hạ đến khi đùi song song sàn rồi đạp gót đứng lên.",
+    "mistakes": "Tránh đứng ngay dưới thanh khiến gối chồm quá xa hoặc quên khóa thanh khi xong."
   },
   "Đạp đùi máy": {
     "slug": "dap-dui-may",
@@ -3559,8 +3559,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy đạp đùi",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ghế để gối gập khoảng 90° khi bắt đầu, lưng và mông ép sát đệm, chân rộng bằng vai giữa bàn đạp. Mở chốt, đạp bằng cả bàn chân đến gần thẳng gối, rồi hạ chậm.",
+    "mistakes": "Tránh khóa cứng gối, chụm gối hoặc hạ quá sâu làm mông nhấc khỏi đệm."
   },
   "Đá đùi trước máy": {
     "slug": "da-dui-truoc-may",
@@ -3573,8 +3573,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy đá đùi trước",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh tựa lưng để khớp gối thẳng trục xoay của máy, đệm chân nằm trên cổ chân. Đá chân lên gần thẳng, siết đùi trước 1 giây rồi hạ chậm 2–3 giây.",
+    "mistakes": "Tránh đá giật, nhấc mông khỏi ghế hoặc thả tạ rơi tự do."
   },
   "Deadlift tạ đòn": {
     "slug": "deadlift-ta-don",
@@ -3589,8 +3589,8 @@
     ],
     "group": "Chân",
     "equipment": "Tạ đòn",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Đứng thanh nằm trên giữa bàn chân, chân rộng bằng hông, gập hông nắm thanh ngoài gối. Lưng phẳng, siết bụng, đạp sàn đứng lên, thanh trượt sát chân, rồi đẩy hông ra sau hạ xuống.",
+    "mistakes": "Tránh cong lưng, để thanh xa ống chân hoặc giật tạ khỏi sàn."
   },
   "Kéo cáp qua háng": {
     "slug": "keo-cap-qua-hang",
@@ -3604,8 +3604,8 @@
     ],
     "group": "Mông",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Hạ ròng rọc xuống thấp nhất, lắp dây thừng, quay lưng vào máy, cầm dây giữa hai chân rồi bước lên. Đẩy mông ra sau, lưng phẳng, siết mông kéo hông đứng thẳng.",
+    "mistakes": "Tránh kéo bằng tay, ngồi xổm hoặc ngả người ra sau khi đứng lên."
   },
   "Cuốn đùi sau máy": {
     "slug": "cuon-dui-sau-may",
@@ -3618,8 +3618,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy cuốn đùi sau",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh máy để khớp gối thẳng trục xoay, đệm chân nằm ngay trên gót. Ép hông sát đệm, gập gối cuốn đệm về phía mông, siết 1 giây rồi duỗi ra chậm 2–3 giây.",
+    "mistakes": "Tránh nhấc hông khỏi đệm hoặc thả tạ kéo chân bật ra."
   },
   "Duỗi lưng ghế": {
     "slug": "duoi-lung-ghe",
@@ -3633,8 +3633,8 @@
     ],
     "group": "Kéo",
     "equipment": "Ghế duỗi lưng",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh đệm ngang dưới nếp hông để gập người thoải mái, gót chân tựa chắc. Tay khoanh trước ngực, hạ thân xuống với lưng phẳng, siết mông nâng lên đến khi người thẳng hàng.",
+    "mistakes": "Tránh ưỡn quá mức ở trên cùng hoặc vung người lên bằng đà."
   },
   "Lunge đi bộ ôm tạ": {
     "slug": "lunge-di-bo",
@@ -3648,8 +3648,8 @@
     ],
     "group": "Chân",
     "equipment": "2 quả tạ đơn",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Hai tay cầm tạ thả dọc thân, bước dài một bước, hạ đến khi gối sau gần chạm sàn. Đạp gót chân trước đứng lên và bước tiếp chân kia. Chọn lối đi trống khoảng 8–10 m.",
+    "mistakes": "Tránh bước quá ngắn làm gối chồm, chúi người hoặc đập gối sau xuống sàn."
   },
   "Split squat máy Smith": {
     "slug": "split-squat-smith",
@@ -3663,8 +3663,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy Smith",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Gác thanh lên cơ vai sau, một chân trước, một chân sau cách khoảng 2 bàn chân, cài chốt chặn dưới. Hạ thẳng người đến khi gối sau gần chạm sàn, đạp gót chân trước đứng lên. Xong rồi đổi chân.",
+    "mistakes": "Tránh dồn sức vào chân sau hoặc để gối trước đổ vào trong."
   },
   "Hip thrust máy Smith": {
     "slug": "hip-thrust-smith",
@@ -3677,9 +3677,9 @@
       "Đùi sau"
     ],
     "group": "Mông",
-    "equipment": "Máy Smith + Ghế / sofa chắc",
-    "cue": "",
-    "mistakes": ""
+    "equipment": "Máy Smith + Ghế phẳng",
+    "cue": "Đặt ghế ngang sau lưng, bả vai tựa mép ghế, thanh Smith có đệm nằm trên nếp hông. Chân rộng bằng hông, đạp gót đẩy hông lên đến khi thân song song sàn, siết mông 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh ưỡn thắt lưng, ngửa cổ hoặc quên lót đệm ở thanh."
   },
   "Đá mông cáp": {
     "slug": "da-mong-cap",
@@ -3692,8 +3692,8 @@
     ],
     "group": "Mông",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Hạ ròng rọc xuống thấp nhất, đeo đai vào cổ chân, quay mặt vào máy và vịn khung. Hơi chúi người, siết bụng, đá chân ra sau đến khi mông siết chặt rồi thu về chậm. Đổi chân.",
+    "mistakes": "Tránh ưỡn thắt lưng để đá cao hơn hoặc vung chân lấy đà."
   },
   "Dạng hông máy": {
     "slug": "dang-hong-may",
@@ -3706,8 +3706,8 @@
     ],
     "group": "Mông",
     "equipment": "Máy dạng hông",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Ngồi tựa lưng sát ghế, đệm nằm ngoài hai gối, chỉnh chốt để hai chân khép gần nhau. Mở hai gối ra hai bên bằng lực mông, giữ 1 giây rồi khép lại chậm.",
+    "mistakes": "Tránh giật mạnh rồi thả tạ rơi hoặc rướn người khỏi ghế."
   },
   "Dạng hông cáp": {
     "slug": "dang-hong-cap",
@@ -3720,8 +3720,8 @@
     ],
     "group": "Mông",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Hạ ròng rọc xuống thấp nhất, đeo đai vào cổ chân phía ngoài, đứng nghiêng cạnh máy và vịn khung. Giữ người thẳng, đưa chân sang ngang khoảng 30–40° rồi thu về chậm. Đổi chân.",
+    "mistakes": "Tránh nghiêng người sang bên trụ hoặc xoay mũi chân lên trần."
   },
   "Nhón bắp chân máy": {
     "slug": "nhon-bap-chan-may",
@@ -3734,8 +3734,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy nhón bắp chân",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh đệm vừa vai hoặc sát đùi tùy máy, nửa trước bàn chân đặt lên bệ. Hạ gót thấp hết cỡ, nhón lên cao hết cỡ, giữ 1 giây rồi hạ chậm.",
+    "mistakes": "Tránh nhún nhanh nửa quãng hoặc gập gối để đẩy tạ."
   },
   "Nhón bắp chân máy đạp đùi": {
     "slug": "nhon-dap-dui",
@@ -3748,8 +3748,8 @@
     ],
     "group": "Chân",
     "equipment": "Máy đạp đùi",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Ngồi máy đạp đùi, đặt nửa trước bàn chân ở mép dưới bàn đạp, gối gần thẳng, giữ nguyên chốt an toàn. Đẩy mũi chân ra xa, giữ 1 giây rồi để gót lùi về chậm.",
+    "mistakes": "Tránh khóa cứng gối hoặc đặt chân quá ít khiến trượt khỏi bàn đạp."
   },
   "Gập bụng cáp quỳ": {
     "slug": "gap-bung-cap",
@@ -3762,8 +3762,8 @@
     ],
     "group": "Bụng",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc lên cao, lắp dây thừng, quỳ trên thảm cách máy một bước, giữ dây hai bên tai. Hông đứng yên, cuộn thân đưa khuỷu về phía đùi, siết bụng 1 giây rồi lên chậm.",
+    "mistakes": "Tránh kéo dây bằng tay hoặc ngồi mông ra sau thay cho cuộn bụng."
   },
   "Nâng gối ghế treo": {
     "slug": "nang-goi-ghe-treo",
@@ -3776,8 +3776,8 @@
     ],
     "group": "Bụng",
     "equipment": "Ghế treo nâng chân",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Tựa lưng sát đệm, cẳng tay đặt lên hai đệm tay, hạ vai xa tai. Siết bụng, cuộn nhẹ xương chậu và nâng hai gối lên quá ngang hông, rồi hạ chậm.",
+    "mistakes": "Tránh vung chân lấy đà, rụt cổ hoặc thả chân rơi tự do."
   },
   "Chống xoay cáp (Pallof)": {
     "slug": "pallof",
@@ -3791,8 +3791,8 @@
     ],
     "group": "Bụng",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc ngang ngực, đứng nghiêng cạnh máy, hai tay giữ tay nắm trước ngực, bước ra cho cáp căng. Siết bụng, đẩy tay thẳng ra trước, giữ 2 giây không để người xoay, rồi thu về. Đổi bên.",
+    "mistakes": "Tránh để cáp kéo xoay vai và hông hoặc nín thở khi giữ."
   },
   "Chặt củi cáp": {
     "slug": "chat-cui-cap",
@@ -3806,8 +3806,8 @@
     ],
     "group": "Bụng",
     "equipment": "Máy cáp",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh ròng rọc lên cao, đứng nghiêng cạnh máy, hai tay cầm tay nắm. Tay gần thẳng, siết bụng xoay thân kéo chéo xuống phía gối bên kia, mũi chân sau xoay theo, rồi về chậm. Đổi bên.",
+    "mistakes": "Tránh chỉ kéo bằng tay hoặc xoay thắt lưng mà hông đứng yên."
   },
   "Đi bộ dốc trên máy": {
     "slug": "di-bo-doc",
@@ -3821,8 +3821,8 @@
     ],
     "group": "Cardio",
     "equipment": "Máy chạy bộ",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Kẹp dây an toàn vào áo, bắt đầu 4 km/h ở độ dốc 2%. Tăng dần lên dốc 6–10%, tốc độ 4,5–5,5 km/h, bước dài, đánh tay tự nhiên. Giữ mức còn nói được câu ngắn, 2 phút cuối hạ dốc dần.",
+    "mistakes": "Tránh bám chặt tay vịn, chúi người hoặc bước xuống khi băng còn chạy."
   },
   "Đạp xe tại chỗ": {
     "slug": "dap-xe-may",
@@ -3836,8 +3836,8 @@
     ],
     "group": "Cardio",
     "equipment": "Xe đạp tại chỗ",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Chỉnh yên cao ngang hông để gối còn hơi cong khi bàn đạp ở thấp nhất. Đạp đều 70–90 vòng/phút, lưng thẳng, vai thả lỏng. Chọn mức nặng vừa đủ thở nhanh mà còn nói được câu ngắn.",
+    "mistakes": "Tránh để yên quá thấp làm đau gối hoặc gồng vai tì nặng lên tay lái."
   },
   "Chèo thuyền máy": {
     "slug": "cheo-thuyen-may",
@@ -3851,8 +3851,8 @@
     ],
     "group": "Cardio",
     "equipment": "Máy chèo thuyền",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Siết dây bàn chân, để lực cản mức 3–5. Đạp chân trước, rồi ngả nhẹ thân, sau cùng kéo tay về bụng trên. Trả về theo thứ tự tay, thân, chân. Giữ 20–24 nhịp mỗi phút.",
+    "mistakes": "Tránh gù lưng, kéo tay trước khi đạp chân hoặc trượt về quá nhanh."
   },
   "Máy trượt elip": {
     "slug": "may-elip",
@@ -3865,7 +3865,7 @@
     ],
     "group": "Cardio",
     "equipment": "Máy trượt elip",
-    "cue": "",
-    "mistakes": ""
+    "cue": "Đứng thẳng, cả bàn chân đặt trên bàn đạp, tay cầm cần đẩy kéo nhịp nhàng. Bắt đầu nhẹ 2 phút rồi tăng lực cản đến khi thở nhanh mà còn nói được câu ngắn.",
+    "mistakes": "Tránh chúi người tì lên tay cầm hoặc nhón gót suốt buổi."
   }
 }
