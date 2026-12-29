@@ -24,6 +24,7 @@
     resolveExerciseVariant: (b, ctx) => b[(ctx && ctx.mode) || 'one_dumbbell'],
   };
   const YOGA = window.Yoga || null;
+  const ACCOUNT = window.Account || null;
   const YDATA = Object.assign({ propLabels: {}, goalLabels: {}, poses: {} }, DATA.yoga || {});
   const POSES = YDATA.poses || {};
   const GYM_LABELS = RULES.gymEquipmentLabels || {};
@@ -41,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v22';
+  const CACHE_NAME = 'tap-den-tet-v23';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -168,6 +169,15 @@
     return defaultState();
   };
   let S = loadState();
+  let ACC = null;            // chỉ có khi app/account_config.js đã khai báo dự án
+  let renderLater = 0;
+  // Dữ liệu vừa đổi từ bên ngoài (máy khác, đổi tài khoản): đang gõ hoặc đang chạy đồng hồ thì đợi xong mới vẽ lại
+  function renderWhenFree() {
+    clearTimeout(renderLater);
+    const a = document.activeElement;
+    if (!$('#interval').hidden || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && view.contains(a))) { renderLater = setTimeout(renderWhenFree, 1500); return; }
+    rerender();
+  }
   // Thanh trạng thái của điện thoại ăn theo màu mảng trên cùng của màn đang mở
   function syncThemeColor() {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -187,10 +197,11 @@
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     if (mq.addEventListener) mq.addEventListener('change', () => { if (S.theme === 'auto') applyTheme('auto'); });
   }
-  const save = () => {
+  const persist = () => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
     catch (e) { toast('Không lưu được dữ liệu: bộ nhớ trình duyệt bị đầy hoặc bị chặn'); }
   };
+  const save = () => { persist(); if (ACC) ACC.touch(); };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   // ===================== Đa chương trình & getDay() =====================
@@ -861,10 +872,12 @@
   function trackUrl(blob) { const u = URL.createObjectURL(blob); activeObjectUrls.push(u); return u; }
   function revokeObjectUrls() { activeObjectUrls.forEach(u => URL.revokeObjectURL(u)); activeObjectUrls = []; }
 
-  function openPhotoDB() {
+  // Mỗi tài khoản một kho ảnh riêng trên máy; ảnh không bao giờ gửi lên mạng
+  const photoDbName = uid => (uid ? `tlt_photos_u_${uid}` : 'tlt_photos_v1');
+  function openPhotoDB(name = photoDbName(ACC && ACC.user && ACC.user.uid)) {
     return new Promise((res, rej) => {
       if (!('indexedDB' in window)) return rej(new Error('no-idb'));
-      const req = indexedDB.open('tlt_photos_v1', 1);
+      const req = indexedDB.open(name, 1);
       req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('photos')) req.result.createObjectStore('photos'); };
       req.onsuccess = () => res(req.result);
       req.onerror = () => rej(req.error);
@@ -888,8 +901,8 @@
       tx.onerror = () => rej(tx.error);
     });
   }
-  async function clearPhotoStore() {
-    const db = await openPhotoDB();
+  async function clearPhotoStore(name) {
+    const db = await openPhotoDB(name);
     return new Promise((res, rej) => {
       const tx = db.transaction('photos', 'readwrite');
       tx.objectStore('photos').clear();
@@ -897,14 +910,24 @@
       tx.onerror = () => rej(tx.error);
     });
   }
-  async function putPhotoEntry(key, blob, updatedAt) {
-    const db = await openPhotoDB();
+  async function putPhotoEntry(key, blob, updatedAt, name) {
+    const db = await openPhotoDB(name);
     return new Promise((res, rej) => {
       const tx = db.transaction('photos', 'readwrite');
       tx.objectStore('photos').put({ blob, updatedAt: updatedAt || Date.now() }, key);
       tx.oncomplete = () => res();
       tx.onerror = () => rej(tx.error);
     });
+  }
+  // Chuyển ảnh từ kho này sang kho kia: chép đủ rồi mới dọn kho cũ
+  async function movePhotos(fromUid, toUid) {
+    const from = photoDbName(fromUid), to = photoDbName(toUid);
+    const all = await listPhotoEntries(from);
+    if (!all.length) return;
+    const had = new Set((await listPhotoEntries(to)).map(e => e.key));
+    for (const e of all) if (!had.has(e.key)) await putPhotoEntry(e.key, e.blob, e.updatedAt, to);
+    const now = new Set((await listPhotoEntries(to)).map(e => e.key));
+    if (all.every(e => now.has(e.key))) await clearPhotoStore(from);
   }
   function blobToDataUrl(blob) {
     return new Promise((res, rej) => {
@@ -914,8 +937,8 @@
       r.readAsDataURL(blob);
     });
   }
-  async function listPhotoEntries() {
-    const db = await openPhotoDB();
+  async function listPhotoEntries(name) {
+    const db = await openPhotoDB(name);
     return new Promise((res, rej) => {
       const tx = db.transaction('photos', 'readonly');
       const store = tx.objectStore('photos');
@@ -996,7 +1019,8 @@
       if (wantWake) keepAwake(true);
       tickTimer();
       tickInterval();
-    }
+      if (ACC && ACC.user && Date.now() - (ACC.state.syncedAt || 0) > 60000) ACC.sync();
+    } else if (ACC && ACC.user && ACC.dirty()) ACC.sync();
   });
 
   // ===================== Đồng hồ nghỉ & Dẫn nhịp Tempo 3-2-1 =====================
@@ -1832,6 +1856,7 @@
     chatSend(el.dataset.t, el.dataset.v);
   }
   document.addEventListener('submit', ev => {
+    if (ev.target.id === 'acc-form') { ev.preventDefault(); submitAccForm(ev.target); return; }
     if (ev.target.id !== 'chat-form') return;
     ev.preventDefault();
     const inp = $('#chat-in'), v = inp.value;
@@ -3252,6 +3277,96 @@
       }).join('')}</div>${previewButtons}`;
   }
 
+  // ===================== Tài khoản =====================
+  const accStatus = () => {
+    const s = ACC.state;
+    if (s.status === 'syncing') return 'Đang đồng bộ…';
+    if (s.status === 'offline') return 'Đang không có mạng. Có mạng lại app sẽ tự đồng bộ.';
+    if (s.status === 'error' || s.status === 'expired') return s.error || 'Phiên đăng nhập đã hết hạn. Đăng nhập lại để đồng bộ tiếp.';
+    if (!s.syncedAt) return 'Chưa đồng bộ lần nào.';
+    const m = Math.floor((Date.now() - s.syncedAt) / 60000);
+    return `Đã đồng bộ ${m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.floor(m / 60)} giờ trước` : `${Math.floor(m / 1440)} ngày trước`}.`;
+  };
+  function renderAccount() {
+    if (!ACC) return '';
+    const u = ACC.user;
+    if (!u) {
+      return `<h2>Tài khoản</h2><div class="card acc-card">
+        <p>Đăng nhập để giữ lịch và nhật ký khi đổi điện thoại. Không có tài khoản vẫn dùng app bình thường.</p>
+        <div class="acc-row"><button type="button" class="btn primary" data-action="acc-open" data-mode="up">Đăng ký</button>
+        <button type="button" class="btn" data-action="acc-open" data-mode="in">Đăng nhập</button></div>
+        <button type="button" class="acc-link" data-action="acc-privacy">App lưu những gì?</button></div>`;
+    }
+    const dead = ACC.state.status === 'expired';
+    return `<h2>Tài khoản</h2><div class="card acc-card">
+      <b class="acc-mail">${esc(u.email)}</b>
+      <p id="acc-status" role="status">${esc(accStatus())}</p>
+      <div class="acc-row">${dead ? '<button type="button" class="btn primary" data-action="acc-open" data-mode="in">Đăng nhập lại</button>' : '<button type="button" class="btn" data-action="acc-sync">Đồng bộ ngay</button>'}
+      <button type="button" class="btn" data-action="acc-out">Đăng xuất</button></div>
+      <div class="acc-links"><button type="button" class="acc-link" data-action="acc-privacy">App lưu những gì?</button>
+      <button type="button" class="acc-link danger" data-action="acc-open" data-mode="del">Xóa tài khoản</button></div></div>`;
+  }
+  const ACC_FORM = {
+    up: { title: 'Đăng ký', btn: 'Đăng ký', note: 'Dùng email thật để lấy lại được mật khẩu khi quên.' },
+    in: { title: 'Đăng nhập', btn: 'Đăng nhập', note: '' },
+    reset: { title: 'Quên mật khẩu', btn: 'Gửi email đặt lại', note: 'Nhập email đã đăng ký, app gửi cho bạn đường dẫn đặt mật khẩu mới.' },
+    del: { title: 'Xóa tài khoản', btn: 'Xóa vĩnh viễn', note: 'Xóa tài khoản cùng toàn bộ lịch, nhật ký và ảnh tiến độ của tài khoản này trên máy. Không lấy lại được. Muốn giữ thì xuất file sao lưu trước.' },
+  };
+  function openAccForm(mode, mail = '') {
+    const f = ACC_FORM[mode], u = ACC.user;
+    const re = mode === 'in' && u;                       // hết phiên, đăng nhập lại
+    const askGuest = (mode === 'up' || mode === 'in') && !u && ACCOUNT.hasData(S);
+    openSheet(`<form id="acc-form" data-mode="${mode}" novalidate>
+      <h3>${f.title}</h3>
+      ${f.note ? `<p class="acc-note">${f.note}</p>` : ''}
+      ${mode === 'del' ? `<input type="email" value="${esc(u.email)}" autocomplete="username" hidden>` : `<label class="acc-field">Email<input type="email" name="mail" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(mail || (re ? u.email : ''))}"></label>`}
+      ${mode === 'reset' ? '' : `<label class="acc-field">${mode === 'up' ? 'Mật khẩu (ít nhất 8 ký tự)' : 'Mật khẩu'}<input type="password" name="pw" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}"></label>
+      <label class="acc-show"><input type="checkbox" class="check" data-acc-show="1"><span>Hiện mật khẩu</span></label>`}
+      ${askGuest ? `<fieldset class="acc-guest"><legend>Máy này đang có lịch và nhật ký tập. Là của bạn phải không?</legend>
+        <label><input type="radio" name="guest" value="1"><span>Của mình, đưa vào tài khoản</span></label>
+        <label><input type="radio" name="guest" value="0"><span>Không phải, để riêng ra</span></label></fieldset>` : ''}
+      <p class="acc-err" id="acc-err" role="alert" hidden></p>
+      <div class="actions"><button type="submit" class="btn ${mode === 'del' ? 'danger' : 'primary'} block">${f.btn}</button>
+      ${mode === 'in' ? '<button type="button" class="btn ghost block" data-action="acc-open" data-mode="reset">Quên mật khẩu</button>' : ''}
+      ${mode === 'in' && !u ? '<button type="button" class="btn ghost block" data-action="acc-open" data-mode="up">Chưa có tài khoản? Đăng ký</button>' : ''}
+      ${mode === 'up' ? '<button type="button" class="btn ghost block" data-action="acc-open" data-mode="in">Đã có tài khoản? Đăng nhập</button>' : ''}
+      <button type="button" class="btn ghost block" data-action="close-sheet">Đóng</button></div></form>`);
+  }
+  async function submitAccForm(form) {
+    const mode = form.dataset.mode, btn = form.querySelector('[type=submit]'), err = form.querySelector('#acc-err');
+    if (btn.disabled) return;
+    const val = n => (form.elements[n] ? form.elements[n].value : '');
+    const fail = t => { err.textContent = t; err.hidden = false; };
+    const guest = form.querySelector('.acc-guest') ? val('guest') : '0';
+    err.hidden = true;
+    if (guest === '') return fail('Chọn giúp mình: dữ liệu đang có trên máy là của bạn hay của người khác.');
+    btn.disabled = true; btn.textContent = 'Đang xử lý…';
+    try {
+      if (mode === 'reset') {
+        await ACC.resetPassword(val('mail'));
+        toast('Nếu email này đã đăng ký, thư đặt lại mật khẩu sẽ tới trong vài phút. Nhớ xem cả mục Spam.', 6000);
+      } else if (mode === 'del') {
+        const uid = await ACC.deleteAccount(val('pw'));
+        await clearPhotoStore(photoDbName(uid)).catch(() => {});
+        toast('Đã xóa tài khoản và dữ liệu');
+      } else {
+        await ACC[mode === 'up' ? 'signUp' : 'signIn'](val('mail'), val('pw'), guest === '1');
+        toast(ACC.state.status === 'ok' ? (mode === 'up' ? 'Đã tạo tài khoản và đồng bộ' : 'Đã đăng nhập và đồng bộ') : `Đã đăng nhập. ${accStatus()}`, 4000);
+      }
+      if (form.isConnected) closeSheet();
+      rerender();
+    } catch (e) {
+      fail((e && e.code && e.message) || 'Có trục trặc. Thử lại sau ít phút.');
+    } finally { btn.disabled = false; btn.textContent = ACC_FORM[mode].btn; }
+  }
+  const openPrivacy = () => openSheet(`<h3>App lưu những gì?</h3>
+    <div class="acc-priv"><p><b>Khi không có tài khoản:</b> mọi thứ chỉ nằm trên máy này.</p>
+    <p><b>Khi có tài khoản, app gửi lên máy chủ:</b> email, lịch tập, nhật ký, cân nặng, chiều cao, số đo, ghi chú, đạm và nước, tên bạn tập. Dùng để bạn mở lại trên máy khác.</p>
+    <p><b>Không gửi lên:</b> ảnh tiến độ. Ảnh chỉ nằm trên máy đã chụp.</p>
+    <p><b>Nơi lưu:</b> Firebase của Google. Mật khẩu do Google giữ dưới dạng đã mã hóa, app không đọc được. Người dùng khác không xem được dữ liệu của bạn; người quản lý app thì có quyền kỹ thuật để xem.</p>
+    <p><b>Muốn xóa:</b> mục Tài khoản, bấm Xóa tài khoản. Dữ liệu trên máy chủ bị xóa ngay.</p></div>
+    <div class="actions"><button type="button" class="btn ghost block" data-action="close-sheet">Đóng</button></div>`);
+
   function renderMore() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -3273,6 +3388,7 @@
       : `Tạo lịch lặp hằng ngày đến ${dm(TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.`;
 
     return `<h1>Thêm</h1>
+      ${renderAccount()}
       <h2>Lịch của tôi</h2>
       <div class="card">
         <button type="button" class="btn primary block" data-action="open-wizard" style="margin-bottom:10px">+ Tạo lịch tập mới</button>
@@ -3354,8 +3470,8 @@
 
       <h2>Sao lưu dữ liệu</h2>
       <div class="card">
-        <div class="muted small">Dữ liệu chỉ nằm trong trình duyệt của máy này. ${backupStatus}</div>
-        ${needBackupWarn ? `<div class="backup-warn">Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
+        <div class="muted small">${ACC && ACC.user ? 'Lịch và nhật ký đã có trong tài khoản. File sao lưu giữ thêm cả ảnh tiến độ, vì ảnh chỉ nằm trên máy này.' : 'Dữ liệu chỉ nằm trong trình duyệt của máy này.'} ${backupStatus}</div>
+        ${needBackupWarn && !(ACC && ACC.user) ? `<div class="backup-warn">Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
         <div class="actions" style="display:grid;gap:8px;margin-top:10px">
           <button class="btn primary" id="export-btn" data-action="export">Xuất file sao lưu</button>
           <label class="btn" style="text-align:center">Nhập từ file sao lưu<input type="file" accept="application/json,.json" data-action="import" hidden></label>
@@ -4168,12 +4284,21 @@
       }
       case 'cal-day': calDaySheet(date); break;
       case 'close-sheet': closeSheet(); break;
+      case 'acc-open': { const m = $('#acc-form [name=mail]'); openAccForm(el.dataset.mode, m ? m.value : ''); break; }
+      case 'acc-privacy': openPrivacy(); break;
+      case 'acc-sync': ACC.sync().then(ok => toast(ok ? 'Đã đồng bộ' : accStatus())); break;
+      case 'acc-out': {
+        if (!confirm('Đăng xuất khỏi máy này? Lịch và nhật ký vẫn còn trong tài khoản, đăng nhập lại là thấy.')) break;
+        el.disabled = true;
+        ACC.signOut().then(ok => toast(ok ? 'Đã đăng xuất' : 'Đã đăng xuất. Phần chưa kịp gửi được giữ trên máy này, đăng nhập lại sẽ gửi tiếp.', ok ? 2600 : 6000));
+        break;
+      }
       case 'export': exportBackup(); break;
       case 'share-backup':
         if (pendingBackup) shareOrDownloadBackup(pendingBackup, true);
         break;
       case 'reset-all':
-        if (confirm('Xóa toàn bộ dữ liệu và ảnh tiến độ đã lưu? Việc này không hoàn tác được. Nên xuất file sao lưu trước.')) {
+        if (confirm((ACC && ACC.user ? 'Xóa toàn bộ dữ liệu và ảnh tiến độ, kể cả dữ liệu trong tài khoản và trên các máy khác đang đăng nhập? Việc này' : 'Xóa toàn bộ dữ liệu và ảnh tiến độ đã lưu? Việc này') + ' không hoàn tác được. Nên xuất file sao lưu trước.')) {
           clearPhotoStore().catch(() => {}).finally(() => {
             S = defaultState(); applyTheme(S.theme); save(); rerender(); toast('Đã xóa toàn bộ dữ liệu và ảnh tiến độ');
           });
@@ -4407,6 +4532,7 @@
     }
   });
   document.addEventListener('change', ev => {
+    if (ev.target.dataset.accShow) { $('#acc-form [name=pw]').type = ev.target.checked ? 'text' : 'password'; return; }
     const el = ev.target;
     if (el.dataset.wizEq && wizDraft) {
       el.dataset.wizEq.split(',').filter(id => id !== 'bodyweight').forEach(id => {
@@ -4631,5 +4757,30 @@
     if (t !== lastToday) { if (curDate === lastToday) curDate = t; lastToday = t; if (tab !== 'today' || curDate === t) rerender(); }
   }, 60000);
 
+  if (ACCOUNT) {
+    const api = ACCOUNT.create(window.ACCOUNT_CONFIG, {
+      getState: () => S,
+      defaultState,
+      applyState: st => {
+        S = normalizeState(Object.assign({ theme: S.theme, lastBackupAt: S.lastBackupAt }, JSON.parse(JSON.stringify(st))));
+        clearDayCache(); persist(); applyTheme(S.theme); renderWhenFree();
+      },
+      onChange: () => {
+        const p = $('#acc-status');
+        if (p && ACC.user && ACC.state.status !== 'expired') p.textContent = accStatus();
+        else if (tab === 'more' && !wizStep) renderWhenFree();
+      },
+      movePhotos: (from, to) => movePhotos(from, to).catch(() => toast('Chưa chuyển được ảnh tiến độ vào tài khoản. Ảnh vẫn còn trên máy, đăng xuất là thấy.', 6000)),
+    });
+    if (api.enabled) ACC = api;
+  }
+
   go('today', todayISO());
+  if (ACC) {
+    if (ACC.user) ACC.sync();
+    window.addEventListener('online', () => ACC.sync());
+    // Tab khác vừa đăng nhập hoặc đăng xuất: tải lại để không ghi nhầm dữ liệu của người này sang người kia
+    const uidOf = t => { try { return JSON.parse(t).uid || ''; } catch (e) { return ''; } };
+    window.addEventListener('storage', e => { if (e.key === 'tlt_account_v1' && uidOf(e.oldValue) !== uidOf(e.newValue)) location.reload(); });
+  }
 })();

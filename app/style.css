@@ -1294,3 +1294,23 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
   .seg-unit { display: none; }
   .gp-buddy { width: 132px; height: 132px; }
 }
+
+/* ===== Tài khoản ===== */
+.acc-card p { margin: 0 0 12px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.acc-mail { display: block; margin-bottom: 4px; font-size: 16px; overflow-wrap: anywhere; }
+.acc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acc-row .btn { min-width: 0; padding-inline: 8px; }
+.acc-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.acc-link { min-height: 44px; padding: 8px 0 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.acc-link.danger { color: var(--miss); }
+.acc-note { margin: 0 0 4px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.acc-field { display: grid; gap: 6px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+.acc-field input { width: 100%; min-height: 50px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 500; }
+.acc-show, .acc-guest label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+.acc-guest { margin: 10px 0 0; padding: 12px 14px 6px; border: 0; border-radius: 14px; background: var(--surface-2); min-width: 0; }
+.acc-guest legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+.acc-guest legend + label { clear: both; }
+.acc-guest input { width: 20px; height: 20px; flex: none; accent-color: var(--leaf); }
+.acc-err { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--miss-soft); color: var(--miss); font-size: 14px; line-height: 1.45; }
+.btn.danger { background: #c02a47; border-color: #c02a47; color: #fff; font-weight: 700; }
+.acc-priv p { margin: 10px 0 0; font-size: 14px; line-height: 1.55; }
