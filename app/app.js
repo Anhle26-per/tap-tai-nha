@@ -1127,14 +1127,16 @@
     }
     startGuidedSequence(steps, `Xong ${label}! 💪`);
   }
-  function startCooldownTimer() {
-    const steps = [{ kind: 'prep', secs: 5, name: STRETCH_STEPS[0], meta: `Tư thế 1/${STRETCH_STEPS.length}` }];
-    STRETCH_STEPS.forEach((st, idx) => {
-      steps.push({ kind: 'work', secs: 35, name: st, meta: `Tư thế ${idx + 1}/${STRETCH_STEPS.length} · Thở sâu` });
-      if (idx < STRETCH_STEPS.length - 1) {
-        steps.push({ kind: 'rest', secs: 5, name: STRETCH_STEPS[idx + 1], meta: `Đổi tư thế (${idx + 2}/${STRETCH_STEPS.length})` });
-      }
-    });
+  // Độ dài theo số phút ghi trên thẻ: 5 phút như cũ, 6-8 phút giữ lâu hơn, từ 9 phút làm 2 lượt
+  function startCooldownTimer(minutes = 5) {
+    const n = STRETCH_STEPS.length, rounds = minutes >= 9 ? 2 : 1, total = n * rounds;
+    const hold = minutes > 5 ? Math.max(30, Math.round((minutes * 60 - 5 * total) / total)) : 35;
+    const lbl = k => `${rounds > 1 ? `Lượt ${Math.floor(k / n) + 1}/${rounds} · ` : ''}Tư thế ${k % n + 1}/${n}`;
+    const steps = [{ kind: 'prep', secs: 5, name: STRETCH_STEPS[0], meta: lbl(0) }];
+    for (let k = 0; k < total; k++) {
+      steps.push({ kind: 'work', secs: hold, name: STRETCH_STEPS[k % n], meta: `${lbl(k)} · Thở sâu` });
+      if (k < total - 1) steps.push({ kind: 'rest', secs: 5, name: STRETCH_STEPS[(k + 1) % n], meta: `Đổi tư thế · ${lbl(k + 1)}` });
+    }
     startGuidedSequence(steps, 'Xong giãn cơ! 🧘');
   }
   function skipIntervalStep() {
@@ -2282,7 +2284,7 @@
       if (pills) extra += `<div class="timer-pills">${pills}</div>`;
     } else if (b.type === 'cooldown') {
       extra += demoChips(STRETCH_STEPS);
-      extra += `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="cooldown-timer">▶ Bấm giờ giãn cơ (7 tư thế × 35s)</button></div>`;
+      extra += `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="cooldown-timer" data-min="${b.minutes || 5}">▶ Bấm giờ giãn cơ (7 tư thế${b.minutes >= 9 ? ' × 2 lượt' : ''}, khoảng ${b.minutes || 5} phút)</button></div>`;
     } else if (isInterval) {
       extra += demoChips(intervalNames(b));
       extra += `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>`;
@@ -3169,7 +3171,7 @@
         <label class="wiz-field"><span>Tạ đơn nặng nhất đang có (kg)</span>
           <input type="number" step="0.5" min="2.5" max="60" class="wiz-input" data-wiz="maxDumbbellKg" value="${esc(d.maxDumbbellKg)}">
         </label>`)}
-      </div>${nav('wiz-preview', 'Xem trước lịch')}`;
+      </div>${nav('wiz-preview', 'Xem trước')}`;
     } else if (wizPreview) h += yoga ? renderYogaPreview(wizPreview) : renderGymHomePreview(wizPreview);
     return h;
   }
@@ -3711,7 +3713,7 @@
       }
       case 'tempo': unlockAudio(); startTempo(); break;
       case 'abs-timer': unlockAudio(); startAbsHoldTimer(el.dataset.label, +el.dataset.secs, el.dataset.side === '1'); break;
-      case 'cooldown-timer': unlockAudio(); startCooldownTimer(); break;
+      case 'cooldown-timer': unlockAudio(); startCooldownTimer(+el.dataset.min || 5); break;
       case 'rpe': {
         const n = S.notes[date] || (S.notes[date] = { feel: '', text: '' });
         n.feel = n.feel === el.dataset.feel ? '' : el.dataset.feel;
