@@ -1,10 +1,11 @@
 /* Đăng ký các chương trình tập & bộ phân giải dụng cụ linh hoạt.
- * Thiết kế sẵn để dễ dàng mở rộng thêm:
- *   - Gym (Nam / Nữ): tự động đổi hoặc phân bổ lại bài khi thiếu bất kỳ dụng cụ nào.
- *   - Yoga (Nam / Nữ): bài chuỗi (flow), giữ tư thế (pose_hold) và hít thở.
+ * Mã dụng cụ theo docs/HOP_DONG_GYM_YOGA.md: gym lấy từ program_rules.json (gymEquipmentLabels), yoga từ yoga.json (propLabels).
  */
 (() => {
   'use strict';
+
+  const DATA = window.APP_DATA || {};
+  const toPool = labels => Object.entries(labels || {}).map(([id, label]) => ({ id, label }));
 
   const PROGRAMS = [
     {
@@ -15,48 +16,44 @@
       subtitle: '55 ngày · Thân trên, tay, bụng & chân vừa phải',
       genders: ['male', 'female'],
       equipmentPool: [
-        { id: 'dumbbell_1', label: '1 quả tạ đơn' },
-        { id: 'dumbbell_2', label: '2 quả tạ đơn' },
+        { id: 'dumbbell', label: '1 quả tạ đơn' },
+        { id: 'dumbbell_pair', label: '2 quả tạ đơn' },
         { id: 'barbell', label: 'Tạ đòn' },
-        { id: 'chair', label: 'Ghế / sofa' },
+        { id: 'bench', label: 'Ghế / sofa' },
         { id: 'mat', label: 'Thảm tập' },
       ],
     },
     {
       id: 'gym',
-      status: 'planned',
+      status: 'active',
       category: 'gym',
-      title: 'Gym (Nam & Nữ)',
-      subtitle: 'Tự động đổi & sắp xếp lại bài nếu thiếu bất kỳ dụng cụ nào',
+      title: 'Phòng gym (nam và nữ)',
+      subtitle: 'Máy, cáp, tạ đòn. Thiếu máy nào app tự đổi bài đó',
       genders: ['male', 'female'],
       equipmentPool: [
-        { id: 'barbell', label: 'Thanh đòn & Rack' },
-        { id: 'dumbbells', label: 'Tạ đơn đủ mức' },
-        { id: 'bench', label: 'Ghế tập điều chỉnh' },
-        { id: 'cable', label: 'Máy kéo cáp' },
+        { id: 'dumbbell_pair', label: 'Tạ đơn đủ cặp' },
+        { id: 'barbell', label: 'Thanh đòn' },
+        { id: 'bench', label: 'Ghế phẳng' },
+        ...toPool((DATA.program_rules || {}).gymEquipmentLabels),
         { id: 'pullup_bar', label: 'Xà đơn' },
-        { id: 'machines', label: 'Máy tập chuyên biệt' },
         { id: 'band', label: 'Dây kháng lực' },
+        { id: 'mat', label: 'Thảm tập' },
       ],
     },
     {
       id: 'yoga',
-      status: 'planned',
+      status: 'active',
       category: 'yoga',
-      title: 'Yoga (Nam & Nữ)',
-      subtitle: 'Chuỗi tư thế (Flow), giữ tĩnh & điều hòa hơi thở',
+      title: 'Yoga (nam và nữ)',
+      subtitle: 'Chuỗi tư thế có dẫn nhịp thở, 15 đến 60 phút mỗi buổi',
       genders: ['male', 'female'],
-      equipmentPool: [
-        { id: 'mat', label: 'Thảm Yoga' },
-        { id: 'block', label: 'Gạch Yoga (2 viên)' },
-        { id: 'strap', label: 'Dây hỗ trợ giãn cơ' },
-      ],
+      equipmentPool: toPool((DATA.yoga || {}).propLabels),
     },
   ];
 
   const MODE_TO_EQUIPMENT = {
-    one_dumbbell: ['dumbbell_1', 'chair', 'mat'],
-    full_kit: ['dumbbell_1', 'dumbbell_2', 'barbell', 'chair', 'mat'],
+    one_dumbbell: ['bodyweight', 'dumbbell', 'bench', 'mat'],
+    full_kit: ['bodyweight', 'dumbbell', 'dumbbell_pair', 'barbell', 'bench', 'mat'],
   };
 
   function mapModeToEquipment(mode) {
