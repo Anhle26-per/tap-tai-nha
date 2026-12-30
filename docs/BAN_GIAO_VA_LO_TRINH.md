@@ -6,6 +6,12 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 30/12/2026: ĐANG LÀM DỞ, video chuyển động cho mọi động tác (cache v26, chưa đẩy)
+- Đã nén và gắn: toàn bộ video yoga, gym nam/nữ (trừ `cay-cau-yoga` bản nữ) và 22/38 bài tại nhà mới, kèm ảnh ghép 2 tư thế.
+- 12 bài trong `END` của `assets/flow_prompts/home_redo.py`: đã gửi Flow làm video có khung đầu và khung cuối, **chưa tải về, chưa soi**.
+- 5 bài trong `BOTH` (đá chân luân phiên, xách tạ đi bộ, đẩy vai với dây, mở hông nằm nghiêng, bước nâng gối): Flow đang vẽ khung (0 tín dụng), xem đủ 10 ảnh rồi mới làm video. `buoc-nang-goi` trong app đang là bản cũ, sẽ thay.
+- Việc tiếp: tải dự án Flow về, chạy `ingest_video.py` (`match`, `encode`, `pair`), `tools/build_data.py`, chạy lại kiểm thử và QA 390×844, cập nhật README và số liệu trong CLAUDE.md, rồi hỏi trước khi đẩy.
+
 ### 2026-12-29 (tối, tiếp) — Yoga 72 tư thế, 4 mức; gym thêm 12 bài (Claude, cache v25)
 - **Yoga:** thêm 30 tư thế (10 trung bình, 10 khó, 10 chuyên nghiệp). `level` trong `yoga.json` là 1..4; trường mới `pos_text` (Chống tay, Lộn ngược: chữ hiện thay cho `position`) và `caution` (lời cảnh báo).
 - **Mức của người tập:** `LEVELS` trong `app/yoga.js` thêm `advanced`. App lưu riêng ở `S.profile.yogaLevel`; `S.profile.level` vẫn chỉ 3 mức cho lịch tạ, đừng ghi `advanced` vào đó.
