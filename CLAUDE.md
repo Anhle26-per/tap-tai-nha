@@ -6,7 +6,7 @@ Hãy trả lời người dùng bằng **tiếng Việt**. Tên biến và code 
 
 ## Trạng thái hiện tại (`v2.4.0`)
 - App đã hoàn thiện và live tại `https://anhle26-per.github.io/tap-tai-nha/` (offline-first PWA, HTML/CSS/JS thuần, không cần build Node).
-- Có **64 ảnh `.webp`** (`app/img/exercises/`) và **61 video `.mp4`** (`app/video/exercises/`, khoảng `20 MB`, Google Flow). Hình cho circuit và giãn cơ khai báo ở `data/demos.json`.
+- **Động tác nào cũng có video** (362 video, 64 MB): `app/video/exercises/` (160, bản nữ gym ở `f/`), `app/video/yoga/` (72 nam, 72 nữ ở `f/`). Ảnh ở `app/img/exercises/`, `app/img/yoga/`. Thêm bài mới thì phải có đủ ảnh và video. Hình cho circuit và giãn cơ khai báo ở `data/demos.json`.
 - Kiến trúc mở rộng cho **Gym (Nam/Nữ)** và **Yoga (Nam/Nữ)** đã đặt sẵn tại `app/programs.js` (`EquipmentResolver`) và `BLOCK_RENDERERS` trong `app/app.js` — xem chi tiết ở [docs/KIEN_TRUC_MO_RONG.md](docs/KIEN_TRUC_MO_RONG.md).
 
 ## Bối cảnh giáo án 55 ngày (14/12/2026 – 06/02/2027)

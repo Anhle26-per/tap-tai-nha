@@ -15,9 +15,9 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
 - **Linh thú bạn tập**: chú kỳ lân Lân đeo kính, sừng ngọc, đuôi lửa, **nổi khối 3D**: đầu quay từ chính diện sang nhìn ngang hẳn, ngước lên cúi xuống, ánh sáng đổ theo khối, nhìn theo ngón tay bạn, và xoay trọn một vòng thấy cả lưng. Nó **làm đúng động tác của bài bạn đang tập**: chống đất hít đất, plank, nằm đẩy ngực, đẩy vai, cuốn tạ, squat, lunge, RDL, chèo tạ, cầu mông, gập bụng, đu xà… **Hình 3D hướng dẫn và Lân cùng hiện**: ở màn đếm giờ và phần hướng dẫn, video 3D ở trên, Lân tập theo ở ngay bên dưới. Nghỉ giữa hiệp thì thở dốc, xong buổi thì nhảy mừng, ngày nghỉ thì ngủ. Đứng chơi thì tự bày trò hoặc tập vài cái. **Chạm vào** để nó nhào lộn, xoay vòng, cười, đập tay hoặc nhảy múa. Cứ **4 buổi lên một cấp**; buổi thứ 8 sừng phát sáng, buổi thứ 24 có hào quang vàng. Đặt tên cho nó trong tab **Thêm**. Đứng yên nếu máy bật giảm chuyển động.
 - **Tài khoản riêng (không bắt buộc)**: đăng ký bằng email và mật khẩu trong tab **Thêm** để lịch và nhật ký theo bạn sang máy khác. Hai máy cùng sửa thì app gộp lại; nhiều người dùng chung một máy thì dữ liệu và ảnh của mỗi người để riêng. Mất mạng vẫn tập và ghi bình thường, có mạng thì tự gửi tiếp. Có quên mật khẩu, đăng xuất và xóa hẳn tài khoản.
 - **Hôm nay**: mỗi loại buổi một màu riêng, dải 7 ngày trong tuần, nút **Vào buổi tập**, nút gạt *1 quả tạ / Đủ dụng cụ*. Nhập tạ và số lần, tick từng hiệp. Tick xong thì đồng hồ nghỉ tự chạy, hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
-- **61 video chuyển động (Google Flow)**: phủ kín bài `1 quả tạ`, `Đủ dụng cụ`, `Bụng`, cả **5 bài circuit cardio** và **7 tư thế giãn cơ** (tổng khoảng **`20 MB`**). Thẻ Cardio và thẻ Giãn cơ có hàng hình nhỏ, chạm vào để xem video và lỗi cần tránh. Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
+- **Động tác nào cũng có video**: 362 video cho 151 bài tập (bài gym có bản nam và bản nữ), các động tác circuit và giãn cơ, và 72 tư thế yoga nam, nữ. Mỗi video chỉ khoảng 100 đến 500 KB, không tiếng, lặp liền mạch và **chỉ tải khi bạn mở động tác đó**; mất mạng thì app hiện ảnh. Thẻ Cardio và thẻ Giãn cơ có hàng hình nhỏ, chạm vào để xem video và lỗi cần tránh. Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
 - **Đánh dấu Trái / Phải (`T / P`)**: các bài tập 1 bên (`per_side`) có nút bật **T** và **P** ngay cạnh từng hiệp để không bao giờ quên bên vừa tập; đánh dấu đủ cả 2 bên sẽ tự tick hoàn thành hiệp và chạy đồng hồ nghỉ.
-- **Thư viện Động tác**: tra cứu nhanh 53 động tác (50 bài 3D và 3 bài mới dùng người mẫu AI), hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
+- **Thư viện Động tác**: tra cứu 93 bài tại nhà, 58 bài gym và 72 tư thế yoga, hỗ trợ tìm kiếm không dấu/có dấu và lọc theo buổi (`Đẩy`, `Chân`, `Kéo`, `Tay`, `Circuit`, `Bụng`) hoặc dụng cụ.
 - **Lắp bánh tạ SVG & Làm nóng tự động**: vẽ trực quan thanh đòn + màu bánh tạ ở hai đầu ngay trên thẻ bài tập và bảng ghép tạ; tự tính 2 hiệp làm nóng **50% (×10)** và **75% (×5)** ở bài tạ đầu tiên.
 - **Đồng hồ Bụng, Giãn cơ & Dẫn nhịp 3-2-1**: bấm giờ nhanh cho *Plank*, *Plank nghiêng 2 bên* (tự báo đổi bên), *Hollow hold*; đồng hồ giãn cơ **7 tư thế × 35s** (có nút bỏ qua bước); dẫn nhịp chậm **3-2-1** bằng tiếng bíp khi chạm ngưỡng tăng độ khó.
 - **Tăng tạ tự động**: đủ số hiệp và mọi hiệp chạm số lần trên cùng thì buổi sau app gợi ý "Lên X kg" kèm cách lắp bánh. Tạ 14,5 kg thì gợi ý tăng độ khó. Tuần Tết giữ nguyên tạ.
@@ -43,7 +43,8 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
   - 11 phản ứng ở màn chơi có hoạt hình vẽ riêng: lăn ra cười, hắt xì, ôm đuôi, mắc cỡ, nhai, phun lửa vì ớt, no căng, chóng mặt, được vuốt, đi ngủ, nhảy.
   - Thêm **Phòng gym** và **Yoga** cho nam và nữ, đủ 260 hình: 58 bài gym và 72 tư thế yoga (4 mức), mỗi bài có bản nam và bản nữ.
   - Đồng hồ giãn cơ chạy đúng số phút ghi trên thẻ.
-  - Nâng cache lên **`tap-den-tet-v25`**. Dữ liệu đã nhập giữ nguyên.
+  - **Mọi động tác đều có video chuyển động**: thêm 301 video cho gym, yoga (nam và nữ) và 41 bài tại nhà. 38 bài tại nhà trước đây chưa có hình giờ có đủ ảnh và video, nên bộ tạo lịch dùng được cả 93 bài.
+  - Nâng cache lên **`tap-den-tet-v26`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
   - **Ẩn nút sửa ở ngày quá khứ**: ngày trước hôm nay không còn hiện `"↻ Đổi bài"` / `"Không tập bài này nữa"`; `"Không tập bài này nữa"` luôn áp dụng từ tuần hiện tại dù đang xem tuần sau; `"↻ Đổi bài"` lấy `max(tuần đang xem, tuần hiện tại)`; nâng cache lên **`tap-den-tet-v12`**.
@@ -99,8 +100,9 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
 | `app/ics.js` | Xuất file lịch nhắc giờ tập (`.ics`, chuẩn RFC 5545, hỗ trợ `BYDAY` theo thứ tập) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |
-| `app/img/exercises/` | Bộ 64 ảnh hướng dẫn động tác định dạng `.webp` (`800×450`, tối ưu offline). |
-| `app/video/exercises/` | Bộ 61 video chuyển động (`.mp4`, tổng khoảng `20 MB`) tạo từ Google Flow: 50 video `Veo 3.1 - Lite` và 11 video `Omni 1.2 Flash` (960×540, 3–6 giây). |
+| `app/img/exercises/` | 160 ảnh hướng dẫn động tác `.webp` (`800×450`), bản nữ của bài gym nằm trong `f/` (58 ảnh). |
+| `app/video/exercises/` | 160 video bài tập (`.mp4`, khoảng 30 MB) tạo từ Google Flow; bản nữ của bài gym nằm trong `f/` (58 video, 6 MB). |
+| `app/video/yoga/` | 72 video tư thế yoga bản nam, bản nữ nằm trong `f/` (tổng khoảng 29 MB). |
 | `app/data.js` | Giáo án & metadata ảnh/video/pose đã gộp từ `data/*.json`. **Không sửa tay.** |
 | `app/account.js`, `app/account_config.js` | Tài khoản và đồng bộ qua Firebase (gói miễn phí, không dùng thư viện), và mã nhận diện dự án Firebase. |
 | `firebase/firestore.rules` | Luật bảo vệ trên máy chủ: mỗi người chỉ đọc, ghi, xóa được dữ liệu của mình. |
@@ -117,6 +119,7 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
 | `tools/test_buddy_chat.js` | Kiểm thử phần trò chuyện: hiểu đúng câu, nút nào cũng có trả lời, động tác có thật. |
 | `tools/optimize_images.py` | Cắt/nén ảnh nguồn sang `.webp` `800×450` vào `app/img/exercises/`. |
 | `tools/analyze_poses.py` | Phân tích 50 ảnh 2 tư thế, căn trục sàn, phát hiện mũi tên đỏ rời và ghi metadata `pose` vào `data/media.json`. |
+| `assets/flow_prompts/` | Câu lệnh tạo ảnh và video trong Google Flow (`video_prompts.py`, `home_prompts.py`, `redo.py`, `home_redo.py`) và `ingest_video.py`: nhận video tải về, cắt đúng nhịp, nối cho lặp liền mạch, nén, ghép ảnh hai tư thế. |
 | `tools/export_flow_keyframes.py` | Xuất cặp keyframe Start/End `1280×720` sạch (theo lô hoặc từng bài) cho Google Flow. |
 | `tools/make_icons.py` | Vẽ icon app kiểu cũ. Icon hiện tại là mặt linh thú, đừng chạy lại script này nếu không muốn ghi đè. |
 | `.github/workflows/pages.yml` | Tự đăng `app/` lên GitHub Pages mỗi lần đẩy code lên `main`. |

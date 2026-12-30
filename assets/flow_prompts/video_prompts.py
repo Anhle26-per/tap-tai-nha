@@ -157,6 +157,9 @@ GYM_NAME = {
 }
 
 CYCLIC = {
+    "buoc-nang-goi": "keeps marching on the spot, knees lifting to hip height one after the other, arms swinging naturally",
+    "da-chan-luan-phien": "keeps doing small flutter kicks, straight legs moving in opposite directions, back flat on the mat",
+    "xach-ta-di-bo": "keeps walking on the spot at a natural pace, the dumbbell hanging still in the same hand",
     "di-bo-doc": "keeps walking uphill at a natural pace, the treadmill belt moving, alternating legs and arms",
     "dap-xe-may": "keeps pedalling smoothly in full circles, feet staying on the pedals",
     "may-elip": "keeps striding smoothly on the elliptical, feet staying on the pedals, arms moving with the handles",

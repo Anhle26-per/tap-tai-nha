@@ -44,13 +44,20 @@ CUT = {
     "GF-nhon-bap-chan-smith": (2.4, 3.95), "GF-nhon-dap-dui": (0, 0.8), "GM-duoi-cap-qua-dau": (0, 1.7), "GM-ep-nguc-cap-tu-duoi": (0, 1.6),
     "GM-keo-cap-mat": (2.4, 3.3), "YF-ran-ho-mang": (1.6, 3.3), "YM-ran-ho-mang": (3.0, 3.95),
     # Bài tại nhà
-    "GM-da-chan-sau": (0, 2.4), "GM-buoc-chan-sang-ngang": (0, 2.6), "GM-buoc-len-ghe-om-ta": (0, 2.5), "GM-buoc-nang-goi": (0, 2.0),
+    "GM-da-chan-sau": (0, 2.4), "GM-buoc-chan-sang-ngang": (0, 2.6), "GM-buoc-len-ghe-om-ta": (0, 2.5), 
     "GM-cheo-ta-cui-nguoi-2-qua": (0.7, 2.0), "GM-cuon-tay-voi-day": (0, 2.4), "GM-da-chan-sau-voi-day": (0, 2.0), "GM-dap-xe-tren-khong": (0, 2.2),
     "GM-day-nguc-tren-ghe-2-qua": (0, 2.4), "GM-di-ngang-voi-day": (0, 2.4), "GM-duoi-tay-sau-voi-day": (0, 2.4), "GM-hit-xa": (0, 2.4),
     "GM-keo-day-ngoi": (0, 2.4), "GM-lunge-cheo-sau": (0, 3.3), "GM-lunge-lui": (0, 2.7), "GM-lunge-lui-om-ta": (0, 2.7),
     "GM-nang-chan-nam-nghieng": (0, 1.8), "GM-nang-goi-treo-xa": (0, 2.4), "GM-nang-vai-ngang-voi-day": (0, 1.6), "GM-sumo-squat-om-ta": (0, 2.6),
     "GM-tach-day-truoc-nguc": (0, 1.8), "GM-treo-xa-co-vai": (1.3, 2.0),
+    "GM-burpee-buoc": (0, 3.4), "GM-rdl-1-chan": (0, 2.4), "GM-cau-mong-1-chan": (0, 2.4), "GM-cau-mong": (0, 2.4), "GM-keo-xa-am": (0, 1.6),
+    "GM-bird-dog": (0, 2.4), "GM-hit-dat-pike": (0, 1.4), "GM-lunge-ngang": (0, 3.4), "GM-day-vai-voi-day": (0, 2.2), "YF-cay-cau-yoga": (0, 3.2),
+    "GM-superman": (0, 1.6), "GM-gap-hong-tay-khong": (0.8, 3.0), "GM-cau-mong-om-ta": (2.4, 3.95), "GM-mo-hong-nam-nghieng": (2.85, 3.95),
+    "GM-nhon-bap-chan-tay-khong": (2.3, 3.7),
 }
+
+# Video quay từ cuối nhịp về đầu nhịp (AI ít chèn động tác lạ hơn khi hạ xuống), lúc nén thì đảo lại
+FROM_END = {"GM-superman", "GM-cau-mong-om-ta", "GM-nhon-bap-chan-tay-khong"}
 
 # Khi một động tác có nhiều video, lấy bản này (đuôi tên tệp Flow)
 PICK = {
@@ -64,7 +71,7 @@ PICK = {
 
 
 # Thời điểm lấy hai tư thế cho ảnh ghép, khi đoạn CUT không cho thấy rõ động tác
-PAIR_AT = {}
+PAIR_AT = {"GM-xach-ta-di-bo": (0, 0.45), "GM-keo-xa-am": (0, 4)}
 
 
 def frames(path, times, w=W, h=H):
@@ -164,6 +171,8 @@ def pair_one(item):
     key, rec = item
     t0, t1 = PAIR_AT.get(key) or span(key, rec["file"])
     ims = [flatten(Image.fromarray(big_frame(rec["file"], min(t, 3.9)))) for t in (t0, t1 - 0.05)]
+    if key in FROM_END:
+        ims.reverse()
     boxes = []
     for im in ims:
         d = np.abs(np.asarray(im, np.float32) - BG).max(axis=2) > 40
@@ -222,8 +231,9 @@ def encode_one(item):
         # Gym: từ đầu nhịp tới cuối nhịp rồi trở về, mỗi lần lặp là đúng một cái
         t0, t1 = span(key, src)
         speed = min(1.2, max(0.75, 1.6 / (t1 - t0)))
+        order = "[r][f]" if key in FROM_END else "[f][r]"
         fc = (f"[0:v]{size},trim={t0}:{t1:.3f},setpts={speed:.3f}*(PTS-STARTPTS),split[f][t];"
-              f"[t]reverse[r];[f][r]concat=n=2:v=1,fps=24[v]")
+              f"[t]reverse[r];{order}concat=n=2:v=1,fps=24[v]")
     subprocess.run(
         [FF, "-v", "error", "-y", "-i", src, "-filter_complex", fc, "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "slow",
          "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-map_metadata", "-1", "-threads", "2", str(out)], check=True)

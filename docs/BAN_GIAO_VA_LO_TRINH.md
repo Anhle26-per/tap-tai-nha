@@ -6,11 +6,15 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 30/12/2026: ĐANG LÀM DỞ, video chuyển động cho mọi động tác (cache v26, chưa đẩy)
-- Đã nén và gắn: toàn bộ video yoga, gym nam/nữ (trừ `cay-cau-yoga` bản nữ) và 22/38 bài tại nhà mới, kèm ảnh ghép 2 tư thế.
-- 12 bài trong `END` của `assets/flow_prompts/home_redo.py`: đã gửi Flow làm video có khung đầu và khung cuối, **chưa tải về, chưa soi**.
-- 5 bài trong `BOTH` (đá chân luân phiên, xách tạ đi bộ, đẩy vai với dây, mở hông nằm nghiêng, bước nâng gối): Flow đang vẽ khung (0 tín dụng), xem đủ 10 ảnh rồi mới làm video. `buoc-nang-goi` trong app đang là bản cũ, sẽ thay.
-- Việc tiếp: tải dự án Flow về, chạy `ingest_video.py` (`match`, `encode`, `pair`), `tools/build_data.py`, chạy lại kiểm thử và QA 390×844, cập nhật README và số liệu trong CLAUDE.md, rồi hỏi trước khi đẩy.
+### 2026-12-30 — Mọi động tác đều có video chuyển động (Claude, cache v26)
+- **Đủ 100%:** 151 bài trong `catalog.json`, các động tác circuit và giãn cơ, 72 tư thế yoga nam và nữ; bài gym có thêm bản nữ. Tổng 362 video, 64 MB. 38 bài tại nhà trước đây chưa có hình nay có đủ ảnh hai tư thế và video, nên `ready` là 151/151 và bộ tạo lịch dùng hết.
+- **Quy tắc giữ lại:** người dùng yêu cầu không động tác nào được để ảnh thường. Thêm bài mới thì phải kèm video.
+- **Quy trình:** câu lệnh ở `assets/flow_prompts/` (`video_prompts.py`, `home_prompts.py`, `redo.py`, `home_redo.py`), Veo 3.1 Lite, 4 giây, 720p, 5 tín dụng một video. Tải dự án Flow về rồi chạy `ingest_video.py`: `match` (ghép video với khung đầu), `sheet` (bảng xem), `encode` (cắt, nối, nén), `pair` (ảnh hai tư thế). Cần đặt biến `FFMPEG`.
+- **Bảng trong `ingest_video.py`:** `CUT` đoạn lấy, `PICK` bản chọn khi có nhiều video, `FROM_END` video quay từ cuối nhịp về đầu, `PAIR_AT` thời điểm cho ảnh ghép. `CYCLIC` (trong `video_prompts.py`) là bài lặp đều như đi bộ, không đảo chiều.
+- **Kinh nghiệm:** chỉ đưa khung đầu thì AI hay đổi động tác (superman thành hít đất, nhón gót thành ngồi xổm). Khóa cả khung cuối, hoặc quay từ tư thế khó hạ về tư thế dễ rồi đảo lại. Bài đi bộ, đá chân: cho khung đầu trùng khung cuối. Xem trước ngay trong Flow rồi mới tải, vì gói tải về là cả dự án.
+- **Mất mạng:** `<video>` xin theo đoạn (206) nên service worker không lưu; app hiện ảnh nền thay thế.
+- **Kiểm thử:** cả 5 bộ kiểm thử và `--assume-ready 1..4` đều 0 lỗi; mở lần lượt 223 thẻ thư viện ở 390×844, thẻ nào cũng phát được video và không tràn; xem thêm ở 320px.
+- **Còn lại:** bài tại nhà chỉ có người mẫu nam. Chưa thử iPhone/Android thật.
 
 ### 2026-12-29 (tối, tiếp) — Yoga 72 tư thế, 4 mức; gym thêm 12 bài (Claude, cache v25)
 - **Yoga:** thêm 30 tư thế (10 trung bình, 10 khó, 10 chuyên nghiệp). `level` trong `yoga.json` là 1..4; trường mới `pos_text` (Chống tay, Lộn ngược: chữ hiện thay cho `position`) và `caution` (lời cảnh báo).
