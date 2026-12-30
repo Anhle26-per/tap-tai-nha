@@ -16,8 +16,20 @@ MEDIA_PATH = ROOT / "data" / "media.json"
 APP_DIR = ROOT / "app"
 
 HOLD_SLUGS = {"plank", "plank-nghieng", "hollow-hold", "treo-xa-co-vai"}
+# Mũi tên dính sát máy nên công cụ không tự tìm được: khai tay để chạy lại không mất
+MANUAL_ERASE = {
+    ("day-nguc-may", "m"): [[358, 201, 442, 232]],
+    ("day-nguc-may", "f"): [[358, 199, 443, 228]],
+    ("day-vai-may", "f"): [[357, 210, 444, 241]],
+    ("dang-hong-may", "f"): [[364, 212, 436, 240]],
+    ("nhon-bap-chan-smith", "m"): [[361, 203, 443, 243]],
+}
+# Ảnh hai người dùng chung một máy, không tách được hai tư thế: để ảnh tĩnh
+STILL = {("chat-cui-cap-tu-duoi", "f")}
+# Hai tư thế đứng trong cùng một khung máy to: khớp theo khung máy thay vì theo bàn chân
+FIXED_FRAME = {"keo-nguoi-ngang-smith", "day-vai-may-smith", "nhon-bap-chan-smith"}
 LOWER_KEYWORDS = (
-    "hít đất", "squat", "rdl", "lunge", "chống đẩy", "nhón bắp chân", "bước",
+    "hít đất", "squat", "rdl", "lunge", "chống đẩy", "bước",
 )
 
 
@@ -25,9 +37,38 @@ def classify_exercise(name, slug, dy):
     if slug in HOLD_SLUGS:
         return "hold", ["Tư thế chuẩn · Siết lõi", "Góc chéo · Thở đều"]
     low = name.lower()
+    if "nhón" in low:
+        return "rep", ["Hạ gót · Hít vào", "Nhón cao · Thở ra"]
+    if low == "nằm duỗi tay sau tạ đòn":
+        return "rep", ["Duỗi thẳng · Thở ra", "Hạ tạ · Hít vào"]
     if dy > 0.035 or any(k in low for k in LOWER_KEYWORDS):
         return "rep", ["Bắt đầu · Hít vào", "Hạ sâu · Kiểm soát"]
     return "rep", ["Chuẩn bị · Hít vào", "Đỉnh siết · Thở ra"]
+
+
+def lock_to_frame(path, pose):
+    """Tìm độ dời ngang, dọc làm khung máy bên phải trùng bên trái nhất rồi đặt lại điểm neo của tư thế B."""
+    g = np.asarray(Image.open(path).convert("L"), dtype=np.float32)
+    g = np.abs(np.diff(g, axis=1))
+    a, b, split = pose["a"], pose["b"], pose["split"]
+    w = split - a[0]
+    left = np.zeros((g.shape[0], w), np.float32)
+    left[:] = g[:, a[0]:split]
+    best = None
+    for dy in range(-6, 7):
+        L = left[10:-10]
+        for dx in range(b[0] - a[0] - 45, b[0] - a[0] + 46):
+            x1, x2 = max(split, a[0] + dx), min(g.shape[1], split + dx)
+            if x2 - x1 < w * 0.8:
+                continue
+            R = g[10 + dy:g.shape[0] - 10 + dy, x1:x2]
+            l = L[:, x1 - dx - a[0]:x2 - dx - a[0]]
+            score = float((l * R).sum() / np.sqrt((l * l).sum() * (R * R).sum() + 1e-6))
+            if best is None or score > best[0]:
+                best = (score, dx, dy)
+    score, dx, dy = best
+    b[4], b[5] = round(a[4] + dx, 1), int(a[5] + dy)
+    return score, dx, dy
 
 
 def hex_color(rgb):
@@ -289,8 +330,16 @@ def main():
         img_path = APP_DIR / rel_img
         if not img_path.is_file():
             continue
+        if (slug, args.gender) in STILL:
+            entry.pop(pose_key, None)
+            entry["still_" + args.gender] = True
+            continue
         try:
             pose = analyze_image(img_path)
+            if (slug, args.gender) in MANUAL_ERASE:
+                pose["erase"] = MANUAL_ERASE[(slug, args.gender)]
+            if slug in FIXED_FRAME:
+                print(f"  khớp khung máy {slug}:", lock_to_frame(img_path, pose))
             kind, phases = classify_exercise(name, slug, pose["dy"])
             pose["kind"] = kind
             pose["phases"] = phases

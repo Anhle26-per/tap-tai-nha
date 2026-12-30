@@ -792,7 +792,8 @@
       return Object.assign({}, raw, {
         img: raw.img_f,
         video: raw.video_f || null,
-        pose: raw.pose_f || raw.pose,
+        pose: raw.pose_f || null,          // số căn đo riêng từng hình, không mượn của bản nam
+        still: !!raw.still_f,
       });
     }
     return raw;

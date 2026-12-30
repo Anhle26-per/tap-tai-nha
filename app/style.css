@@ -410,6 +410,7 @@ h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 30px 0 1
   transition: transform .2s var(--ease-out), background-color .2s ease;
 }
 .timerbar[hidden] { display: none; }
+.pose-tools[hidden] { display: none; }
 .timerbar .time { line-height: 1.05; font-size: 34px; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; min-width: 72px; }
 .tm-buddy { width: 84px; height: 84px; flex: none; margin: -30px -6px -6px -10px; }
 .tm-body { flex: 1; min-width: 0; }
@@ -1027,6 +1028,7 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
 .has-buddy .pose-tools, .has-buddy .pose-scrub { min-width: 0; }
 .has-buddy .pose-ctrl { flex-wrap: wrap; }
 .has-buddy .pose-ctrl .spacer { display: none; }
+.pose-foot.has-buddy:has(.pose-tools[hidden]) { padding-top: 24px; }     /* ảnh tĩnh: chừa chỗ để sừng Lân không che chú thích */
 .pose-viewer[data-pose-mode="static"] .pose-anim-stage,
 .pose-viewer[data-pose-mode="static"] .pose-scrub-wrap,
 .pose-viewer[data-pose-mode="static"] .pose-play-btn,

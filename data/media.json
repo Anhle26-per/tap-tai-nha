@@ -523,8 +523,8 @@
       ],
       "kind": "rep",
       "phases": [
-        "Bắt đầu · Hít vào",
-        "Hạ sâu · Kiểm soát"
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
       ]
     }
   },
@@ -6299,8 +6299,8 @@
       ],
       "kind": "rep",
       "phases": [
-        "Bắt đầu · Hít vào",
-        "Hạ sâu · Kiểm soát"
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
       ]
     },
     "pose_f": {
@@ -6334,8 +6334,8 @@
       ],
       "kind": "rep",
       "phases": [
-        "Bắt đầu · Hít vào",
-        "Hạ sâu · Kiểm soát"
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
       ]
     }
   },
@@ -6383,8 +6383,8 @@
       ],
       "kind": "rep",
       "phases": [
-        "Bắt đầu · Hít vào",
-        "Hạ sâu · Kiểm soát"
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
       ]
     },
     "pose_f": {
@@ -6418,8 +6418,8 @@
       ],
       "kind": "rep",
       "phases": [
-        "Bắt đầu · Hít vào",
-        "Hạ sâu · Kiểm soát"
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
       ]
     }
   },
@@ -7114,7 +7114,77 @@
     "group": "Chân",
     "equipment": "2 tạ đơn",
     "cue": "Đứng rộng bằng hông, hai tạ trước đùi, gối hơi mềm. Đẩy hông ra sau, tạ trượt sát chân tới giữa ống quyển, lưng phẳng. Siết mông đứng lên.",
-    "mistakes": "Tránh gù lưng, tạ rời xa chân hoặc gập gối thành squat."
+    "mistakes": "Tránh gù lưng, tạ rời xa chân hoặc gập gối thành squat.",
+    "pose": {
+      "split": 395,
+      "a": [
+        168,
+        29,
+        392,
+        435,
+        227.0,
+        435
+      ],
+      "b": [
+        395,
+        94,
+        647,
+        435,
+        550.0,
+        435
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.019,
+      "dy": 0.081,
+      "erase": [
+        [
+          357,
+          209,
+          444,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    },
+    "pose_f": {
+      "split": 408,
+      "a": [
+        174,
+        35,
+        408,
+        433,
+        220.0,
+        433
+      ],
+      "b": [
+        408,
+        91,
+        675,
+        433,
+        573.0,
+        433
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.028,
+      "dy": 0.061,
+      "erase": [
+        [
+          353,
+          207,
+          446,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   },
   "Squat trước tạ đòn": {
     "slug": "squat-truoc-ta-don",
@@ -7130,7 +7200,77 @@
     "group": "Chân",
     "equipment": "Tạ đòn, giá đỡ",
     "cue": "Thanh đòn nằm trên vai trước, khuỷu nâng cao. Hít sâu siết bụng, ngồi xuống giữa hai chân, thân thẳng đứng, rồi đạp cả bàn chân đứng lên.",
-    "mistakes": "Tránh để khuỷu rớt xuống, ngực đổ về trước hoặc gối đổ vào trong."
+    "mistakes": "Tránh để khuỷu rớt xuống, ngực đổ về trước hoặc gối đổ vào trong.",
+    "pose": {
+      "split": 400,
+      "a": [
+        105,
+        40,
+        397,
+        434,
+        233.0,
+        434
+      ],
+      "b": [
+        402,
+        139,
+        695,
+        434,
+        570.0,
+        434
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.006,
+      "dy": 0.197,
+      "erase": [
+        [
+          363,
+          210,
+          437,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    },
+    "pose_f": {
+      "split": 409,
+      "a": [
+        98,
+        38,
+        409,
+        435,
+        215.0,
+        435
+      ],
+      "b": [
+        409,
+        129,
+        692,
+        435,
+        578.0,
+        435
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.006,
+      "dy": 0.177,
+      "erase": [
+        [
+          353,
+          209,
+          446,
+          243
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   },
   "Cuốn búa dây cáp": {
     "slug": "cuon-bua-day-cap",
@@ -7145,7 +7285,77 @@
     "group": "Tay",
     "equipment": "Máy cáp",
     "cue": "Ròng rọc thấp nhất, gắn dây thừng, hai lòng bàn tay hướng vào nhau. Khuỷu ép sát sườn, cuốn lên ngang vai, siết 1 giây rồi hạ chậm.",
-    "mistakes": "Tránh đưa khuỷu ra trước hoặc ngả người lấy đà."
+    "mistakes": "Tránh đưa khuỷu ra trước hoặc ngả người lấy đà.",
+    "pose": {
+      "split": 395,
+      "a": [
+        107,
+        21,
+        392,
+        437,
+        262.0,
+        437
+      ],
+      "b": [
+        395,
+        21,
+        733,
+        437,
+        647.0,
+        437
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.004,
+      "dy": -0.007,
+      "erase": [
+        [
+          358,
+          203,
+          441,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 390,
+      "a": [
+        122,
+        28,
+        390,
+        433,
+        267.0,
+        433
+      ],
+      "b": [
+        390,
+        29,
+        713,
+        433,
+        621.0,
+        433
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.018,
+      "dy": -0.009,
+      "erase": [
+        [
+          356,
+          195,
+          445,
+          226
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Nằm duỗi tay sau tạ đòn": {
     "slug": "nam-duoi-tay-sau-ta-don",
@@ -7159,7 +7369,77 @@
     "group": "Tay",
     "equipment": "Tạ đòn, ghế phẳng",
     "cue": "Nằm ghế, tay thẳng giữ thanh đòn trên vai, tay cầm rộng bằng vai. Giữ yên bắp tay, gập khuỷu hạ thanh về phía trán, rồi duỗi thẳng tay.",
-    "mistakes": "Tránh xòe khuỷu, hạ nhanh hoặc nắm thanh không vòng ngón cái."
+    "mistakes": "Tránh xòe khuỷu, hạ nhanh hoặc nắm thanh không vòng ngón cái.",
+    "pose": {
+      "split": 407,
+      "a": [
+        41,
+        106,
+        407,
+        394,
+        302.0,
+        394
+      ],
+      "b": [
+        407,
+        164,
+        780,
+        394,
+        697.0,
+        394
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.013,
+      "dy": 0.03,
+      "erase": [
+        [
+          363,
+          211,
+          437,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Duỗi thẳng · Thở ra",
+        "Hạ tạ · Hít vào"
+      ]
+    },
+    "pose_f": {
+      "split": 399,
+      "a": [
+        42,
+        122,
+        395,
+        405,
+        305.0,
+        405
+      ],
+      "b": [
+        399,
+        181,
+        781,
+        405,
+        696.0,
+        405
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.007,
+      "dy": 0.027,
+      "erase": [
+        [
+          364,
+          209,
+          436,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Duỗi thẳng · Thở ra",
+        "Hạ tạ · Hít vào"
+      ]
+    }
   },
   "Nâng vai ngang ngồi": {
     "slug": "nang-vai-ngang-ngoi",
@@ -7173,7 +7453,77 @@
     "group": "Đẩy",
     "equipment": "2 tạ đơn, ghế",
     "cue": "Ngồi thẳng ở mép ghế, hai tạ buông cạnh hông, khuỷu hơi cong. Nâng sang hai bên tới ngang vai, dừng một nhịp rồi hạ chậm.",
-    "mistakes": "Tránh nhún vai, đung đưa người hoặc nâng tạ quá vai."
+    "mistakes": "Tránh nhún vai, đung đưa người hoặc nâng tạ quá vai.",
+    "pose": {
+      "split": 389,
+      "a": [
+        77,
+        42,
+        389,
+        433,
+        237.0,
+        433
+      ],
+      "b": [
+        389,
+        42,
+        759,
+        433,
+        596.0,
+        433
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.04,
+      "dy": -0.032,
+      "erase": [
+        [
+          359,
+          207,
+          441,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 391,
+      "a": [
+        82,
+        52,
+        391,
+        434,
+        228.5,
+        434
+      ],
+      "b": [
+        391,
+        52,
+        753,
+        434,
+        569.0,
+        434
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.007,
+      "dy": -0.034,
+      "erase": [
+        [
+          356,
+          203,
+          446,
+          243
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Nhón bắp chân máy Smith": {
     "slug": "nhon-bap-chan-smith",
@@ -7187,7 +7537,77 @@
     "group": "Chân",
     "equipment": "Máy Smith",
     "cue": "Thanh đòn trên vai sau, nửa trước bàn chân đứng trên bục thấp. Hạ gót xuống thấp, nhón lên cao hết cỡ, giữ 1 giây rồi hạ chậm.",
-    "mistakes": "Tránh nhún nhanh nửa quãng hoặc gập gối để đẩy thanh."
+    "mistakes": "Tránh nhún nhanh nửa quãng hoặc gập gối để đẩy thanh.",
+    "pose": {
+      "split": 391,
+      "a": [
+        59,
+        0,
+        391,
+        441,
+        217.0,
+        441
+      ],
+      "b": [
+        391,
+        0,
+        729,
+        442,
+        587.0,
+        441
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.02,
+      "dy": -0.019,
+      "erase": [
+        [
+          361,
+          203,
+          443,
+          243
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 390,
+      "a": [
+        54,
+        19,
+        390,
+        436,
+        188.0,
+        436
+      ],
+      "b": [
+        390,
+        19,
+        732,
+        436,
+        569.0,
+        435
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.003,
+      "dy": -0.007,
+      "erase": [
+        [
+          361,
+          208,
+          439,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Hạ gót · Hít vào",
+        "Nhón cao · Thở ra"
+      ]
+    }
   },
   "Chặt củi cáp từ dưới": {
     "slug": "chat-cui-cap-tu-duoi",
@@ -7203,7 +7623,43 @@
     "group": "Bụng",
     "equipment": "Máy cáp",
     "cue": "Ròng rọc thấp, đứng nghiêng cạnh máy, hai tay nắm tay cầm ở cạnh gối. Xoay hông và thân, kéo chéo lên quá vai bên kia, tay gần thẳng rồi về chậm.",
-    "mistakes": "Tránh chỉ kéo bằng tay hoặc vặn lưng khi hông đứng yên."
+    "mistakes": "Tránh chỉ kéo bằng tay hoặc vặn lưng khi hông đứng yên.",
+    "pose": {
+      "split": 400,
+      "a": [
+        76,
+        35,
+        397,
+        427,
+        165.0,
+        427
+      ],
+      "b": [
+        400,
+        35,
+        720,
+        427,
+        511.0,
+        427
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.029,
+      "dy": -0.044,
+      "erase": [
+        [
+          361,
+          209,
+          439,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "still_f": true
   },
   "Kéo người ngang máy Smith": {
     "slug": "keo-nguoi-ngang-smith",
@@ -7219,7 +7675,77 @@
     "group": "Kéo",
     "equipment": "Máy Smith",
     "cue": "Khóa thanh ngang tầm hông, nằm dưới thanh, nắm rộng hơn vai, gót chạm sàn, người thẳng. Kéo ngực lên chạm thanh, ép hai bả vai rồi hạ chậm. Thanh càng cao càng dễ.",
-    "mistakes": "Tránh để hông võng xuống hoặc rướn cổ tới thanh."
+    "mistakes": "Tránh để hông võng xuống hoặc rướn cổ tới thanh.",
+    "pose": {
+      "split": 390,
+      "a": [
+        26,
+        33,
+        390,
+        428,
+        230.0,
+        428
+      ],
+      "b": [
+        390,
+        33,
+        769,
+        428,
+        622.0,
+        428
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.041,
+      "dy": -0.022,
+      "erase": [
+        [
+          359,
+          203,
+          442,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 406,
+      "a": [
+        34,
+        23,
+        406,
+        433,
+        258.0,
+        433
+      ],
+      "b": [
+        406,
+        23,
+        752,
+        431,
+        640.0,
+        433
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.214,
+      "dy": -0.029,
+      "erase": [
+        [
+          361,
+          211,
+          439,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Kéo xà máy tay ngửa": {
     "slug": "keo-xa-may-tay-ngua",
@@ -7234,7 +7760,77 @@
     "group": "Kéo",
     "equipment": "Máy kéo xô",
     "cue": "Chỉnh đệm giữ chặt đùi, nắm thanh rộng bằng vai, lòng bàn tay hướng về mặt. Ưỡn ngực, kéo thanh xuống ngực trên, khuỷu đi sát sườn rồi thả lên chậm.",
-    "mistakes": "Tránh ngả người ra sau nhiều hoặc giật thanh bằng lưng."
+    "mistakes": "Tránh ngả người ra sau nhiều hoặc giật thanh bằng lưng.",
+    "pose": {
+      "split": 397,
+      "a": [
+        74,
+        31,
+        397,
+        425,
+        240.0,
+        425
+      ],
+      "b": [
+        397,
+        31,
+        736,
+        425,
+        621.0,
+        425
+      ],
+      "bg": "#f7f3ed",
+      "dx": 0.002,
+      "dy": 0.022,
+      "erase": [
+        [
+          363,
+          209,
+          437,
+          239
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 397,
+      "a": [
+        84,
+        21,
+        395,
+        427,
+        241.0,
+        427
+      ],
+      "b": [
+        397,
+        22,
+        749,
+        427,
+        626.0,
+        427
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.001,
+      "dy": 0.02,
+      "erase": [
+        [
+          361,
+          209,
+          439,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Ép ngực cáp từ dưới": {
     "slug": "ep-nguc-cap-tu-duoi",
@@ -7249,7 +7845,77 @@
     "group": "Đẩy",
     "equipment": "Máy cáp",
     "cue": "Hai ròng rọc ở thấp, mỗi tay một tay cầm, đứng giữa bước một chân lên. Khuỷu hơi cong, đưa hai tay vòng lên trước ngực trên, siết ngực rồi hạ chậm.",
-    "mistakes": "Tránh gập duỗi khuỷu như cuốn tay hoặc ngả lưng ra sau."
+    "mistakes": "Tránh gập duỗi khuỷu như cuốn tay hoặc ngả lưng ra sau.",
+    "pose": {
+      "split": 391,
+      "a": [
+        26,
+        32,
+        391,
+        424,
+        184.0,
+        424
+      ],
+      "b": [
+        391,
+        32,
+        763,
+        424,
+        575.0,
+        424
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.002,
+      "dy": -0.001,
+      "erase": [
+        [
+          368,
+          209,
+          433,
+          237
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 392,
+      "a": [
+        16,
+        30,
+        392,
+        434,
+        181.0,
+        434
+      ],
+      "b": [
+        392,
+        30,
+        771,
+        433,
+        582.0,
+        433
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.005,
+      "dy": 0.002,
+      "erase": [
+        [
+          369,
+          207,
+          432,
+          235
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Đẩy vai máy Smith": {
     "slug": "day-vai-may-smith",
@@ -7265,7 +7931,77 @@
     "group": "Đẩy",
     "equipment": "Máy Smith, ghế dốc",
     "cue": "Ngồi tựa ghế gần thẳng đứng, thanh ngay trước mặt, tay rộng hơn vai. Hạ thanh xuống ngang cằm, đẩy lên gần thẳng tay, lưng tựa chắc vào đệm.",
-    "mistakes": "Tránh hạ thanh ra sau gáy hoặc cong lưng rời đệm."
+    "mistakes": "Tránh hạ thanh ra sau gáy hoặc cong lưng rời đệm.",
+    "pose": {
+      "split": 390,
+      "a": [
+        38,
+        26,
+        389,
+        431,
+        192.0,
+        431
+      ],
+      "b": [
+        390,
+        27,
+        746,
+        430,
+        586.0,
+        431
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.014,
+      "dy": -0.015,
+      "erase": [
+        [
+          361,
+          205,
+          439,
+          237
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    },
+    "pose_f": {
+      "split": 396,
+      "a": [
+        45,
+        21,
+        393,
+        432,
+        213.0,
+        432
+      ],
+      "b": [
+        396,
+        21,
+        733,
+        432,
+        588.0,
+        432
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.001,
+      "dy": -0.024,
+      "erase": [
+        [
+          357,
+          204,
+          444,
+          241
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Chuẩn bị · Hít vào",
+        "Đỉnh siết · Thở ra"
+      ]
+    }
   },
   "Lăn bụng thanh đòn": {
     "slug": "lan-bung-thanh-don",
@@ -7281,6 +8017,76 @@
     "group": "Bụng",
     "equipment": "Tạ đòn, thảm",
     "cue": "Quỳ trên thảm, hai tay nắm thanh đòn có bánh tròn. Siết bụng và mông, lăn thanh ra trước tới khi còn giữ được lưng phẳng, rồi kéo về.",
-    "mistakes": "Tránh để lưng võng, hông gập lại hoặc lăn quá xa."
+    "mistakes": "Tránh để lưng võng, hông gập lại hoặc lăn quá xa.",
+    "pose": {
+      "split": 342,
+      "a": [
+        0,
+        114,
+        326,
+        400,
+        185.0,
+        400
+      ],
+      "b": [
+        342,
+        178,
+        792,
+        400,
+        612.0,
+        400
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.092,
+      "dy": 0.078,
+      "erase": [
+        [
+          360,
+          214,
+          441,
+          243
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    },
+    "pose_f": {
+      "split": 334,
+      "a": [
+        0,
+        120,
+        326,
+        400,
+        183.0,
+        400
+      ],
+      "b": [
+        334,
+        173,
+        792,
+        399,
+        592.0,
+        399
+      ],
+      "bg": "#f7f3ed",
+      "dx": -0.036,
+      "dy": 0.08,
+      "erase": [
+        [
+          352,
+          211,
+          450,
+          242
+        ]
+      ],
+      "kind": "rep",
+      "phases": [
+        "Bắt đầu · Hít vào",
+        "Hạ sâu · Kiểm soát"
+      ]
+    }
   }
 }

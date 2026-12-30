@@ -178,7 +178,8 @@
     if (!media) return '';
     const safeName = esc(name || '');
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const mode = reduced ? 'static' : (opts.defaultMode || 'anim');
+    const still = !!media.still && !media.video;                // ảnh không tách được hai tư thế thì chỉ cho xem ảnh
+    const mode = reduced || still ? 'static' : (opts.defaultMode || 'anim');
     const zoomable = !!opts.zoomable;
     const idAttr = opts.id ? ` id="${esc(opts.id)}"` : '';
     const imgSrc = esc(media.img || '');
@@ -200,7 +201,7 @@
         <img src="${imgSrc}" alt="${safeName}" width="800" height="450" decoding="async" loading="lazy">
         <div class="pose-caps"><span>Trái: Bắt đầu</span><span>Phải: Kết thúc${zoomable ? ' (chạm để phóng to)' : ''}</span></div>
       </div>
-      <div class="pose-foot${opts.buddy ? ' has-buddy' : ''}">${opts.buddy || ''}<div class="pose-tools">
+      <div class="pose-foot${opts.buddy ? ' has-buddy' : ''}">${opts.buddy || ''}<div class="pose-tools"${still ? ' hidden' : ''}>
       <div class="pose-scrub-wrap">
         <span class="ps-end">Đầu</span>
         <input type="range" class="pose-scrub" min="0" max="100" value="0" aria-label="Tua chuyển động ${safeName}">
