@@ -667,6 +667,20 @@ const w8HasBench = Object.values(weekExercisesSnapshot(pW8, 8)).some(list => lis
 if (!w7HasBench) fail('v303-w8-keep-w7', 'Tuần 7 mất bài cần ghế khi đổi dụng cụ từ tuần 8');
 if (w8HasBench) fail('v303-w8-drop-bench', 'Tuần 8 vẫn còn bài cần ghế khi đổi dụng cụ từ tuần 8 (lỗi startBlk)');
 
+// Nam và nữ nhu cầu khác nhau: lịch tại nhà của nữ phải nhiều bài mông, hông hơn; tự chọn vùng ưu tiên thì theo lựa chọn đó
+{
+  const HIP = new Set(['glute_bridge', 'hip_abduction', 'glute_iso']);
+  const hipSets = P => Object.values(P.blocks[0].scheduleByDow)
+    .reduce((n, k) => n + (P.blocks[0].sessions[k] || []).reduce((t, e) => t + (HIP.has(e.pattern) ? e.sets : 0), 0), 0);
+  for (const level of ['beginner', 'novice', 'intermediate']) for (const goal of ['fitness', 'muscle', 'fat_loss']) for (const daysPerWeek of [3, 4, 5, 6]) {
+    const mk = o => G.createProgram({ weightKg: 60, heightCm: 165, level, goal, daysPerWeek, minutes: 45, weeks: 13, startDate: '2027-02-08', ...o }, CATALOG, RULES);
+    const m = hipSets(mk({ gender: 'male' })), f = hipSets(mk({ gender: 'female' }));
+    if (!(f > m)) fail('Nam nữ giống nhau', `${level}/${goal}/${daysPerWeek} buổi: hiệp mông, hông nữ ${f}, nam ${m}`);
+    const days = o => Object.values(mk(o).blocks[0].scheduleByDow).join('|');
+    if (days({ gender: 'female', focus: ['chest'] }) !== days({ gender: 'male', focus: ['chest'] })) fail('Vùng ưu tiên bị giới tính lấn', `${level}/${goal}/${daysPerWeek}`);
+  }
+}
+
 console.log(`[${assumeLabel}] Đã kiểm tra ${tested} lịch tập + kiểm thử 3 người, chỗ đau, tuổi, bước chân, tốc độ đổi cân, focus, đổi bài, v3.0.1, v3.0.2 & v3.0.3.`);
 if (failures > 0) {
   console.error(`TỔNG SỐ LỖI THẬT: ${failures} LỖI (phân loại):`);

@@ -472,14 +472,18 @@
   }
 
   // Cách chia buổi: mục tiêu trước, rồi vùng ưu tiên, sau cùng mới tới mặc định theo giới tính
+  // upper: chia đều, nhỉnh thân trên (buổi chân nặng về đùi); lower: nhỉnh thân dưới, nặng về mông
+  function bodyBias(params, table) {
+    const has = list => (params.focus || []).some(f => list.includes(f));
+    const torso = has(['chest', 'back', 'shoulders', 'arms']);
+    if (has(['glutes']) && !torso) return 'lower';
+    if (!has(['glutes']) && (torso || has(['legs']))) return 'upper';
+    return (table && table[params.gender]) || 'upper';
+  }
+
   function gymPlan(params, rules) {
     const dpw = String(params.daysPerWeek || 4);
-    const has = list => (params.focus || []).some(f => list.includes(f));
-    // upper: chia đều, nhỉnh thân trên (buổi chân nặng về đùi); lower: nhỉnh thân dưới, nặng về mông
-    const torso = has(['chest', 'back', 'shoulders', 'arms']);
-    let bias = (rules.gymBias && rules.gymBias[params.gender]) || 'upper';
-    if (has(['glutes']) && !torso) bias = 'lower';
-    else if (!has(['glutes']) && (torso || has(['legs']))) bias = 'upper';
+    const bias = bodyBias(params, rules.gymBias);
     const splits = rules.gymSplits || {};
     const group = params.goal === 'glutes' ? splits.glutes : splits[bias];
     const special = splits[`${bias}_${params.goal}`];
@@ -1728,7 +1732,10 @@
     const splitGroup = params.goal === 'glutes' ? 'glutes' : 'standard';
     const dpw = String(params.daysPerWeek || 4);
     const gym = isGym(params) ? gymPlan(params, rules) : null;
-    const rawSessions = gym ? gym.sessions : (rules.splits[splitGroup] && rules.splits[splitGroup][dpw]) || rules.splits.standard['4'];
+    // Tại nhà cũng chia theo nam, nữ như ở gym; mục tiêu mông đã có cách chia riêng
+    const homeLower = !gym && splitGroup === 'standard' && bodyBias(params, rules.homeBias) === 'lower';
+    const homeSplits = homeLower && rules.splitsLower ? rules.splitsLower : rules.splits[splitGroup];
+    const rawSessions = gym ? gym.sessions : (homeSplits && homeSplits[dpw]) || rules.splits.standard['4'];
     const trainingDays = Array.isArray(params.trainingDays) && params.trainingDays.length === Number(dpw)
       ? params.trainingDays
       : (rules.defaultTrainingDays[dpw] || [1, 2, 4, 5]);
@@ -1757,7 +1764,7 @@
     const EXTRA_FILL_PATTERNS = ['core_anti_ext', 'core_flex', 'core_anti_lat', 'core_rot', 'core_anti_rot', 'rear_delt', 'horizontal_pull', 'horizontal_push', 'conditioning'];
 
     for (const sessionKey of orderedSessions) {
-      const tpl = (rules.templates && rules.templates[sessionKey]) || rules.templates['Toàn thân A'];
+      const tpl = (homeLower && rules.templatesLower && rules.templatesLower[sessionKey]) || (rules.templates && rules.templates[sessionKey]) || rules.templates['Toàn thân A'];
       // Duyệt TOÀN BỘ mẫu tpl cho tới khi đủ slotCount bài hợp lệ (không cắt sớm làm hụt ô trống).
       // Lịch 30p Giảm mỡ giữ đủ ô chính; conditioning là vòng kết thúc (finisher) bổ sung sau.
       const byMin = (map, dflt) => { const v = map && map[String(params.minutes || 45)]; return v === undefined ? dflt : v; };

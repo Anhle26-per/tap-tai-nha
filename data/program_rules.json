@@ -6,6 +6,21 @@
     "5": [1, 2, 3, 4, 5],
     "6": [1, 2, 3, 4, 5, 6]
   },
+  "homeBias": {"male": "upper", "female": "lower"},
+  "splitsLower": {
+    "3": ["Toàn thân A", "Toàn thân B", "Toàn thân C"],
+    "4": ["Thân dưới A", "Thân trên A", "Thân dưới B", "Thân trên B"],
+    "5": ["Thân dưới A", "Thân trên A", "Cardio + Bụng", "Thân dưới B", "Thân trên B"],
+    "6": ["Chân", "Đẩy", "Kéo", "Mông", "Thân trên A", "Cardio + Bụng"]
+  },
+  "templatesLower": {
+    "Toàn thân A": ["squat", "horizontal_push", "horizontal_pull", "glute_bridge", "core_anti_ext", "hip_abduction|glute_iso"],
+    "Toàn thân B": ["hinge", "vertical_push", "vertical_pull|horizontal_pull", "lunge", "core_rot|core_anti_rot|core_flex", "glute_iso|glute_bridge"],
+    "Toàn thân C": ["lunge|squat", "horizontal_push", "horizontal_pull|rear_delt", "glute_bridge|hinge", "core_flex", "hip_abduction|glute_iso"],
+    "Thân dưới A": ["squat", "glute_bridge", "hinge", "core_flex", "hip_abduction|glute_iso", "calf"],
+    "Thân dưới B": ["hinge", "lunge|squat", "glute_bridge", "core_anti_ext|core_flex", "glute_iso|hip_abduction", "core_anti_lat|core_anti_ext"],
+    "Chân": ["squat", "glute_bridge", "hinge", "core_flex", "hip_abduction|glute_iso", "calf"]
+  },
   "splits": {
     "standard": {
       "3": ["Toàn thân A", "Toàn thân B", "Toàn thân C"],
