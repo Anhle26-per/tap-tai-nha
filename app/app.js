@@ -111,8 +111,8 @@
   const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
 
   // ===================== Trạng thái (lưu offline) =====================
-  const COACH_DEFAULT = { on: true, level: 'mid', rate: 'normal', pace: 'mid' };
-  const COACH_OPTS = { level: ['low', 'mid', 'high'], rate: ['slow', 'normal', 'fast'], pace: ['slow', 'mid', 'fast'] };
+  const COACH_DEFAULT = { on: true, level: 'mid', rate: 'normal', pace: 'mid', lang: 'vi' };
+  const COACH_OPTS = { level: ['low', 'mid', 'high'], rate: ['slow', 'normal', 'fast'], pace: ['slow', 'mid', 'fast'], lang: ['vi', 'en'] };
   const defaultState = () => ({
     v: 1,
     theme: 'auto',    // 'auto' | 'light' | 'dark'
@@ -1090,7 +1090,7 @@
 
   // ===================== Huấn luyện viên giọng nói (coach.js) =====================
   const HLV = window.COACH.create({
-    data: window.COACH_DATA,
+    data: window.COACH_DATA, dataEn: window.COACH_DATA_EN,
     prefs: () => S.coach,
     info: name => {
       const m = getInfo(name), c = CATALOG[name] || CATALOG[Object.keys(CATALOG).find(k => MEDIA[k] === m)] || {};
@@ -1111,9 +1111,9 @@
     });
   }
   function toggleCoach() {
-    if (HLV.status() === 'novoice' || HLV.status() === 'none') { toast('Máy này chưa có giọng Việt. Vào tab Thêm để xem cách tải.', 3600); return; }
+    if (HLV.status() === 'novoice' || HLV.status() === 'none') { toast(`Máy này chưa có giọng ${voiceWord()}. Vào tab Thêm để xem cách tải.`, 3600); return; }
     S.coach.on = !S.coach.on; save();
-    if (S.coach.on) { unlockAudio(); HLV.say('Đã bật giọng.', { scope: 'end' }); } else HLV.hush();
+    if (S.coach.on) { unlockAudio(); HLV.sayOn(); } else HLV.hush();
     syncCoachButtons();
   }
   const listenLabel = on => `${UI.icon(on ? 'stop' : 'sound')} ${on ? 'Dừng đọc' : 'Nghe hướng dẫn'}`;
@@ -1126,25 +1126,27 @@
     S.coach.pace = COACH_OPTS.pace[(COACH_OPTS.pace.indexOf(S.coach.pace) + 1) % 3]; save();
     document.querySelectorAll('[data-pace-lbl]').forEach(x => { x.textContent = PACE_LBL[S.coach.pace]; });
   }
-  const openVoiceHelp = () => openSheet(`<h3>Tải giọng Việt</h3>${voiceHelp()}<div class="actions"><button type="button" class="btn primary" data-action="close-sheet">Đã hiểu</button></div>`);
+  const voiceWord = () => (S.coach.lang === 'en' ? 'Anh' : 'Việt');
+  const openVoiceHelp = () => openSheet(`<h3>Tải giọng ${voiceWord()}</h3>${voiceHelp()}<div class="actions"><button type="button" class="btn primary" data-action="close-sheet">Đã hiểu</button></div>`);
   const COACH_NOTE = { low: 'Chỉ đếm và báo giờ.', mid: 'Đếm, hô nhịp và nhắc vài ý chính.', high: 'Nói thêm cách làm, nhịp thở và động viên.' };
   const isIPhone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
   const voiceHelp = () => (isIPhone()
-    ? '<ol class="steps"><li>Mở <b>Cài đặt</b> của iPhone, chọn <b>Trợ năng</b>.</li><li>Chọn <b>Nội dung được đọc</b> (có máy ghi là <b>Đọc và nói</b>), rồi <b>Giọng nói</b>.</li><li>Chọn <b>Tiếng Việt</b>, bấm vào giọng <b>Linh</b> để tải.</li><li>Đóng hẳn app rồi mở lại.</li></ol><p class="muted small">Không nghe thấy gì thì tăng âm lượng và gạt nút im lặng ở cạnh máy sang chế độ chuông.</p>'
-    : '<ol class="steps"><li>Mở <b>Cài đặt</b> của điện thoại, gõ tìm <b>chuyển văn bản thành giọng nói</b>.</li><li>Chọn bộ đọc của <b>Google</b>, bấm bánh răng bên cạnh, rồi <b>Cài đặt dữ liệu giọng nói</b>.</li><li>Chọn <b>Tiếng Việt</b> và tải về.</li><li>Đóng hẳn app rồi mở lại.</li></ol><p class="muted small">Nghe ra giọng nước ngoài cũng làm như trên.</p>');
+    ? `<ol class="steps"><li>Mở <b>Cài đặt</b> của iPhone, chọn <b>Trợ năng</b>.</li><li>Chọn <b>Nội dung được đọc</b> (có máy ghi là <b>Đọc và nói</b>), rồi <b>Giọng nói</b>.</li><li>${S.coach.lang === 'en' ? 'Chọn <b>Tiếng Anh</b>, bấm vào một giọng, ví dụ <b>Samantha</b>, để tải.' : 'Chọn <b>Tiếng Việt</b>, bấm vào giọng <b>Linh</b> để tải.'}</li><li>Đóng hẳn app rồi mở lại.</li></ol><p class="muted small">Không nghe thấy gì thì tăng âm lượng và gạt nút im lặng ở cạnh máy sang chế độ chuông.</p>`
+    : `<ol class="steps"><li>Mở <b>Cài đặt</b> của điện thoại, gõ tìm <b>chuyển văn bản thành giọng nói</b>.</li><li>Chọn bộ đọc của <b>Google</b>, bấm bánh răng bên cạnh, rồi <b>Cài đặt dữ liệu giọng nói</b>.</li><li>Chọn <b>Tiếng ${voiceWord()}</b> và tải về.</li><li>Đóng hẳn app rồi mở lại.</li></ol>${S.coach.lang === 'en' ? '' : '<p class="muted small">Nghe ra giọng nước ngoài cũng làm như trên.</p>'}`);
   function coachCard() {
     const c = S.coach, st = HLV.status(), vs = HLV.voices();
     const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" data-action="coach-set" data-key="${key}" data-val="${v}" aria-pressed="${String(c[key]) === v}">${l}</button>`).join('')}</div>`;
     if (st === 'none') return '<div class="muted small">Trình duyệt này không đọc thành tiếng được. App vẫn báo giờ bằng tiếng bíp.</div>';
     let h = seg('on', [['true', 'Bật'], ['false', 'Tắt']]);
     if (!c.on) return `${h}<div class="muted small coach-note">Đồng hồ báo bằng tiếng bíp.</div>`;
-    if (st === 'novoice') return `${h}<div class="warn-box">Máy này chưa có giọng Việt nên app chỉ báo bằng tiếng bíp. Cách tải giọng, miễn phí:</div>${voiceHelp()}<button type="button" class="btn block" data-action="coach-recheck">Kiểm tra lại</button>`;
+    h += `<div class="wiz-field"><span>Nói bằng</span>${seg('lang', [['vi', 'Tiếng Việt'], ['en', 'English']])}${c.lang === 'en' ? '<div class="muted small coach-note">Chỉ đổi lời đọc, chữ trên màn hình vẫn là tiếng Việt.</div>' : ''}</div>`;
+    if (st === 'novoice') return `${h}<div class="warn-box">Máy này chưa có giọng ${voiceWord()} nên app chỉ báo bằng tiếng bíp. Cách tải giọng, miễn phí:</div>${voiceHelp()}<button type="button" class="btn block" data-action="coach-recheck">Kiểm tra lại</button>`;
     h += `<div class="wiz-field"><span>Nói nhiều hay ít</span>${seg('level', [['low', 'Ít'], ['mid', 'Vừa'], ['high', 'Nhiều']])}<div class="muted small coach-note">${COACH_NOTE[c.level]}</div></div>
       <div class="wiz-field"><span>Tốc độ nói</span>${seg('rate', [['slow', 'Chậm'], ['normal', 'Vừa'], ['fast', 'Nhanh']])}</div>
       ${vs.length > 1 ? `<label class="wiz-field"><span>Giọng</span><select class="coach-voice" data-action="coach-voice">${vs.map(v => `<option value="${esc(v.id)}" ${v.on ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>` : ''}
       ${st === 'fail' ? '<div class="warn-box">Giọng trên máy không đọc được. Bấm Nghe thử để thử lại, chưa được thì xem mục bên dưới.</div>' : ''}
       <button type="button" class="btn primary block coach-test" data-action="coach-test">${UI.icon('sound')} Nghe thử</button>
-      <button type="button" class="acc-link" data-action="coach-help">Không nghe thấy hoặc nghe giọng nước ngoài?</button>`;
+      <button type="button" class="acc-link" data-action="coach-help">${c.lang === 'en' ? 'Không nghe thấy gì?' : 'Không nghe thấy hoặc nghe giọng nước ngoài?'}</button>`;
     return h;
   }
 
@@ -4071,13 +4073,14 @@
         const k = el.dataset.key, v = el.dataset.val;
         S.coach[k] = k === 'on' ? v === 'true' : v; save();
         if (!S.coach.on) HLV.hush();
+        if (k === 'lang') HLV.setLang();
         syncCoachButtons();
         $('#coach-card').innerHTML = coachCard();
         break;
       }
       case 'coach-test': unlockAudio(); if (!HLV.test()) toast('Máy chưa đọc được. Bạn xem mục bên dưới nhé.'); break;
       case 'coach-help': openVoiceHelp(); break;
-      case 'coach-recheck': HLV.loadVoices(); $('#coach-card').innerHTML = coachCard(); toast(HLV.voices().length ? 'Đã có giọng Việt' : 'Chưa thấy giọng Việt. Đóng hẳn app rồi mở lại nhé.'); break;
+      case 'coach-recheck': HLV.loadVoices(); $('#coach-card').innerHTML = coachCard(); toast(HLV.voices().length ? `Đã có giọng ${voiceWord()}` : `Chưa thấy giọng ${voiceWord()}. Đóng hẳn app rồi mở lại nhé.`); break;
       case 'abs-timer': unlockAudio(); startAbsHoldTimer(el.dataset.label, +el.dataset.secs, el.dataset.side === '1'); break;
       case 'cooldown-timer': unlockAudio(); startCooldownTimer(+el.dataset.min || 5); break;
       case 'rpe': {
@@ -4126,7 +4129,7 @@
         const b = day.blocks[bi];
         if (log.rounds[bi] > cur && log.rounds[bi] < b.rounds) {
           keepAwake(true);
-          startRest(secondsOf(b.rest_between_rounds), `Nghỉ giữa vòng · tiếp theo vòng ${log.rounds[bi] + 1}/${b.rounds}`, { note: `Tiếp theo: vòng ${log.rounds[bi] + 1} trên ${b.rounds}.` });
+          startRest(secondsOf(b.rest_between_rounds), `Nghỉ giữa vòng · tiếp theo vòng ${log.rounds[bi] + 1}/${b.rounds}`, { round: log.rounds[bi] + 1, rounds: b.rounds });
         }
         break;
       }
@@ -4614,14 +4617,14 @@
     const doneCount = entry.sets.filter(x => x.ok).length;
     if (v.superset_with_next) {
       const nx = s.day.blocks[i + 1];
-      if (nx && nx[mode]) HLV.say(`Làm liền ${nx[mode].name}.`, { scope: 'end' });
+      if (nx && nx[mode]) HLV.saySuperset(nx[mode].name);
       toast(`Làm liền: ${nx && nx[mode] ? nx[mode].name : 'bài kế'}`);
     } else if (doneCount < v.sets) {
       startRest(secondsOf(v.rest), `Nghỉ · tiếp theo hiệp ${doneCount + 1}/${v.sets} ${v.name}`, { name: v.name, set: doneCount + 1, sets: v.sets, reps: v.reps_mode === 'reps' ? Number(v.reps_max) || 0 : 0 });
     } else {
       const nx = s.day.blocks.slice(i + 1).find(x => x.type === 'exercise' || x.type === 'circuit' || x.type === 'abs');
       const nextName = nx ? (nx.type === 'exercise' ? nx[mode].name : (nx.type === 'abs' ? 'Bụng' : 'Circuit')) : 'giãn cơ';
-      startRest(secondsOf(v.rest), `Xong bài! Tiếp theo: ${nextName}`, { first: 'Xong bài.', next: nextName });
+      startRest(secondsOf(v.rest), `Xong bài! Tiếp theo: ${nextName}`, { done: true, next: nextName });
     }
   }
 

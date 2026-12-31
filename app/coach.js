@@ -1,6 +1,7 @@
-/* Huấn luyện viên giọng nói: đọc bằng giọng tiếng Việt có sẵn trên máy (Web Speech API), không cần mạng, không thư viện.
+/* Huấn luyện viên giọng nói: đọc bằng giọng tiếng Việt hoặc tiếng Anh có sẵn trên máy (Web Speech API), không cần mạng, không thư viện.
  * Gồm 3 phần: bộ đọc (một câu một lúc, có mức ưu tiên), lời nói, và các kịch bản cho từng đồng hồ.
- * Lời riêng từng động tác nằm ở coach_data.js; thiếu thì dùng `cue`, `mistakes` sẵn có và câu chung dưới đây.
+ * Lời riêng từng động tác nằm ở coach_data.js (Việt) và coach_data_en.js (Anh). Tiếng Việt thiếu lời thì dùng `cue`, `mistakes` sẵn có.
+ * Mọi câu nói ra đều lấy từ gói ngôn ngữ VI hoặc EN bên dưới; chữ trên màn hình luôn là tiếng Việt.
  *
  * Những điều phải né (chi tiết: bugs.webkit.org 238189, 321436; readium.org/speech/docs/WebSpeech.html):
  *   - Safari: câu đọc ngay sau cancel() có thể không báo bắt đầu/kết thúc, nên phải chờ một nhịp và tự hỏi `speaking`.
@@ -13,7 +14,8 @@
   const PRI = { CHEER: 0, TIP: 1, CUE: 2, COUNT: 3 };
   const TTL = [1, 6000, 5000, 600];                 // chờ lâu hơn mức này thì câu đã lỡ, bỏ luôn
   const CUT_GAP = 110;                              // nghỉ giữa cancel() và câu mới (ms)
-  const VOICE_KEY = 'tlt_coach_voice_v1';           // giọng đã chọn, riêng từng máy
+  const VOICE_KEY = 'tlt_coach_voice_v1', VOICE_KEY_EN = 'tlt_coach_voice_en_v1';           // giọng đã chọn, riêng từng máy và từng ngôn ngữ
+  const LANGS = ['vi', 'en'];
   const LEVELS = ['low', 'mid', 'high'];
   const RATES = { slow: .9, normal: 1, fast: 1.15 };
   const PACES = ['slow', 'mid', 'fast'];
@@ -89,9 +91,64 @@
     .replace(/\/bên/g, ' mỗi bên').replace(/\s*[→·;:]\s*/g, ', ').replace(/\s*[()]\s*/g, ', ').replace(/×/g, ' nhân ')
     .replace(/,\s*(?=[,.!?]|$)/g, '').replace(/\s+/g, ' ').trim();
   const words = t => t.split(/\s+/).filter(Boolean).length;
-  const sentences = t => clean(t).replace(/([.!?])\s+/g, '$1\n').split('\n').map(s => s.trim()).filter(Boolean);
+  const sentences = (t, tidy = clean) => tidy(t).replace(/([.!?])\s+/g, '$1\n').split('\n').map(s => s.trim()).filter(Boolean);
 
-  /* host: { prefs() -> S.coach, info(name) -> {slug, cue, mistakes, pattern, bodyweight, gentle}, pose(name), data, onChange() }
+  // ===================== Hai gói ngôn ngữ =====================
+  const VI = {
+    tag: 'vi-VN', key: VOICE_KEY, perWord: 260, isVoice: v => /^vi([-_]|$)/i.test(v.lang || ''),
+    label: (n, v, i) => (!n || /^vi[-_]|việt|vietnam/i.test(n) ? `Giọng ${i + 1}` : n),
+    lines: LINES, plain: PLAIN, keep: KEEP_GOING, gentle: GENTLE, open: OPEN_REPS, calm: CALM, num, clean,
+    aboutWeight: /(^|\s)tạ([\s.,!]|$)/i, aboutPace: /nhịp(?! thở)|khởi động|đi tiếp/i, aboutRest: /nghỉ|phào|cuối cùng/i,
+    breath: 'Thở đều, đừng nín hơi.', poseBreath: 'Hít vào sâu, thở ra chậm.', poseExit: 'Thở ra, từ từ rời tư thế.',
+    low: 'Hạ', high: 'Đẩy', rest: s => `Nghỉ ${secsText(s)}.`, next: n => `Tiếp theo: ${n}.`, restNext: n => `Nghỉ. Tiếp theo: ${n}.`, prepare: n => `Chuẩn bị: ${n}.`,
+    nextSet: (n, set, sets) => `Tiếp theo: hiệp ${num(set)}${sets ? ` trên ${num(sets)}` : ''}, ${n}.`, nextRound: (k, of) => `Tiếp theo: vòng ${num(k)} trên ${num(of)}.`,
+    exerciseDone: 'Xong bài.', superset: n => `Làm liền ${n}.`, voiceOn: 'Đã bật giọng.',
+    slow: w => (/chậm/i.test(w) ? w : `${w} chậm`), inhale: ', hít vào', exhale: ', thở ra', hold: 'Giữ', enough: k => `${num(k)}. Đủ rồi. Còn sức thì làm tiếp, không thì nghỉ.`,
+    side: s => s, firstPose: n => `Tư thế đầu tiên, ${n}.`, nextPose: n => `Tiếp theo, ${n}.`,
+    calmDone: 'Xong phần giãn cơ. Thở đều và nghỉ nhé.', loopDone: 'Xong rồi. Đi lại nhẹ và thở đều nhé.',
+    reps: (k, each) => `${num(k)} lần${each ? ' mỗi bên' : ''}`, set: k => `Hiệp ${num(k)}`, toFailure: 'Làm tới khi thấy chỉ còn một hai lần nữa thì bấm Dừng.',
+    bothSides: 'Mỗi lần đếm là đủ hai bên.', painStop: 'Thấy đau thì dừng ngay nhé.', putDown: x => `Hạ tạ nhẹ nhàng. ${x}`,
+    test: ['Xin chào. Ba, hai, một. Bắt đầu!', 'Xin chào, mình là huấn luyện viên của bạn. Hạ chậm, rồi đẩy lên. Ba, hai, một. Bắt đầu!'],
+  };
+  const EN_ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  function numEn(n) {
+    n = Math.round(n);
+    if (!(n >= 0) || n > 199) return String(n);
+    if (n >= 100) return `one hundred${n % 100 ? ` ${numEn(n % 100)}` : ''}`;
+    return n < 20 ? EN_ONES[n] : `${EN_TENS[Math.floor(n / 10)]}${n % 10 ? ` ${EN_ONES[n % 10]}` : ''}`;
+  }
+  const units = (k, w) => `${numEn(k)} ${w}${k === 1 ? '' : 's'}`;
+  const secsEn = s => (s < 100 ? units(s, 'second') : `${units(Math.floor(s / 60), 'minute')}${s % 60 ? ` ${units(s % 60, 'second')}` : ''}`);
+  const ucfirst = s => s.charAt(0).toUpperCase() + s.slice(1);
+  // Giọng đùa có sẵn trên iPhone và máy Mac, nghe không ra huấn luyện viên
+  const JOKE_VOICES = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|fred|junior|ralph|kathy)\b/i;
+  const EN_PLAIN = { rest: 'Rest for {secs} seconds.', go: "Let's go!", loopStart: 'Go!', loopHalf: 'Halfway.', loop10: 'Ten seconds left.', rest10: 'Ten seconds left.', setDone: 'Set done.', last3: 'Three left.', lastRep: 'Last one.', nextSet: 'Set {set}.', swap: 'Switch sides.', ready: 'Get ready.' };
+  const EN = {
+    tag: 'en-US', key: VOICE_KEY_EN, perWord: 330, isVoice: v => /^en([-_]|$)/i.test(v.lang || '') && !JOKE_VOICES.test(v.name || ''),
+    label: (n, v, i) => { const at = { us: 'Mỹ', gb: 'Anh', au: 'Úc', in: 'Ấn Độ', ie: 'Ireland', za: 'Nam Phi', ca: 'Canada', nz: 'New Zealand' }[(String(v.lang).split(/[-_]/)[1] || '').toLowerCase()]; return `${!n || /^en[-_]|english/i.test(n) ? `Giọng ${i + 1}` : n.replace(/\s*\(.*$/, '')}${at ? ` (${at})` : ''}`; },
+    lines: Object.assign(Object.fromEntries(Object.entries(EN_PLAIN).map(([k, v]) => [k, [v]])), {
+      half: ['Halfway there.'], workoutDone: ['Workout done. Great job today.'], yogaStart: ["Let's begin slowly. Relax your shoulders and breathe."], yogaSwap: ['Slowly switch sides.'], yogaEnd: ['Our practice is over. Rest a little before you get up.'],
+    }),
+    plain: EN_PLAIN, keep: ['Nice and even, keep this rhythm.', 'Good, keep breathing.', 'Solid, hold that form.'],
+    gentle: ['Good form is all you need.', "It's fine to stop early.", 'Just do what feels right.'], open: ['Keep going while your form is good.', 'Stop when you feel almost done.'],
+    calm: { go: 'Hold gently and breathe.', half: 'Halfway through.' }, num: numEn,
+    clean: s => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim(),
+    aboutWeight: /\b(dumbbells?|barbell|weights?)\b/i, aboutPace: /rhythm|pace|build up|slow down|keep going/i, aboutRest: /\brest\b|final/i,
+    breath: 'Breathe steadily, never hold your breath.', poseBreath: 'Breathe in deeply, breathe out slowly.', poseExit: 'Breathe out and slowly leave the pose.',
+    low: 'Lower', high: 'Push', rest: s => `Rest for ${secsEn(s)}.`, next: n => `Next up, ${n}.`, restNext: n => `Rest. Next up, ${n}.`, prepare: n => `Get ready for ${n}.`,
+    nextSet: (n, set, sets) => `Next up, set ${numEn(set)}${sets ? ` of ${numEn(sets)}` : ''}, ${n}.`, nextRound: (k, of) => `Next up, round ${numEn(k)} of ${numEn(of)}.`,
+    exerciseDone: 'Exercise done.', superset: n => `Straight into ${n}.`, voiceOn: 'Voice on.',
+    slow: w => (/slowly/i.test(w) ? w : `${w} slowly`), inhale: ', breathe in', exhale: ', breathe out', hold: 'Hold', enough: k => `${ucfirst(numEn(k))}. That's enough. Keep going if you can, or take a rest.`,
+    side: s => (/trái/.test(s) ? 'left side' : 'right side'), firstPose: n => `First pose, ${n}.`, nextPose: n => `Next, ${n}.`,
+    calmDone: 'Stretching done. Breathe easy and rest.', loopDone: 'All done. Walk around a little and keep breathing.',
+    reps: (k, each) => `${units(k, 'rep')}${each ? ' each side' : ''}`, set: k => `Set ${numEn(k)}`, toFailure: 'Keep going until you only have one or two reps left, then tap stop.',
+    bothSides: 'Each count covers both sides.', painStop: 'If anything hurts, stop right away.', putDown: x => `Put the weight down gently. ${x}`,
+    adjusted: 'Take it easy here and follow the note on your screen.', noName: 'the next move',
+    test: ["Hi there. Three, two, one. Let's go!", "Hi, I'm your coach. Lower slowly, then push up. Three, two, one. Let's go!"],
+  };
+
+  /* host: { prefs() -> S.coach, info(name) -> {slug, cue, mistakes, pattern, bodyweight, gentle}, pose(name), data, dataEn, onChange() }
      env (để kiểm thử): { synth, Utterance, now, setTimeout, clearTimeout, setInterval, clearInterval, storage, random } */
   function create(host, env) {
     const E = env || {};
@@ -102,19 +159,20 @@
     const every = E.setInterval || ((f, ms) => root.setInterval(f, ms)), stopEvery = E.clearInterval || (t => root.clearInterval(t));
     const store = 'storage' in E ? E.storage : (() => { try { return root.localStorage; } catch (e) { return null; } })();
     const rnd = E.random || Math.random;
-    const DATA = Object.assign({ moves: {}, poses: {}, lines: {} }, host.data || {});
+    const DATAS = { vi: Object.assign({ moves: {}, poses: {}, lines: {} }, host.data || {}), en: Object.assign({ moves: {}, poses: {}, lines: {} }, host.dataEn || {}) };
     const changed = () => { if (host.onChange) host.onChange(); };
-    const prefs = () => Object.assign({ on: true, level: 'mid', rate: 'normal', pace: 'mid' }, host.prefs ? host.prefs() : {});
+    const prefs = () => Object.assign({ on: true, level: 'mid', rate: 'normal', pace: 'mid', lang: 'vi' }, host.prefs ? host.prefs() : {});
+    const isEn = () => prefs().lang === 'en', T = () => (isEn() ? EN : VI), data = () => (isEn() ? DATAS.en : DATAS.vi);
     const level = () => Math.max(0, LEVELS.indexOf(prefs().level));
 
     // ===================== Giọng đọc =====================
     let booted = false, voices = [], voice = null, hidden = false, unlocked = false, fails = 0;
-    const saved = () => { try { return store && store.getItem(VOICE_KEY); } catch (e) { return null; } };
-    const score = v => (v.localService ? 50 : 0) + (/premium|cao cấp/i.test(v.name) ? 40 : 0) + (/enhanced|nâng cao/i.test(v.name) ? 30 : 0) + (/natural|neural/i.test(v.name) ? 30 : 0) + (v.default ? 1 : 0);
+    const saved = () => { try { return store && store.getItem(T().key); } catch (e) { return null; } };
+    const score = v => (v.localService ? 50 : 0) + (/premium|cao cấp/i.test(v.name) ? 40 : 0) + (/enhanced|nâng cao/i.test(v.name) ? 30 : 0) + (/natural|neural/i.test(v.name) ? 30 : 0) + (/^en[-_]us/i.test(v.lang) ? 5 : 0) + (v.default ? 1 : 0);
     function loadVoices() {
       if (!synth || !synth.getVoices) return;
       const seen = {}, before = voices.map(v => v.voiceURI).join('|');
-      voices = [...(synth.getVoices() || [])].filter(v => /^vi([-_]|$)/i.test(v.lang || '') && !seen[v.voiceURI] && (seen[v.voiceURI] = 1)).sort((a, b) => score(b) - score(a));
+      voices = [...(synth.getVoices() || [])].filter(v => T().isVoice(v) && !seen[v.voiceURI] && (seen[v.voiceURI] = 1)).sort((a, b) => score(b) - score(a));
       const uri = saved();
       voice = voices.find(v => v.voiceURI === uri) || voices[0] || null;
       if (booted && before !== voices.map(v => v.voiceURI).join('|')) changed();
@@ -129,17 +187,19 @@
     }
     const voiceLabel = (v, i) => {
       const n = String(v.name || '').replace(/^Microsoft\s+/i, '').replace(/\s*Online\s*\(Natural\)/i, '').replace(/\s+-\s+.*$/, '').trim();
-      return !n || /^vi[-_]|việt|vietnam/i.test(n) ? `Giọng ${i + 1}` : n;
+      return T().label(n, v, i);
     };
+    // Đổi ngôn ngữ: im câu đang nói rồi chọn lại giọng
+    function setLang() { hush(); if (guiding) guiding.stop('replaced'); fails = 0; perWord = T().perWord; loadVoices(); }
     function setVoice(uri) {
       hush();
-      try { if (store) store.setItem(VOICE_KEY, uri); } catch (e) { /* bỏ qua */ }
+      try { if (store) store.setItem(T().key, uri); } catch (e) { /* bỏ qua */ }
       loadVoices();
     }
 
     // ===================== Bộ đọc: mỗi lúc chỉ một câu =====================
     // cur: câu đang đọc; q: câu đang chờ; gap: đang nghỉ sau khi ngắt câu trước
-    let cur = null, q = [], gap = 0, watch = 0, perWord = 260, reading = null;
+    let cur = null, q = [], gap = 0, watch = 0, perWord = T().perWord, reading = null;
     const works = () => !!(synth && Utter && voice && !hidden && unlocked && fails < 2);
     const active = () => prefs().on && works();
     const busy = () => !!(cur || q.length || gap);
@@ -170,7 +230,7 @@
       while ((it = q.shift())) if (it.until >= now()) break;
       if (!it) { endReading(); return; }
       const u = new Utter(it.text);
-      u.lang = 'vi-VN'; u.voice = voice; u.rate = rateOf(it); u.pitch = it.calm ? .95 : 1; u.volume = 1;
+      u.lang = isEn() ? voice.lang.replace('_', '-') : T().tag; u.voice = voice; u.rate = rateOf(it); u.pitch = it.calm ? .95 : 1; u.volume = 1;
       it.u = u; it.asked = now(); it.quiet = 0;
       const started = () => { if (cur === it && !it.at) { it.at = now(); fails = 0; } };
       u.onstart = started;
@@ -193,7 +253,7 @@
     function say(text, o = {}) {
       const opt = Object.assign({ pri: PRI.CUE }, o);
       if (!active()) return false;
-      const list = [].concat(text).map(clean).map(t => (opt.calm ? t.replace(/!/g, '.') : t)).filter(Boolean);
+      const list = [].concat(text).map(T().clean).map(t => (opt.calm ? t.replace(/!/g, '.') : t)).filter(Boolean);
       if (!list.length) return false;
       if (opt.fit !== undefined && list.reduce((s, t) => s + est(t, opt), 0) > opt.fit) return false;
       if (opt.pri === PRI.CHEER && busy()) return false;
@@ -224,101 +284,113 @@
 
     // ===================== Lấy lời =====================
     const last = {};
-    const fill = (t, v) => { let miss = false; const out = String(t).replace(/\{(\w+)\}/g, (_, k) => { if (v[k] === undefined || v[k] === null || v[k] === '') { miss = true; return ''; } return typeof v[k] === 'number' ? num(v[k]) : v[k]; }); return miss ? null : out; };
+    const fill = (t, v) => { let miss = false; const out = String(t).replace(/\{(\w+)\}/g, (_, k) => { if (v[k] === undefined || v[k] === null || v[k] === '') { miss = true; return ''; } return typeof v[k] === 'number' ? T().num(v[k]) : v[k]; }); return miss ? null : out; };
     const choose = (key, list) => { if (!list.length) return ''; let i = Math.floor(rnd() * list.length); if (list.length > 1 && list[i] === last[key]) i = (i + 1) % list.length; last[key] = list[i]; return list[i]; };
     // Lời theo tình huống. Mức Ít dùng câu trơn. Câu cần chỗ thay mà thiếu dữ liệu thì bỏ.
   // o: bodyweight bỏ câu nhắc tới tạ, hold bỏ câu nói về nhịp, more (còn bên kia) bỏ câu báo sắp nghỉ
     function line(key, vars = {}, o = {}) {
-      if (level() === 0 && PLAIN[key]) return fill(PLAIN[key], vars) || '';
-      const ok = list => (Array.isArray(list) ? list : []).map(t => fill(t, vars)).filter(t => t && !(o.bodyweight && /(^|\s)tạ([\s.,!]|$)/i.test(t)) && !(o.hold && /nhịp(?! thở)|khởi động|đi tiếp/i.test(t)) && !(o.more && /nghỉ|phào|cuối cùng/i.test(t)));
-      const own = ok(DATA.lines[key]);
-      return choose(key, own.length ? own : ok(LINES[key]));
+      const L = T();
+      if (level() === 0 && L.plain[key]) return fill(L.plain[key], vars) || '';
+      const ok = list => (Array.isArray(list) ? list : []).map(t => fill(t, vars)).filter(t => t && !(o.bodyweight && L.aboutWeight.test(t)) && !(o.hold && L.aboutPace.test(t)) && !(o.more && L.aboutRest.test(t)));
+      const own = ok(data().lines[key]);
+      return choose(key, own.length ? own : ok(L.lines[key]));
     }
     const withName = (t, name) => (t.includes(name) ? t : `${t} ${name}.`);
     const infoOf = name => (host.info && host.info(plainName(name))) || {};
+    // Tên để đọc: tiếng Anh lấy từ dữ liệu lời, vì tên trong app là tiếng Việt
+    const sayName = (name, isPose) => {
+      if (!isEn()) return spokenName(name);
+      const s = (isPose ? (host.pose && host.pose(name)) || {} : infoOf(name)).slug, own = (isPose ? data().poses : data().moves)[s];
+      const nth = /^Bài (\d+)$/.exec(name);
+      return (own && own.name) || (nth ? `exercise ${numEn(+nth[1])}` : EN.noName);
+    };
     // Lời của một động tác: lời riêng nếu có, không thì rút từ cue và mistakes
     function move(name) {
-      const base = plainName(name), info = infoOf(base), own = DATA.moves[info.slug] || {};
-      const st = sentences(info.cue);
+      const base = plainName(name), info = infoOf(base), own = data().moves[info.slug] || {}, vi = DATAS.vi.moves[info.slug] || {};
+      const st = isEn() ? [] : sentences(info.cue);
       const pair = (WORDS.find(([re]) => re.test(base)) || []).slice(1);
-      const w = own.down || own.up ? [own.down, own.up] : (pair.length ? pair : (BY_PATTERN[info.pattern] || ['', '']));
+      const w = vi.down || vi.up ? [vi.down, vi.up] : (pair.length ? pair : (BY_PATTERN[info.pattern] || ['', '']));
       const cues = (own.cues || []).filter(Boolean);
       return {
-        name: spokenName(base), base, info,
-        kind: own.kind || (LOOPS.test(base) || (info.pattern === 'conditioning' && !w[0]) ? 'loop' : 'reps'),
+        name: sayName(base), base, info,
+        kind: vi.kind || (LOOPS.test(base) || (info.pattern === 'conditioning' && !w[0]) ? 'loop' : 'reps'),
         setup: own.setup || st[0] || '',
         cues: cues.length ? cues : st.slice(1).join(' ').split(/[.!?]|, rồi |, (?=không )/).map(s => s.trim()).filter(s => words(s) >= 3 && words(s) <= 12 && !/đổi (bên|chân|tay)/i.test(s)),
-        fix: own.fix || info.mistakes || '', breath: own.breath || 'Thở đều, đừng nín hơi.',
-        down: w[0] || '', up: w[1] || '',
+        fix: own.fix || (isEn() ? '' : info.mistakes) || '', breath: own.breath || T().breath,
+        down: (isEn() ? own.down : w[0]) || '', up: (isEn() ? own.up : w[1]) || '',
+        see: [w[0] || '', w[1] || ''],                                    // hai nhịp để hiện trên màn hình
       };
     }
     // cue: lời đã chỉnh cho người đang tập (chỗ đau, dụng cụ); khác lời gốc thì phải theo lời đã chỉnh
     function pose(name, cue) {
       const info = (host.pose && host.pose(name)) || {}, fit = cue && cue !== info.cue;
-      const own = fit ? {} : DATA.poses[info.slug] || {}, st = sentences(cue || info.cue);
-      return { setup: own.setup || st[0] || '', cues: (own.cues || []).length ? own.cues : st.slice(1), breath: own.breath || info.breath_cue || 'Hít vào sâu, thở ra chậm.', exit: own.exit || 'Thở ra, từ từ rời tư thế.', info };
+      const mine = data().poses[info.slug] || {};
+      if (isEn()) return { setup: mine.setup || '', cues: (fit ? [EN.adjusted] : []).concat(mine.cues || []), breath: mine.breath || EN.poseBreath, exit: mine.exit || EN.poseExit, info };
+      const own = fit ? {} : mine, st = sentences(cue || info.cue);
+      return { setup: own.setup || st[0] || '', cues: (own.cues || []).length ? own.cues : st.slice(1), breath: own.breath || info.breath_cue || VI.poseBreath, exit: own.exit || VI.poseExit, info };
     }
 
     // ===================== (a) Nghỉ giữa hiệp =====================
-    // o: { secs, name, set, sets, reps } hiệp kế tiếp; hoặc { next } bài kế tiếp; hoặc { note } câu khác. first: câu nói trước tiên
+    // o: { secs, name, set, sets, reps } hiệp kế tiếp; hoặc { next } bài kế tiếp; hoặc { round, rounds } vòng kế tiếp. done: vừa xong cả bài
     let rest = null;
     function restStart(o) {
       rest = { o, t10: o.secs > 16, n: 4, go: false };
       const m = o.name ? move(o.name) : null, lv = level();
-      const time = `Nghỉ ${secsText(o.secs)}.`, next = o.next ? spokenName(o.next) : '';
+      const time = T().rest(o.secs), next = o.next ? sayName(o.next) : '';
       const how = o.secs < 100 || lv ? line('rest', { secs: o.secs < 100 ? o.secs : undefined, name: next || undefined }) : '';
       // Lúc nào cũng nói rõ nghỉ bao lâu và sắp tập gì
-      const list = [o.first].concat(how.includes(num(o.secs)) ? [how] : (o.secs >= 45 && lv ? [time, how] : [time])).filter(Boolean);
-      if (o.note) list.push(o.note);
-      else if (next && !list.some(t => t.includes(next))) list.push(`Tiếp theo: ${next}.`);
-      else if (m) list.push(lv ? `Tiếp theo: hiệp ${num(o.set)} trên ${num(o.sets)}, ${m.name}.` : `Tiếp theo: hiệp ${num(o.set)}, ${m.name}.`);
+      const list = [o.done && T().exerciseDone].concat(how.includes(T().num(o.secs)) ? [how] : (o.secs >= 45 && lv ? [time, how] : [time])).filter(Boolean);
+      if (o.round) list.push(T().nextRound(o.round, o.rounds));
+      else if (next && !list.some(t => t.includes(next))) list.push(T().next(next));
+      else if (m) list.push(T().nextSet(m.name, o.set, lv ? o.sets : 0));
       const tips = m && lv ? [choose('tip' + m.name, m.cues.length ? m.cues : [m.fix].filter(Boolean))] : [];
       if (m && lv === 2 && o.secs >= 45) tips.push(m.fix);
       const room = (o.secs - 11) * 1000, scope = 'rest';
       const ok = say(list.filter(Boolean), { scope, cut: true });
-      let used = list.reduce((s, t) => s + est(clean(t)), 0);
-      tips.filter(Boolean).forEach(t => { if (used + est(clean(t)) < room) { used += est(clean(t)); say(t, { pri: PRI.TIP, scope, ttl: 20000 }); } });
+      let used = list.reduce((s, t) => s + est(T().clean(t)), 0);
+      tips.filter(Boolean).forEach(t => { if (used + est(T().clean(t)) < room) { used += est(T().clean(t)); say(t, { pri: PRI.TIP, scope, ttl: 20000 }); } });
       return ok;
     }
-    const restVars = () => { const o = rest.o; return { name: o.name || o.next ? spokenName(o.name || o.next) : undefined, set: o.set, sets: o.sets, reps: o.reps || undefined }; };
+    const restVars = () => { const o = rest.o; return { name: o.name || o.next ? sayName(o.name || o.next) : undefined, set: o.set, sets: o.sets, reps: o.reps || undefined }; };
     function restAdd() { if (rest) { rest.t10 = true; rest.n = 4; rest.go = false; hush('rest'); } }
     function restTick(left) {
       if (!rest) return;
       const c = Math.ceil(left);
       if (left <= 0) { if (!rest.go) { rest.go = true; if (left > -1.5) say(rest.o.set && level() ? line('nextSet', restVars()) : line('go'), { scope: 'rest', cut: true }); } return; }
       if (rest.t10 && c <= 10) { rest.t10 = false; if (c > 7) say(line('rest10', restVars()), { scope: 'rest', cut: true, fit: (left - 3) * 1000 }); }
-      if (c <= 3 && c < rest.n) { rest.n = c; say(num(c), { pri: PRI.COUNT, scope: 'rest' }); }
+      if (c <= 3 && c < rest.n) { rest.n = c; say(T().num(c), { pri: PRI.COUNT, scope: 'rest' }); }
     }
 
     // ===================== (b) Nhịp 3-2-1 =====================
     // Mỗi lần 6 giây: hạ 3, giữ 2, lên 1. sec âm là đang chuẩn bị.
     let tempo = null;
-    const slowSecond = m => !!m.down && !/^(hạ|xuống|gập|ngồi|lùi|bước|lăn|chạm)/i.test(m.down);      // nhịp gắng sức đi trước, nhịp hạ nằm sau (cuốn tay, kéo xà)
+    const slowSecond = m => !!m.see[0] && !/^(hạ|xuống|gập|ngồi|lùi|bước|lăn|chạm)/i.test(m.see[0]);      // nhịp gắng sức đi trước, nhịp hạ nằm sau (cuốn tay, kéo xà)
     function tempoStart(o) {
       const m = move(o.name || '');
-      const flip = slowSecond(m), low = (flip ? m.up : m.down) || 'Hạ', high = (flip ? m.down : m.up) || 'Đẩy';
+      const flip = slowSecond(m), two = ([a, b]) => (flip ? [b, a] : [a, b]);
+      const [low, high] = two([m.down, m.up]).map((w, i) => w || (i ? T().high : T().low)), see = two(m.see).map((w, i) => w || (i ? VI.high : VI.low));
       tempo = { reps: o.reps || 0, m, low, high, off: flip ? 5 : 0, n: 0, done: false };
-      return { low, high, off: tempo.off };
+      return { low: see[0], high: see[1], off: tempo.off };
     }
     function tempoTick(sec) {
       if (!tempo) return;
       const t = tempo, lv = level(), scope = 'tempo', s = ((sec + t.off) % 6 + 6) % 6;
-      if (sec < 0) { say(num(-sec), { pri: PRI.COUNT, scope }); return; }
+      if (sec < 0) { say(T().num(-sec), { pri: PRI.COUNT, scope }); return; }
       if (sec > 0 && s === 0) t.n++;
       const left = t.reps - t.n;                                        // còn mấy lần, tính cả lần đang làm
       if (s === 0) {
         const over = t.reps && left === 0;
-        const cmd = lv ? `${/chậm/i.test(t.low) ? t.low : `${t.low} chậm`}${t.n === 1 ? ', hít vào' : ''}` : '';
-        if (over && !t.done) { t.done = true; say(`${num(t.n)}. Đủ rồi. Còn sức thì làm tiếp, không thì nghỉ.`, { scope, cut: true }); return; }
-        const text = [t.n ? num(t.n) : '', cmd].filter(Boolean).join('. ');
+        const cmd = lv ? `${T().slow(t.low)}${t.n === 1 ? T().inhale : ''}` : '';
+        if (over && !t.done) { t.done = true; say(T().enough(t.n), { scope, cut: true }); return; }
+        const text = [t.n ? T().num(t.n) : '', cmd].filter(Boolean).join('. ');
         if (text) say(text, { pri: PRI.COUNT, scope });
       } else if (s === 3 && lv) {
         const near = t.reps >= 6 && left <= 3 && left >= 1;
         const cheer = near ? (left === 1 ? line('lastRep', {}, t.m.info) : (left === 3 ? line('last3', {}, t.m.info) : '')) : '';
-        if (!(cheer && say(soft(cheer, t.m), { scope, fit: 1900 }))) say('Giữ', { scope });
-      } else if (s === 5 && lv) say(`${t.high}${t.n === 1 ? ', thở ra' : ''}`, { pri: PRI.COUNT, scope });
+        if (!(cheer && say(soft(cheer, t.m), { scope, fit: 1900 }))) say(T().hold, { scope });
+      } else if (s === 5 && lv) say(`${t.high}${t.n === 1 ? T().exhale : ''}`, { pri: PRI.COUNT, scope });
     }
-    const soft = (t, m) => (m.info.gentle ? choose('gentle', GENTLE) : t);
+    const soft = (t, m) => (m.info.gentle ? choose('gentle', T().gentle) : t);
 
     // ===================== (c)(d) Đồng hồ chuỗi =====================
     // o: { yoga, calm, next } gọi mỗi khi vào một bước; seqTick gọi đều đều với số giây còn lại
@@ -331,33 +403,33 @@
       if (seq.yoga) return yogaStep(ph, next, first);
       const m = move(ph.name), lv = level(), scope = 'seq', side = (/bên (trái|phải)/i.exec(ph.name) || [''])[0].toLowerCase();
       const at = (t, fn) => { if (t >= 0 && t < s) seq.plan.push({ t, fn }); };
-      const nm = `${m.name}${side ? `, ${side}` : ''}`, V = { name: nm, secs: s }, H = { hold: m.kind === 'hold' || !!seq.calm };
+      const nm = `${m.name}${side ? `, ${T().side(side)}` : ''}`, V = { name: nm, secs: s }, H = { hold: m.kind === 'hold' || !!seq.calm };
       if (ph.kind !== 'work') {
         const swap = /đổi bên/i.test(ph.meta || '');
-        const list = ph.kind === 'prep' ? [s < 8 ? `Chuẩn bị: ${nm}.` : withName(line('ready', V), nm)] : (swap ? [line('swap', V)] : [s >= 8 ? `Nghỉ. Tiếp theo: ${nm}.` : `Tiếp theo: ${nm}.`]);
-        let room = (s - 3.2) * 1000 - est(clean(list[0]));
-        [m.setup, lv === 2 ? m.cues[0] : ''].forEach(t => { const k = t && lv && !swap ? est(clean(t)) : Infinity; if (k < room) { room -= k; list.push(t); } });
+        const list = ph.kind === 'prep' ? [s < 8 ? T().prepare(nm) : withName(line('ready', V), nm)] : (swap ? [line('swap', V)] : [s >= 8 ? T().restNext(nm) : T().next(nm)]);
+        let room = (s - 3.2) * 1000 - est(T().clean(list[0]));
+        [m.setup, lv === 2 ? m.cues[0] : ''].forEach(t => { const k = t && lv && !swap ? est(T().clean(t)) : Infinity; if (k < room) { room -= k; list.push(t); } });
         return say(list, { scope, cut: true });
       }
       const half = seq.calm && /đổi (chân|tay|bên)/i.test(m.info.cue || '');
       const tip = i => () => say(m.cues[i % Math.max(1, m.cues.length)] || '', { pri: PRI.TIP, scope, fit: (s * (i ? 1 : .5) - 4) * 1000 });
       if (lv && s >= 15) at(4, tip(0));
       if (lv === 2 && s >= 30) at(s * .3, () => say(m.breath, { pri: PRI.TIP, scope, fit: s * 180 }));
-      if (s >= 20) at(s / 2, () => say(half ? line('swap', V) : (seq.calm ? CALM.half : line('loopHalf', V, H)), { scope }));
-      if (lv === 2 && s >= 30) at(s * .5 + 4, () => say(seq.calm ? m.cues[1] || '' : (m.info.gentle ? choose('gentle', GENTLE) : choose('keep', KEEP_GOING.filter(t => !H.hold || !/nhịp/.test(t)))), { pri: PRI.CHEER, scope, fit: (s * .5 - 14) * 1000 }));
-      if (s >= 25) at(s - 10, () => say(seq.calm ? PLAIN.loop10 : line('loop10', V, H), { scope, fit: 6500 }));
-      return say(seq.calm ? CALM.go : line('loopStart', V, H), { scope, cut: true });
+      if (s >= 20) at(s / 2, () => say(half ? line('swap', V) : (seq.calm ? T().calm.half : line('loopHalf', V, H)), { scope }));
+      if (lv === 2 && s >= 30) at(s * .5 + 4, () => say(seq.calm ? m.cues[1] || '' : (m.info.gentle ? choose('gentle', T().gentle) : choose('keep', T().keep.filter(t => !H.hold || !/nhịp|rhythm/.test(t)))), { pri: PRI.CHEER, scope, fit: (s * .5 - 14) * 1000 }));
+      if (s >= 25) at(s - 10, () => say(seq.calm ? T().plain.loop10 : line('loop10', V, H), { scope, fit: 6500 }));
+      return say(seq.calm ? T().calm.go : line('loopStart', V, H), { scope, cut: true });
     }
     function yogaStep(ph, next, first) {
       const p = pose(ph.pose || ph.name, ph.cue), lv = level(), s = ph.secs, o = { scope: 'seq', calm: true };
       const at = (t, fn) => { if (t >= 0 && t < s) seq.plan.push({ t, fn }); };
-      const nm = spokenName(ph.name), setup = lv ? [p.setup] : [];
+      const nm = sayName(isEn() ? ph.pose || ph.name : ph.name, true), setup = lv ? [p.setup] : [];
       if (ph.kind !== 'work') {
         seq.told = ph.pose || ph.name;
         seq.again = !!ph.swap;
         if (ph.swap) return say(line('yogaSwap'), Object.assign({ cut: true }, o));
         const hi = first ? line('yogaStart', { name: nm }) : '';
-        return say([hi, hi.includes(nm) ? '' : `${first ? 'Tư thế đầu tiên' : 'Tiếp theo'}, ${nm}.`].concat(first ? [] : setup).filter(Boolean), Object.assign({ ttl: 9000 }, o));
+        return say([hi, hi.includes(nm) ? '' : (first ? T().firstPose : T().nextPose)(nm)].concat(first ? [] : setup).filter(Boolean), Object.assign({ ttl: 9000 }, o));
       }
       // Trong tư thế: nói ít, chừa khoảng lặng để thở
       const knew = seq.told === (ph.pose || ph.name), again = seq.again; seq.told = ''; seq.again = false;
@@ -383,11 +455,11 @@
         if (e - x.t < 1.5) x.fn();                                     // lỡ quá lâu (vừa mở lại app) thì bỏ
       }
       const c = Math.ceil(left);
-      if (!seq.yoga && c <= 3 && c >= 1 && c < seq.n) { seq.n = c; say(num(c), { pri: PRI.COUNT, scope: 'seq' }); }
+      if (!seq.yoga && c <= 3 && c >= 1 && c < seq.n) { seq.n = c; say(T().num(c), { pri: PRI.COUNT, scope: 'seq' }); }
     }
     function seqDone() {
       const y = seq && seq.yoga, calm = seq && seq.calm; seq = null;
-      return say(y ? line('yogaEnd') : (calm ? 'Xong phần giãn cơ. Thở đều và nghỉ nhé.' : 'Xong rồi. Đi lại nhẹ và thở đều nhé.'), { scope: 'end', cut: true, calm: y });
+      return say(y ? line('yogaEnd') : (calm ? T().calmDone : T().loopDone), { scope: 'end', cut: true, calm: y });
     }
 
     // ===================== Đếm giúp trọn một hiệp =====================
@@ -403,27 +475,27 @@
       const g = { side: 1, n: 0, unit: null, t0: now(), iv: 0, over: false };
       const V = { name: m.name, set: o.set, sets: o.sets, reps: total || undefined }, more = () => ({ bodyweight: m.info.bodyweight, more: g.side < sides });
       const S = (t, x) => say(t, Object.assign({ scope }, x));
-      const count = n => S(num(n), { pri: PRI.COUNT });
+      const count = n => S(T().num(n), { pri: PRI.COUNT });
       const state = x => { if (o.onState) o.onState(Object.assign({ n: g.n, total, side: sides > 1 ? g.side : 0, word: '' }, x)); };
       const beep = k => { if (o.onBeep && !busy()) o.onBeep(k); };
       const countIn = dur => [3, 2, 1].map(c => ({ t: dur - c * 1000, fn: () => { count(c); beep('tick'); } }));
 
       // Mỗi đoạn: { dur, ev: [{t, fn}], st(e) }
       function prep() {
-        const what = total ? `${num(total)} lần${sides > 1 ? ' mỗi bên' : ''}` : '';
-        const list = [lv() ? line('ready', { ...V, reps: undefined }) : PLAIN.ready, [o.set ? `Hiệp ${num(o.set)}` : m.name, what].filter(Boolean).join(', ') + '.'];
-        if (!total) list.push('Làm tới khi thấy chỉ còn một hai lần nữa thì bấm Dừng.');
+        const what = total ? T().reps(total, sides > 1) : '';
+        const list = [lv() ? line('ready', { ...V, reps: undefined }) : T().plain.ready, [o.set ? T().set(o.set) : m.name, what].filter(Boolean).join(', ') + '.'];
+        if (!total) list.push(T().toFailure);
         else if (lv() && m.setup && (lv() === 2 || !(o.set > 1))) list.push(m.setup);
-        if (lv() && both) list.push('Mỗi lần đếm là đủ hai bên.');
-        if (lv() && m.info.gentle) list.push('Thấy đau thì dừng ngay nhé.');
-        const dur = Math.max(8000, active() ? list.reduce((s, t) => s + est(clean(t)), 0) + 3700 : 0);
+        if (lv() && both) list.push(T().bothSides);
+        if (lv() && m.info.gentle) list.push(T().painStop);
+        const dur = Math.max(8000, active() ? list.reduce((s, t) => s + est(T().clean(t)), 0) + 3700 : 0);
         return { dur, st: e => state({ phase: 'prep', left: Math.ceil((dur - e) / 1000), frac: e / dur, to: cmds ? (late ? 0 : 1) : undefined }), ev: [{ t: 0, fn: () => S(list, { cut: true, ttl: 20000 }) }].concat(countIn(dur)) };
       }
       // Câu xen vào từng lần: nhắc kỹ thuật ở lần 2-3, thở ở lần 5, động viên cuối hiệp
       function extra(n) {
         if (!lv()) return '';
         const cue = i => m.cues.length && m.cues[(i + (g.side - 1) * 2) % m.cues.length];
-        if (!total) return n === 2 ? cue(0) : (n === 3 ? cue(1) : (n === 5 ? m.breath : (n >= 8 && n % 5 === 3 ? choose('open', OPEN_REPS) : '')));
+        if (!total) return n === 2 ? cue(0) : (n === 3 ? cue(1) : (n === 5 ? m.breath : (n >= 8 && n % 5 === 3 ? choose('open', T().open) : '')));
         if (n === total && total > 1) return line('lastRep', V, more());
         if (n === total - 2 && total >= 6) return soft(line('last3', V, more()), m);
         if (n === 2) return cue(0);
@@ -442,20 +514,20 @@
         ev.push({ t: 0, fn: () => {
           spoke.v = !!x && S(x, { pri: PRI.TIP, ttl: 400, fit: room });
           const go = n === 1 && g.side === 1 && (!lv() || !cmds);
-          if (!spoke.v) { if (go) S(PLAIN.loopStart, { ttl: 500, fit: room }); else if (cmds && lv() && (lv() === 2 || n <= 4 || (total && n > total - 3))) S(m.down, { ttl: 500 }); }
+          if (!spoke.v) { if (go) S(T().plain.loopStart, { ttl: 500, fit: room }); else if (cmds && lv() && (lv() === 2 || n <= 4 || (total && n > total - 3))) S(m.down, { ttl: 500 }); }
           beep('down');
         } });
         if (cmds) ev.push({ t: D, fn: () => { if (!spoke.v && lv() && (lv() === 2 || n <= 4 || (total && n > total - 3))) S(m.up, { ttl: 400 }); beep('up'); } });
         ev.push({ t: tell, fn: () => { g.n = n; count(n); if (!cmds) beep('up'); } });
         return { dur, ev, st: e => {
           const one = e < D;
-          state({ phase: 'rep', word: cmds ? (one ? m.down : m.up) : '', left: Math.max(1, Math.ceil(((one ? D : dur) - e) / 1000)), frac: total ? g.n / total : e / dur, to: cmds ? (one === !!late ? 1 : 0) : undefined });
+          state({ phase: 'rep', word: cmds ? m.see[one ? 0 : 1] : '', left: Math.max(1, Math.ceil(((one ? D : dur) - e) / 1000)), frac: total ? g.n / total : e / dur, to: cmds ? (one === !!late ? 1 : 0) : undefined });
         } };
       }
       const swap = () => ({ dur: 7000, ev: [{ t: 250, fn: () => { S(line('swap', V), { cut: true }); beep('swap'); } }].concat(countIn(7000)), st: e => state({ phase: 'swap', left: Math.ceil((7000 - e) / 1000), frac: e / 7000 }) });
       const done = () => {
         const t = line('setDone', V, { bodyweight: !o.weighted });
-        const text = !o.weighted ? t : (/(^|\s)tạ([\s.,!]|$)/i.test(t) ? t : `Hạ tạ nhẹ nhàng. ${t}`);
+        const text = !o.weighted ? t : (T().aboutWeight.test(t) ? t : T().putDown(t));
         return { dur: 2600, ev: [{ t: 450, fn: () => { S(text, { scope: 'end' }); beep('done'); } }], st: () => state({ phase: 'done', left: 0, frac: 1 }) };
       };
       function next() {
@@ -495,21 +567,23 @@
     function toggleRead(key, isPose) {
       if (reading === key) { hush('read'); return false; }
       hush('read');
-      const m = isPose ? pose(key) : move(key), o = isPose ? DATA.poses[m.info.slug] : DATA.moves[m.info.slug];
-      const parts = [`${spokenName(key)}.`].concat(isPose ? [m.info.caution] : [], o ? [m.setup, ...m.cues] : sentences(m.info.cue));
-      parts.push(isPose || (o && o.breath) ? m.breath : '', m.info.mistakes, o && o.fix);
-      const ok = say(parts.filter(Boolean).flatMap(sentences), { pri: PRI.TIP, scope: 'read', read: true, calm: !!isPose, ttl: 120000 });
+      const m = isPose ? pose(key) : move(key), o = (isPose ? data().poses : data().moves)[m.info.slug];
+      const en = isEn(), parts = [`${sayName(key, isPose)}.`].concat(isPose && !en ? [m.info.caution] : [], o || en ? [m.setup, ...m.cues] : sentences(m.info.cue));
+      parts.push(isPose || (o && o.breath) ? m.breath : '', en ? '' : m.info.mistakes, o && o.fix);       // cue và mistakes trong app chỉ có tiếng Việt
+      const ok = say(parts.filter(Boolean).flatMap(t => sentences(t, T().clean)), { pri: PRI.TIP, scope: 'read', read: true, calm: !!isPose, ttl: 120000 });
       reading = ok ? key : null;
       return ok;
     }
 
     return {
       PRI, say, hush, unlock, setHidden, busy, active, est, move, pose, line,
-      level, prefs, setVoice, loadVoices, toggleRead,
+      level, prefs, setVoice, setLang, loadVoices, toggleRead,
+      // Câu lẻ do app gọi, để app khỏi giữ lời nói theo từng ngôn ngữ
+      sayOn: () => say(T().voiceOn, { scope: 'end' }), saySuperset: name => say(T().superset(sayName(name)), { scope: 'end' }),
       reading: () => reading,
       voices: () => voices.map((v, i) => ({ id: v.voiceURI, label: voiceLabel(v, i), on: v === voice })),
       status: () => (!synth || !Utter ? 'none' : (!voice ? 'novoice' : (fails >= 2 ? 'fail' : 'ok'))),
-      test: () => { hush(); return say(level() === 0 ? 'Xin chào. Ba, hai, một. Bắt đầu!' : 'Xin chào, mình là huấn luyện viên của bạn. Hạ chậm, rồi đẩy lên. Ba, hai, một. Bắt đầu!', { scope: 'test', ttl: 20000 }); },
+      test: () => { hush(); return say(T().test[level() === 0 ? 0 : 1], { scope: 'test', ttl: 20000 }); },
       cheerDone: () => say(line('workoutDone'), { scope: 'end', cut: true, ttl: 8000 }),
       restStart, restTick, restAdd, restStop: () => { rest = null; hush('rest'); },
       tempoStart, tempoTick, tempoStop: () => { tempo = null; hush('tempo'); },
@@ -518,7 +592,7 @@
     };
   }
 
-  const API = { create, num, clean, LEVELS, PACES, RATES, VOICE_KEY };
+  const API = { create, num, numEn, clean, LANGS, LEVELS, PACES, RATES, VOICE_KEY, VOICE_KEY_EN };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.COACH = API;
 })(typeof window !== 'undefined' ? window : globalThis);

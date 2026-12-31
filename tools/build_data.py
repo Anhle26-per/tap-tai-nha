@@ -140,18 +140,21 @@ print(
 # Lời huấn luyện viên để ở tệp riêng cho data.js khỏi phình; thiếu tệp thì coach.js tự dùng cue có sẵn
 coach_path = DATA / "coach.json"
 coach = load("coach.json") if coach_path.is_file() else {}
+coach_en = load("coach_en.json") if (DATA / "coach_en.json").is_file() else {}
 coach_out = APP / "coach_data.js"
-coach_out.write_text(
-    "// Tự sinh bởi tools/build_data.py. Đừng sửa tay.\n"
-    "window.COACH_DATA = " + json.dumps(coach, ensure_ascii=False, separators=(",", ":")) + ";\n",
-    encoding="utf-8",
-)
+for out_path, name, value in ((coach_out, "COACH_DATA", coach), (APP / "coach_data_en.js", "COACH_DATA_EN", coach_en)):
+    out_path.write_text(
+        "// Tự sinh bởi tools/build_data.py. Đừng sửa tay.\n"
+        f"window.{name} = " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8",
+    )
 slugs = {m.get("slug") for m in media.values()} | {d["slug"] for d in demos_raw["items"].values()}
 pose_slugs = {p["slug"] for p in yoga["poses"].values()}
-odd = sorted((set(coach.get("moves", {})) - slugs) | (set(coach.get("poses", {})) - pose_slugs))
+odd = sorted(s for c in (coach, coach_en) for s in (set(c.get("moves", {})) - slugs) | (set(c.get("poses", {})) - pose_slugs))
 if odd:
     print(f"Lời huấn luyện không khớp động tác nào: {odd}", file=sys.stderr)
 print(
     f"Đã ghi {coach_out.relative_to(ROOT)} · lời cho {len(coach.get('moves', {}))}/{len(slugs)} động tác, "
-    f"{len(coach.get('poses', {}))}/{len(pose_slugs)} tư thế"
+    f"{len(coach.get('poses', {}))}/{len(pose_slugs)} tư thế "
+    f"(tiếng Anh: {len(coach_en.get('moves', {}))}, {len(coach_en.get('poses', {}))})"
 )

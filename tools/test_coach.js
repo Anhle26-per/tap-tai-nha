@@ -36,7 +36,7 @@ function lab(o = {}) {
   L.voices = o.voices || [VI]; L.synth = synth;
   L.prefs = Object.assign({ on: true, level: 'mid', rate: 'normal', pace: 'mid' }, o.prefs);
   const mem = o.mem || {};
-  L.c = C.create({ prefs: () => L.prefs, info: x => Object.assign({}, INFO[x], o.info), pose: x => D.yoga.poses[x], data: o.data, onChange() {} }, {
+  L.c = C.create({ prefs: () => L.prefs, info: x => Object.assign({}, INFO[x], o.info), pose: x => D.yoga.poses[x], data: o.data, dataEn: o.dataEn, onChange() {} }, {
     synth: o.noSynth ? null : synth, Utterance: function (text) { this.text = text; }, now: () => t, random: o.random || (() => .3),
     setTimeout: (f, ms) => add(f, ms), clearTimeout: k => timers.delete(k), setInterval: (f, ms) => add(f, ms, ms), clearInterval: k => timers.delete(k),
     storage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = v; } },
@@ -222,7 +222,7 @@ if (Object.keys(real.moves || {}).length) {
   // Mọi đồng hồ với lời thật, thử nhiều cách bốc câu
   for (const lv of ['mid', 'high']) for (let q = 0; q < 9; q++) {
     const random = () => q / 9, prefs = { level: lv };
-    const a = R(0, { prefs, random }).rest({ secs: 60, name: 'Bulgarian split squat (ôm tạ)', set: 2, sets: 3, reps: 12 }), b = R(0, { prefs, random }).rest({ secs: 90, next: 'Goblet squat', first: 'Xong bài.' });
+    const a = R(0, { prefs, random }).rest({ secs: 60, name: 'Bulgarian split squat (ôm tạ)', set: 2, sets: 3, reps: 12 }), b = R(0, { prefs, random }).rest({ secs: 90, next: 'Goblet squat', done: true });
     const c = R(0, { prefs, random }).seq(circuit()), d = R(0, { prefs, random }).seq([{ kind: 'prep', secs: 5, name: 'Plank' }, { kind: 'work', secs: 45, name: 'Plank' }]);
     const y = R(0, { prefs, random }).seq(flow.map(x => Object.assign({}, x)), { yoga: true });
     [a, b, c, d, y].forEach((L, i) => ok(!L.overlaps && !has(L.said(), /undefined|null|\{|\(|squat|plank|crunch|lunge|burpee/i), `lời thật ${lv}/${q}/${i}: ${L.said().filter(x => /undefined|null|\{|\(|squat|plank|crunch|lunge|burpee/i.test(x)).join(' | ')}`));
@@ -244,6 +244,42 @@ if (Object.keys(real.moves || {}).length) {
   ['russian-twist', 'plank-cham-vai', 'dead-bug', 'bird-dog', 'renegade-row'].forEach(sl => { const k = Object.keys(INFO).find(x => INFO[x].slug === sl), L = R().guide({ name: k, reps: 10, perSide: true }); ok(counts(L.said()).length === 13 && !L.states.some(x => x.phase === 'swap'), `${sl}: đếm liền mạch`); });
   // Còn bên kia thì không báo sắp nghỉ
   for (let q = 0; q < 9; q++) { const L = R(0, { random: () => q / 9 }).guide({ name: 'Chèo tạ 1 tay', reps: 8, perSide: true, weighted: true }), at = L.states.findIndex(x => x.phase === 'swap'); ok(at > 0 && !has(L.said().slice(0, L.said().findIndex(x => real.lines.swap.includes(x))), /nghỉ|phào/i), 'bên đầu không báo nghỉ'); }
+}
+
+// ---------- Tiếng Anh ----------
+const ef = path.join(__dirname, '../app/coach_data_en.js');
+if (fs.existsSync(ef)) eval(fs.readFileSync(ef, 'utf8'));
+{
+  const en = window.COACH_DATA_EN || {}, US = { name: 'Samantha', lang: 'en-US', localService: true, voiceURI: 'sam' }, JOKE = { name: 'Zarvox', lang: 'en-US', localService: true, voiceURI: 'zar', default: true };
+  const VIET = /[À-ỹĐđ]/, NUMEN = Array.from({ length: 60 }, (_, i) => C.numEn(i + 1)), cnt = l => l.filter(x => NUMEN.includes(x));
+  const lab2 = (x = {}) => lab({ voices: [VI, JOKE, US], data: real, dataEn: en, ...x, prefs: { lang: 'en', ...x.prefs } });
+  const pure = (L, tag) => ok(!L.overlaps && L.log.length && !L.said().some(t => VIET.test(t) || /undefined|null|\{|next move/.test(t)) && L.log.every(x => x.voice.voiceURI === 'sam'), `tiếng Anh ${tag}: ${L.said().filter(t => VIET.test(t) || /undefined|null|\{|next move/.test(t)).join(' | ') || L.log.length}`);
+  Object.entries(D.demos.alias).forEach(([a, k]) => { INFO[a] = INFO[k]; });       // getInfo() trong app.js cũng tra tên tắt
+  ok(C.numEn(21) === 'twenty one' && C.numEn(105) === 'one hundred five' && C.numEn(40) === 'forty', 'đọc số tiếng Anh');
+  Object.keys(INFO).forEach(k => {
+    const vi = lab({ data: real }).c.move(k), m = lab2().c.move(k);
+    ok(m.kind === vi.kind && m.see.join() === vi.see.join() && (m.kind !== 'reps' || (m.down && m.up)) && !VIET.test([m.name, m.setup, m.fix, m.breath, m.down, m.up, ...m.cues].join(' ')), 'tiếng Anh đi cùng nhịp với bản Việt: ' + k);
+    const o = { name: k, reps: 8, perSide: !!(D.catalog[k] || {}).per_side, weighted: !INFO[k].bodyweight, set: 2, sets: 3 };
+    const L = lab2({ prefs: { level: 'high' } }).guide(o); pure(L, k); ok(L.end === 'done' && cnt(L.said()).length >= 11, 'tiếng Anh đếm đủ: ' + k);
+    ok(L.states.every(x => !x.word || vi.see.includes(x.word)), 'chữ trên màn hình vẫn tiếng Việt: ' + k);
+    const R1 = lab2(); R1.c.toggleRead(k); R1.run(90000); pure(R1, 'đọc hướng dẫn ' + k); ok(R1.c.reading() === null, 'đọc xong: ' + k);
+  });
+  Object.keys(D.yoga.poses).forEach(k => { const L = lab2(); L.c.toggleRead(k, true); L.run(120000); pure(L, 'yoga ' + k); if (D.yoga.poses[k].caution) ok(has(L.said(), /^Skip this if/), 'lưu ý sức khỏe tiếng Anh: ' + k); });
+  for (const lv of ['low', 'mid', 'high']) for (let q = 0; q < 9; q++) {
+    const x = { prefs: { level: lv }, random: () => q / 9 }, tag = `${lv}/${q}`;
+    const a = lab2(x).rest({ secs: 60, name: 'Hít đất', set: 2, sets: 3, reps: 12 }); pure(a, 'nghỉ ' + tag); ok(cnt(a.full()).length === 3 && has(a.said(), /sixty seconds/), 'nghỉ tiếng Anh ' + a.said().join(' | '));
+    const b = lab2(x).rest({ secs: 120, next: 'Goblet squat', done: true }); pure(b, 'bài kế ' + tag); ok(has(b.said(), /Goblet squat/) && has(b.said(), /two minutes/) && has(b.said(), /Exercise done/), 'bài kế: ' + b.said().join(' | '));
+    pure(lab2(x).rest({ secs: 45, round: 2, rounds: 3 }), 'vòng kế ' + tag);
+    const c = lab2(x).seq(circuit()); pure(c, 'chuỗi ' + tag); pure(lab2(x).seq([{ kind: 'prep', secs: 5, name: 'Plank' }, { kind: 'work', secs: 45, name: 'Plank' }]), 'plank ' + tag);
+    const y = lab2(x).seq(flow.map(p => Object.assign({}, p)), { yoga: true }); pure(y, 'yoga ' + tag); ok(!y.said().some(t => /!/.test(t)), 'yoga tiếng Anh không hô hào ' + tag);
+    const t = lab2(x), w = t.c.tempoStart({ name: 'Hít đất', reps: 6 }); for (let s = -3; s < 40; s++) { t.c.tempoTick(s); t.run(1000); } pure(t, 'nhịp 3-2-1 ' + tag); ok(w.low === 'Hạ' && w.high === 'Đẩy', 'chữ nhịp trên màn hình giữ tiếng Việt');
+  }
+  const only = lab2({ voices: [VI] }); ok(only.c.status() === 'novoice', 'không có giọng Anh thì không đọc bằng giọng Việt'); only.prefs.lang = 'vi'; only.c.setLang(); ok(only.c.status() === 'ok', 'đổi lại tiếng Việt là có giọng');
+  const mem = {}, sw = lab2({ mem, voices: [VI, US, { name: 'Daniel', lang: 'en_GB', localService: true, voiceURI: 'dan' }] });
+  ok(sw.c.voices().map(v => v.label).join() === 'Samantha (Mỹ),Daniel (Anh)', 'tên giọng Anh: ' + sw.c.voices().map(v => v.label).join());
+  sw.c.setVoice('dan'); ok(sw.c.voices().find(v => v.on).id === 'dan' && Object.keys(mem).join() === C.VOICE_KEY_EN, 'giọng Anh lưu riêng');
+  sw.prefs.lang = 'vi'; sw.c.setLang(); ok(sw.c.voices().find(v => v.on).id === 'linh', 'sang tiếng Việt về giọng Việt');
+  ok(lab2({ data: real, dataEn: undefined }).guide({ name: 'Hít đất', reps: 5 }).said().every(t => !VIET.test(t)), 'thiếu tệp lời Anh vẫn không lẫn tiếng Việt');
 }
 
 console.log(`${n} kiểm tra, ${bad} lỗi${Object.keys(real.moves || {}).length ? '' : ' (chưa có lời riêng, dùng lời dự phòng)'}`);
