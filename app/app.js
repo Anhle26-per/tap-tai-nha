@@ -42,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v26';
+  const CACHE_NAME = 'tap-den-tet-v27';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -111,6 +111,8 @@
   const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
 
   // ===================== Trạng thái (lưu offline) =====================
+  const COACH_DEFAULT = { on: true, level: 'mid', rate: 'normal', pace: 'mid' };
+  const COACH_OPTS = { level: ['low', 'mid', 'high'], rate: ['slow', 'normal', 'fast'], pace: ['slow', 'mid', 'fast'] };
   const defaultState = () => ({
     v: 1,
     theme: 'auto',    // 'auto' | 'light' | 'dark'
@@ -134,6 +136,7 @@
     programs: { activeId: 'tet-2027', items: {} },
     extras: {},       // date -> [{ kind: 'yoga', minutes, poses, goal, at }]: buổi tập lẻ ngoài lịch
     buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
+    coach: { ...COACH_DEFAULT },     // huấn luyện viên giọng nói (giọng đã chọn lưu riêng từng máy, xem coach.js)
   });
   const normalizeState = st => {
     const base = defaultState();
@@ -150,6 +153,9 @@
     if (!Array.isArray(out.profile.focus)) out.profile.focus = [];
     if (!Array.isArray(out.profile.excluded)) out.profile.excluded = [];
     out.buddy = Object.assign({ name: '', call: '' }, (st && st.buddy) || {});
+    const co = (st && st.coach) || {};
+    out.coach = Object.assign({}, COACH_DEFAULT, co, { on: co.on !== false });
+    Object.keys(COACH_OPTS).forEach(k => { if (!COACH_OPTS[k].includes(out.coach[k])) out.coach[k] = COACH_DEFAULT[k]; });
     out.programs = Object.assign({ activeId: 'tet-2027', items: {} }, (st && st.programs) || {});
     if (out.programs.history) out.programs.history = (Array.isArray(out.programs.history) ? out.programs.history : []).filter(m => m && typeof m.from === 'string' && m.id);
     if (!out.programs.items || typeof out.programs.items !== 'object') out.programs.items = {};
@@ -763,11 +769,13 @@
     ov.classList.remove('open');
     ov.setAttribute('aria-hidden', 'true');
     if (ov.classList.contains('chatting')) endChat();
+    HLV.hush('end');
   }
   function closeLightbox() {
     const lb = $('#lightbox');
     lb.classList.remove('open');
     lb.setAttribute('aria-hidden', 'true');
+    HLV.hush('read');
     POSE.sync();
     const pet = lb.querySelector('.pv-buddy, .gp-buddy'); if (pet) setTimeout(() => pet.remove(), 300);
   }
@@ -882,10 +890,12 @@
       ${pic && muscles ? `<div class="muscles">${muscles}</div>` : ''}
       ${pic ? `<div style="font-size:15px;margin-top:6px">${esc(m.cue)}</div>` : cueList(m.cue)}
       ${m.mistakes ? `<div class="mistake">${esc(m.mistakes)}</div>` : ''}
+      ${listenBtn(name)}
       ${statHtml}`;
     showLightbox();
   }
   function showLightbox() {
+    HLV.hush('read');
     const lb = $('#lightbox');
     lb.classList.add('open');
     lb.setAttribute('aria-hidden', 'false');
@@ -923,6 +933,7 @@
       ${Object.entries(p.prop_alt || {}).filter(([id, t]) => t && YDATA.propLabels[id]).map(([id, t]) => `<div class="sugg"><b>${esc(YDATA.propLabels[id])}:</b> ${esc(t)}</div>`).join('')}
       ${p.mistakes ? `<div class="mistake">${esc(p.mistakes)}</div>` : ''}
       ${p.caution ? `<div class="warn-box">${esc(p.caution)}</div>` : ''}
+      ${listenBtn(pose, true)}
       ${sore.length ? `<div class="muted small" style="margin-top:8px">Đang đau ${esc(sore.join(', '))} thì làm nhẹ hoặc bỏ qua tư thế này.</div>` : ''}
       ${easier && POSES[easier] ? `<button type="button" class="link" data-action="open-pose" data-pose="${esc(easier)}">Bản dễ hơn: ${esc(easier)}</button>` : ''}`;
     showLightbox();
@@ -1043,12 +1054,13 @@
   // Âm báo & rung
   let audioCtx = null;
   function unlockAudio() {
+    HLV.unlock();
     if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
   }
   function beep(freq = 880, dur = 0.18, times = 1, vol = 0.35) {
-    if (!audioCtx) return;
+    if (!audioCtx || HLV.busy()) return;              // giọng đang nói thì không để bíp đè lên
     for (let i = 0; i < times; i++) {
       const t0 = audioCtx.currentTime + i * (dur + 0.12);
       const o = audioCtx.createOscillator();
@@ -1075,7 +1087,69 @@
       } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
     } catch (e) { /* không hỗ trợ */ }
   }
+
+  // ===================== Huấn luyện viên giọng nói (coach.js) =====================
+  const HLV = window.COACH.create({
+    data: window.COACH_DATA,
+    prefs: () => S.coach,
+    info: name => {
+      const m = getInfo(name), c = CATALOG[name] || CATALOG[Object.keys(CATALOG).find(k => MEDIA[k] === m)] || {};
+      const sore = (S.profile.limitations || []).some(x => (c.stress || []).includes(x));
+      return m && { slug: m.slug, cue: m.cue, mistakes: m.mistakes, pattern: c.pattern, gentle: sore, bodyweight: !needsWeight(c) };
+    },
+    pose: name => POSES[name],
+    onChange: () => { syncListen(); syncCoachButtons(); if (tab === 'more' && !wizStep && $('#coach-card')) $('#coach-card').innerHTML = coachCard(); },
+  });
+  const needsWeight = c => (c.requires || []).some(x => /dumbbell|barbell/.test(x));
+  // Nút loa: bật tắt nhanh ngay trên đồng hồ
+  function syncCoachButtons() {
+    const on = S.coach.on && HLV.status() !== 'novoice' && HLV.status() !== 'none';
+    document.querySelectorAll('.coach-toggle').forEach(b => {
+      b.innerHTML = UI.icon(on ? 'sound' : 'mute');
+      b.setAttribute('aria-pressed', on);
+      b.setAttribute('aria-label', on ? 'Tắt giọng huấn luyện viên' : 'Bật giọng huấn luyện viên');
+    });
+  }
+  function toggleCoach() {
+    if (HLV.status() === 'novoice' || HLV.status() === 'none') { toast('Máy này chưa có giọng Việt. Vào tab Thêm để xem cách tải.', 3600); return; }
+    S.coach.on = !S.coach.on; save();
+    if (S.coach.on) { unlockAudio(); HLV.say('Đã bật giọng.', { scope: 'end' }); } else HLV.hush();
+    syncCoachButtons();
+  }
+  const listenLabel = on => `${UI.icon(on ? 'stop' : 'sound')} ${on ? 'Dừng đọc' : 'Nghe hướng dẫn'}`;
+  const listenBtn = (name, pose) => (S.coach.on && HLV.status() !== 'none' ? `<button type="button" class="btn listen-btn" data-action="coach-read" data-key="${esc(name)}" data-pose="${pose ? 1 : ''}" aria-pressed="false">${listenLabel(false)}</button>` : '');
+  function syncListen() {
+    document.querySelectorAll('.listen-btn').forEach(b => { const on = HLV.reading() === b.dataset.key; if ((b.getAttribute('aria-pressed') === 'true') !== on) { b.setAttribute('aria-pressed', on); b.innerHTML = listenLabel(on); } });
+  }
+  const PACE_LBL = { slow: 'Chậm', mid: 'Vừa', fast: 'Nhanh' };
+  function cyclePace() {
+    S.coach.pace = COACH_OPTS.pace[(COACH_OPTS.pace.indexOf(S.coach.pace) + 1) % 3]; save();
+    document.querySelectorAll('[data-pace-lbl]').forEach(x => { x.textContent = PACE_LBL[S.coach.pace]; });
+  }
+  const openVoiceHelp = () => openSheet(`<h3>Tải giọng Việt</h3>${voiceHelp()}<div class="actions"><button type="button" class="btn primary" data-action="close-sheet">Đã hiểu</button></div>`);
+  const COACH_NOTE = { low: 'Chỉ đếm và báo giờ.', mid: 'Đếm, hô nhịp và nhắc vài ý chính.', high: 'Nói thêm cách làm, nhịp thở và động viên.' };
+  const isIPhone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+  const voiceHelp = () => (isIPhone()
+    ? '<ol class="steps"><li>Mở <b>Cài đặt</b> của iPhone, chọn <b>Trợ năng</b>.</li><li>Chọn <b>Nội dung được đọc</b> (có máy ghi là <b>Đọc và nói</b>), rồi <b>Giọng nói</b>.</li><li>Chọn <b>Tiếng Việt</b>, bấm vào giọng <b>Linh</b> để tải.</li><li>Đóng hẳn app rồi mở lại.</li></ol><p class="muted small">Không nghe thấy gì thì tăng âm lượng và gạt nút im lặng ở cạnh máy sang chế độ chuông.</p>'
+    : '<ol class="steps"><li>Mở <b>Cài đặt</b> của điện thoại, gõ tìm <b>chuyển văn bản thành giọng nói</b>.</li><li>Chọn bộ đọc của <b>Google</b>, bấm bánh răng bên cạnh, rồi <b>Cài đặt dữ liệu giọng nói</b>.</li><li>Chọn <b>Tiếng Việt</b> và tải về.</li><li>Đóng hẳn app rồi mở lại.</li></ol><p class="muted small">Nghe ra giọng nước ngoài cũng làm như trên.</p>');
+  function coachCard() {
+    const c = S.coach, st = HLV.status(), vs = HLV.voices();
+    const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" data-action="coach-set" data-key="${key}" data-val="${v}" aria-pressed="${String(c[key]) === v}">${l}</button>`).join('')}</div>`;
+    if (st === 'none') return '<div class="muted small">Trình duyệt này không đọc thành tiếng được. App vẫn báo giờ bằng tiếng bíp.</div>';
+    let h = seg('on', [['true', 'Bật'], ['false', 'Tắt']]);
+    if (!c.on) return `${h}<div class="muted small coach-note">Đồng hồ báo bằng tiếng bíp.</div>`;
+    if (st === 'novoice') return `${h}<div class="warn-box">Máy này chưa có giọng Việt nên app chỉ báo bằng tiếng bíp. Cách tải giọng, miễn phí:</div>${voiceHelp()}<button type="button" class="btn block" data-action="coach-recheck">Kiểm tra lại</button>`;
+    h += `<div class="wiz-field"><span>Nói nhiều hay ít</span>${seg('level', [['low', 'Ít'], ['mid', 'Vừa'], ['high', 'Nhiều']])}<div class="muted small coach-note">${COACH_NOTE[c.level]}</div></div>
+      <div class="wiz-field"><span>Tốc độ nói</span>${seg('rate', [['slow', 'Chậm'], ['normal', 'Vừa'], ['fast', 'Nhanh']])}</div>
+      ${vs.length > 1 ? `<label class="wiz-field"><span>Giọng</span><select class="coach-voice" data-action="coach-voice">${vs.map(v => `<option value="${esc(v.id)}" ${v.on ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>` : ''}
+      ${st === 'fail' ? '<div class="warn-box">Giọng trên máy không đọc được. Bấm Nghe thử để thử lại, chưa được thì xem mục bên dưới.</div>' : ''}
+      <button type="button" class="btn primary block coach-test" data-action="coach-test">${UI.icon('sound')} Nghe thử</button>
+      <button type="button" class="acc-link" data-action="coach-help">Không nghe thấy hoặc nghe giọng nước ngoài?</button>`;
+    return h;
+  }
+
   document.addEventListener('visibilitychange', () => {
+    HLV.setHidden(document.visibilityState !== 'visible');
     if (document.visibilityState === 'visible') {
       if (wantWake) keepAwake(true);
       tickTimer();
@@ -1086,8 +1160,24 @@
 
   // ===================== Đồng hồ nghỉ & Dẫn nhịp Tempo 3-2-1 =====================
   const timer = { mode: 'rest', end: 0, total: 0, label: '', running: false, iv: null, beeped: false, tempoSec: 0, tempoPhase: '' };
-  function startRest(seconds, label) {
+  // Mỗi lúc chỉ một đồng hồ dưới đáy màn: mở cái mới thì cái cũ dừng và im
+  function dropTimer() {
+    clearInterval(timer.iv);
+    HLV.restStop(); HLV.tempoStop();
+    if (timer.guide) { const g = timer.guide; timer.guide = null; g.stop(); }
+  }
+  // Nút giữa của thanh đồng hồ: +15 giây lúc nghỉ, đổi nhịp lúc đếm giúp
+  function timerButtons(mode) {
+    $('#timer-add').hidden = mode !== 'rest';
+    $('#timer-pace').hidden = mode !== 'set';
+    $('#timer-stop').textContent = mode === 'rest' ? 'Bỏ qua' : 'Dừng';
+    document.querySelectorAll('[data-pace-lbl]').forEach(x => { x.textContent = PACE_LBL[S.coach.pace]; });
+    syncCoachButtons();
+  }
+  // say: lời cho huấn luyện viên, xem restStart() trong coach.js
+  function startRest(seconds, label, say = {}) {
     if (!seconds) return;
+    dropTimer();
     timer.mode = 'rest';
     timer.end = Date.now() + seconds * 1000;
     timer.total = seconds;
@@ -1095,10 +1185,10 @@
     timer.running = true;
     timer.beeped = false;
     $('#timer').hidden = false;
-    $('[data-action="timer-add"]').hidden = false;
+    timerButtons('rest');
     $('#timer').classList.remove('over');
     timerBuddy('rest');
-    clearInterval(timer.iv);
+    HLV.restStart({ secs: seconds, ...say });
     timer.iv = setInterval(tickTimer, 250);
     tickTimer();
   }
@@ -1108,29 +1198,40 @@
     BUDDY.free(cv);
     BUDDY.set(cv, anim);
   }
-  function startTempo() {
+  function startTempo(block) {
     if (timer.running && timer.mode === 'tempo') { stopRest(); return; }
+    dropTimer();
     timer.mode = 'tempo';
     timer.running = true;
-    timer.tempoSec = 0;
+    timer.tempoSec = HLV.active() ? -3 : 0;            // có giọng thì đếm ba hai một trước khi vào nhịp
     timer.tempoPhase = '';
-    const cur = sessionFor(curDate);
-    timer.anim = cur && cur.day && !cur.rest ? currentAnim(curDate, cur.day, modeFor(curDate), getLog(curDate, false), true) : 'squat';
+    const cur = sessionFor(curDate), t = setTarget(block);
+    timer.anim = t ? BUDDY.animFor(t.name, CATALOG) : (cur && cur.day && !cur.rest ? currentAnim(curDate, cur.day, modeFor(curDate), getLog(curDate, false), true) : 'squat');
+    timer.words = HLV.tempoStart({ name: t ? t.name : '', reps: t ? t.reps : 0 });
     $('#timer').hidden = false;
     timerBuddy(timer.anim);
-    $('[data-action="timer-add"]').hidden = true;
+    timerButtons('tempo');
     $('#timer').classList.remove('over');
-    clearInterval(timer.iv);
     tickTempo();
     timer.iv = setInterval(tickTempo, 1000);
   }
   function tickTempo() {
     if (!timer.running || timer.mode !== 'tempo') return;
-    const s = timer.tempoSec % 6;
+    const sec = timer.tempoSec, w = timer.words;
+    HLV.tempoTick(sec);
+    if (sec < 0) {
+      $('#timer-time').textContent = `${-sec}s`;
+      $('#timer-lbl').textContent = 'Nhịp 3-2-1 · Chuẩn bị';
+      $('#timer-bar').style.width = '0%';
+      beep(440, 0.05);
+      timer.tempoSec++;
+      return;
+    }
+    const s = (sec + w.off) % 6;
     let phase, left, freq;
-    if (s < 3) { phase = 'Hạ chậm'; left = 3 - s; freq = 523; }
-    else if (s < 5) { phase = 'Dừng lại'; left = 5 - s; freq = 659; }
-    else { phase = 'Đẩy lên'; left = 1; freq = 988; }
+    if (s < 3) { phase = /chậm/i.test(w.low) ? w.low : `${w.low} chậm`; left = 3 - s; freq = 523; }
+    else if (s < 5) { phase = 'Giữ yên'; left = 5 - s; freq = 659; }
+    else { phase = w.high; left = 1; freq = 988; }
     if (phase !== timer.tempoPhase) { timer.tempoPhase = phase; beep(freq, 0.14); }
     else { beep(440, 0.05); }
     BUDDY.pose($('#timer-buddy'), timer.anim, s < 3 ? 1 - (s + 1) / 3 : (s < 5 ? 0 : 1));
@@ -1141,13 +1242,55 @@
   }
   function stopRest() {
     timer.running = false;
-    clearInterval(timer.iv);
+    dropTimer();
     $('#timer').hidden = true;
+  }
+
+  // Mục tiêu của hiệp đang tập trong một thẻ bài: số lần đã gõ, không thì số trên của khoảng lần
+  function setTarget(i) {
+    const s = sessionFor(curDate), b = s && s.day && s.day.blocks[i];
+    if (!b || b.type !== 'exercise') return null;
+    const v = ER.resolveExerciseVariant(b, { mode: modeFor(curDate), availableEquipment: ER.mapModeToEquipment(modeFor(curDate)), gender: (S.profile && S.profile.gender) || 'male' });
+    const log = getLog(curDate, false), entry = log && log.ex[i], name = (entry && entry.name) || v.name;
+    const sets = (entry && entry.sets) || [];
+    let k = 0; while (k < v.sets - 1 && sets[k] && sets[k].ok) k++;
+    const typed = sets[k] && !sets[k].ok ? parseNum(sets[k].r) : null, c = CATALOG[name] || {};
+    return { name, set: k + 1, sets: v.sets, perSide: name === v.name ? v.per_side : !!c.per_side, reps: typed > 0 ? Math.min(60, Math.round(typed)) : (v.reps_mode === 'reps' ? Number(v.reps_max) || 0 : 0), weighted: needsWeight(c) };
+  }
+  // Huấn luyện viên đếm trọn một hiệp. Chỉ dẫn nhịp, không tự đánh dấu xong hiệp.
+  function startGuide(i) {
+    const t = setTarget(i);
+    if (!t) return;
+    dropTimer();
+    timer.mode = 'set'; timer.running = true;
+    timer.anim = BUDDY.animFor(t.name, CATALOG); timer.pos = null;
+    $('#timer').hidden = false;
+    $('#timer').classList.remove('over');
+    timerBuddy(timer.anim);
+    timerButtons('set');
+    keepAwake(true);
+    timer.guide = HLV.guide({
+      ...t,
+      onState: st => {
+        const side = st.side ? ` · Bên ${st.side}/2` : '';
+        $('#timer-time').textContent = st.phase === 'rep' || st.phase === 'done' ? (st.total ? `${st.n}/${st.total}` : String(st.n)) : String(st.left);
+        $('#timer-lbl').textContent = st.phase === 'prep' ? `Chuẩn bị · ${t.name}` : (st.phase === 'swap' ? 'Đổi bên' : (st.phase === 'done' ? 'Xong hiệp! Tick ô bên phải để ghi lại.' : `${st.word || 'Theo nhịp đếm'}${side}`));
+        $('#timer-bar').style.width = `${Math.min(100, 100 * st.frac)}%`;
+        $('#timer').classList.toggle('over', st.phase === 'done');
+        if (st.to !== undefined && timer.pos !== st.to) { timer.pos = st.to; BUDDY.pose($('#timer-buddy'), timer.anim, st.to); }
+      },
+      onBeep: k => { if (k === 'tick') beep(523, 0.08); else if (k === 'down') beep(523, 0.12); else if (k === 'up') beep(784, 0.1); else if (k === 'swap') beep(660, 0.3, 2); else beep(988, 0.2, 3); },
+      onEnd: why => {
+        timer.guide = null;
+        if (why === 'done' || why === 'hidden') { timer.running = false; $('#timer').hidden = true; if (why === 'done') buzz([200, 100, 200]); else toast('Đã dừng đếm vì bạn rời khỏi app'); }
+      },
+    });
   }
   function tickTimer() {
     if (!timer.running || timer.mode !== 'rest') return;
     const left = (timer.end - Date.now()) / 1000;
     const el = $('#timer');
+    HLV.restTick(left);
     if (left <= 0) {
       $('#timer-time').textContent = '0:00';
       $('#timer-lbl').textContent = 'Hết giờ nghỉ! Vào hiệp tiếp.';
@@ -1167,6 +1310,7 @@
   const iv = { on: false, paused: false, plan: [], idx: 0, phaseEnd: 0, pausedLeft: 0, timer: null, doneMsg: 'Xong! 💪', opts: {}, skip: false };
   function startGuidedSequence(steps, doneMsg = 'Xong! 💪', opts = {}) {
     if (!steps || !steps.length) return;
+    stopRest();
     iv.plan = steps.map(s => Object.assign({}, s));
     iv.doneMsg = doneMsg;
     iv.opts = opts; iv.skip = false; iv.posed = '';
@@ -1177,6 +1321,9 @@
     $('#iv-pause').textContent = 'Tạm dừng';
     keepAwake(true);
     clearInterval(iv.timer);
+    HLV.seqStart({ yoga: !!opts.yoga, calm: !!opts.calm });
+    HLV.seqStep(iv.plan[0], iv.plan[1]);
+    syncCoachButtons();
     iv.timer = setInterval(tickInterval, 100);
     tickInterval();
   }
@@ -1223,7 +1370,7 @@
       steps.push({ kind: 'work', secs: hold, name: STRETCH_STEPS[k % n], meta: `${lbl(k)} · Thở sâu` });
       if (k < total - 1) steps.push({ kind: 'rest', secs: 5, name: STRETCH_STEPS[(k + 1) % n], meta: `Đổi tư thế · ${lbl(k + 1)}` });
     }
-    startGuidedSequence(steps, 'Xong giãn cơ! 🧘');
+    startGuidedSequence(steps, 'Xong giãn cơ! 🧘', { calm: true });
   }
   function skipIntervalStep() {
     if (!iv.on) return;
@@ -1235,6 +1382,7 @@
   function stopInterval() {
     iv.on = false;
     clearInterval(iv.timer);
+    HLV.seqStop();
     $('#interval').hidden = true;
     const demo = $('#iv-demo'); demo.innerHTML = ''; demo.hidden = true; delete demo.dataset.name;
     $('#iv-cue').hidden = true;
@@ -1248,8 +1396,8 @@
     box.dataset.name = name;
     const m = ph.pose ? poseMedia(ph.pose) : getMedia(name);
     // Chữ nhắc cách làm: yoga lúc nào cũng có, bài khác thì chỉ khi chưa có hình
-    const cue = ph.pose ? [ph.cue || (POSES[ph.pose] || {}).cue, ph.prop && ph.prop.text].filter(Boolean).join(' ') : (m ? '' : ((getInfo(name) || {}).cue || ''));
-    $('#iv-cue').textContent = cue; $('#iv-cue').hidden = !cue; $('#iv-cue').classList.toggle('alone', !m);
+    const cue = ph.pose ? [ph.cue || (POSES[ph.pose] || {}).cue, ph.prop && ph.prop.text, (POSES[ph.pose] || {}).caution].filter(Boolean).join(' ') : (m ? '' : ((getInfo(name) || {}).cue || ''));
+    $('#iv-cue').textContent = cue; $('#iv-cue').hidden = !cue; $('#iv-cue').classList.toggle('alone', !m); $('#iv-cue').classList.toggle('full', !!(POSES[ph.pose] || {}).caution);
     const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     box.hidden = !m;
     box.innerHTML = !m ? '' : (m.video && !still
@@ -1261,12 +1409,13 @@
   function tickInterval() {
     if (!iv.on || iv.paused) return;
     let left = (iv.phaseEnd - Date.now()) / 1000;
-    const yo = !!iv.opts.yoga;
+    const yo = !!iv.opts.yoga, from = iv.idx;
     while (left <= 0) {
       if (iv.opts.onStep) iv.opts.onStep(iv.plan[iv.idx], iv.skip);
       iv.skip = false;
       iv.idx++;
       if (iv.idx >= iv.plan.length) {
+        HLV.seqDone();
         if (yo) beep(396, 1.6, 2, 0.2); else beep(1046, 0.4, 3);
         buzz([400, 150, 400, 150, 400]);
         stopInterval();
@@ -1277,6 +1426,7 @@
       const ph = iv.plan[iv.idx];
       iv.phaseEnd += ph.secs * 1000;
       left = (iv.phaseEnd - Date.now()) / 1000;
+      if (left > 0) HLV.seqStep(ph, iv.plan[iv.idx + 1]);
       // Yoga dùng tiếng chuông trầm, đổi bên thì reo hai tiếng để không cần nhìn màn hình
       if (yo) { if (ph.swap) { beep(660, 0.5, 2, 0.2); buzz([150, 100, 150]); } else { beep(ph.kind === 'work' ? 528 : 440, 0.9, 1, 0.18); buzz(120); } }
       else if (ph.kind === 'work') { beep(988, 0.25, 2); buzz(300); } else { beep(660, 0.3); buzz(150); }
@@ -1285,6 +1435,7 @@
     const box = $('#interval');
     box.classList.toggle('rest', ph.kind !== 'work');
     showDemo(ph);
+    if (iv.idx === from) HLV.seqTick(left);
     if (yo) { tickYoga(ph, left); return; }
     const ivCv = $('#iv-buddy');
     ivCv.dataset.stage = buddyStats().stage;
@@ -1496,6 +1647,7 @@
     document.querySelectorAll('.tabbar button').forEach(b => {
       if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    HLV.hush('read');
     render(true);
     window.scrollTo(0, 0);
   }
@@ -2129,6 +2281,7 @@
     }
     if (text) body += `<div>${esc(text)}</div>`;
     if (m && m.mistakes) body += `<div class="mistake">${esc(m.mistakes)}</div>`;
+    if (info) body += listenBtn(name);
     return `<button type="button" class="link small" data-action="cue" data-target="${id}" aria-expanded="false">Hướng dẫn ${UI.icon('chevronDown')}</button>
       <div class="cue-wrap" id="${id}"><div class="cue-inner"><div class="cue">${body}</div></div></div>`;
   }
@@ -2186,7 +2339,8 @@
     if (sug) sugHtml = `<div class="sugg ${sug.kind}">${esc(sug.text)}</div>`;
     else if (hint) sugHtml = `<div class="sugg">Gợi ý khởi điểm: ${esc(hint)}</div>`;
     const tempoBtn = sug && sug.kind === 'harder'
-      ? `<button type="button" class="btn sm ghost tempo-btn" data-action="tempo">▶ Dẫn nhịp 3-2-1</button>` : '';
+      ? `<button type="button" class="btn sm ghost tempo-btn" data-action="tempo" data-block="${i}">▶ Dẫn nhịp 3-2-1</button>` : '';
+    const guideBtn = isHold || isDone ? '' : `<div class="timer-pills"><button type="button" class="timer-pill primary coach-pill" data-action="coach-set-start" data-block="${i}">${UI.icon('sound')} HLV đếm giúp</button><button type="button" class="timer-pill coach-pill" data-action="coach-pace" aria-label="Đổi nhịp đếm">Nhịp: <span data-pace-lbl>${PACE_LBL[S.coach.pace]}</span></button></div>`;
     const holdBtn = isHold
       ? `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="abs-timer" data-label="${esc(v.name)}" data-secs="${Number(v.reps_max) || 35}" data-side="${v.per_side ? 1 : 0}">⏱ Giữ ${Number(v.reps_max) || 35}s${v.per_side ? ' × 2 bên' : ''}</button></div>` : '';
 
@@ -2251,7 +2405,7 @@
         </div>${thumb}<span class="badge ${isDone ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
         ${cueToggle(`cue-${i}`, m ? m.cue : (b.cue || (getInfo(v.name) || {}).cue), v.name)}
         ${swapRow}
-        ${sugHtml}${tempoBtn}${holdBtn}${warm}
+        ${sugHtml}${tempoBtn}${holdBtn}${guideBtn}${warm}
         <div class="sets">${rows}</div>
         ${gym && !isBW ? `<div id="ws-${i}">${renderWeightSteps(date, i, v.name, sets, defaultW)}</div>` : ''}
       </div>`;
@@ -3503,6 +3657,9 @@
         <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Lân" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
       </div>
 
+      <h2>Giọng huấn luyện viên</h2>
+      <div class="card" id="coach-card">${coachCard()}</div>
+
       <h2>Nhắc giờ tập trên điện thoại</h2>
       <div class="card">
         <div class="muted small">${esc(icsDesc)}</div>
@@ -3899,7 +4056,28 @@
         save();
         break;
       }
-      case 'tempo': unlockAudio(); startTempo(); break;
+      case 'tempo': unlockAudio(); startTempo(+bi); break;
+      case 'coach-set-start': unlockAudio(); startGuide(+bi); break;
+      case 'coach-pace': buzz(10); cyclePace(); break;
+      case 'coach-toggle': toggleCoach(); break;
+      case 'coach-read': {
+        unlockAudio();
+        if (HLV.status() === 'novoice') { closeLightbox(); openVoiceHelp(); break; }
+        HLV.toggleRead(el.dataset.key, !!el.dataset.pose);
+        syncListen();
+        break;
+      }
+      case 'coach-set': {
+        const k = el.dataset.key, v = el.dataset.val;
+        S.coach[k] = k === 'on' ? v === 'true' : v; save();
+        if (!S.coach.on) HLV.hush();
+        syncCoachButtons();
+        $('#coach-card').innerHTML = coachCard();
+        break;
+      }
+      case 'coach-test': unlockAudio(); if (!HLV.test()) toast('Máy chưa đọc được. Bạn xem mục bên dưới nhé.'); break;
+      case 'coach-help': openVoiceHelp(); break;
+      case 'coach-recheck': HLV.loadVoices(); $('#coach-card').innerHTML = coachCard(); toast(HLV.voices().length ? 'Đã có giọng Việt' : 'Chưa thấy giọng Việt. Đóng hẳn app rồi mở lại nhé.'); break;
       case 'abs-timer': unlockAudio(); startAbsHoldTimer(el.dataset.label, +el.dataset.secs, el.dataset.side === '1'); break;
       case 'cooldown-timer': unlockAudio(); startCooldownTimer(+el.dataset.min || 5); break;
       case 'rpe': {
@@ -3948,7 +4126,7 @@
         const b = day.blocks[bi];
         if (log.rounds[bi] > cur && log.rounds[bi] < b.rounds) {
           keepAwake(true);
-          startRest(secondsOf(b.rest_between_rounds), `Nghỉ giữa vòng · tiếp theo vòng ${log.rounds[bi] + 1}/${b.rounds}`);
+          startRest(secondsOf(b.rest_between_rounds), `Nghỉ giữa vòng · tiếp theo vòng ${log.rounds[bi] + 1}/${b.rounds}`, { note: `Tiếp theo: vòng ${log.rounds[bi] + 1} trên ${b.rounds}.` });
         }
         break;
       }
@@ -3960,11 +4138,11 @@
       }
       case 'iv-pause':
         if (iv.paused) { iv.paused = false; iv.phaseEnd = Date.now() + iv.pausedLeft; el.textContent = 'Tạm dừng'; }
-        else { iv.paused = true; iv.pausedLeft = iv.phaseEnd - Date.now(); el.textContent = 'Tiếp tục'; }
+        else { iv.paused = true; iv.pausedLeft = iv.phaseEnd - Date.now(); HLV.hush('seq'); el.textContent = 'Tiếp tục'; }
         break;
       case 'iv-skip': skipIntervalStep(); break;
       case 'iv-stop': { const f = iv.opts.onStop; stopInterval(); if (f) f(); break; }
-      case 'timer-add': timer.end += 15000; timer.total += 15; timer.beeped = false; $('#timer').classList.remove('over'); timerBuddy('rest'); tickTimer(); break;
+      case 'timer-add': timer.end += 15000; timer.total += 15; timer.beeped = false; HLV.restAdd(); $('#timer').classList.remove('over'); timerBuddy('rest'); tickTimer(); break;
       case 'timer-stop': stopRest(); break;
       case 'habit': {
         buzz(15);
@@ -3983,6 +4161,7 @@
         rerender();
         if (tab === 'today') {
           openSummarySheet(date);
+          unlockAudio(); HLV.cheerDone();
           BUDDY.confetti();
         }
         break;
@@ -4435,13 +4614,14 @@
     const doneCount = entry.sets.filter(x => x.ok).length;
     if (v.superset_with_next) {
       const nx = s.day.blocks[i + 1];
+      if (nx && nx[mode]) HLV.say(`Làm liền ${nx[mode].name}.`, { scope: 'end' });
       toast(`Làm liền: ${nx && nx[mode] ? nx[mode].name : 'bài kế'}`);
     } else if (doneCount < v.sets) {
-      startRest(secondsOf(v.rest), `Nghỉ · tiếp theo hiệp ${doneCount + 1}/${v.sets} ${v.name}`);
+      startRest(secondsOf(v.rest), `Nghỉ · tiếp theo hiệp ${doneCount + 1}/${v.sets} ${v.name}`, { name: v.name, set: doneCount + 1, sets: v.sets, reps: v.reps_mode === 'reps' ? Number(v.reps_max) || 0 : 0 });
     } else {
       const nx = s.day.blocks.slice(i + 1).find(x => x.type === 'exercise' || x.type === 'circuit' || x.type === 'abs');
       const nextName = nx ? (nx.type === 'exercise' ? nx[mode].name : (nx.type === 'abs' ? 'Bụng' : 'Circuit')) : 'giãn cơ';
-      startRest(secondsOf(v.rest), `Xong bài! Tiếp theo: ${nextName}`);
+      startRest(secondsOf(v.rest), `Xong bài! Tiếp theo: ${nextName}`, { first: 'Xong bài.', next: nextName });
     }
   }
 
@@ -4635,6 +4815,7 @@
     if (el.dataset.editEq && document.querySelector('#sheet [data-action="gym-preset"]')) syncGearSheet();
     if ((el.dataset.measure || el.dataset.goal === 'weight' || el.dataset.goal === 'waist') && tab === 'progress') rerender();
     if (el.dataset.action === 'import' && el.files && el.files[0]) { importBackup(el.files[0]); el.value = ''; }
+    if (el.dataset.action === 'coach-voice') { unlockAudio(); HLV.setVoice(el.value); HLV.test(); }
     if (el.dataset.action === 'ba-before') { baBefore = el.value; hydrateBeforeAfter(); }
     if (el.dataset.action === 'ba-after') { baAfter = el.value; hydrateBeforeAfter(); }
     if (el.dataset.photoDate && el.files && el.files[0]) {
