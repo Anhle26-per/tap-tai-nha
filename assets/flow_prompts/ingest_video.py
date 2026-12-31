@@ -22,7 +22,11 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent.parent
 FF = os.environ.get("FFMPEG") or shutil.which("ffmpeg")
 sys.path.insert(0, str(Path(__file__).parent))
+from home_female import LOOP  # noqa: E402
 from video_prompts import CYCLIC  # noqa: E402
+
+# Khung đầu trùng khung cuối: giữ nguyên cả video, không phát ngược
+LOOPED = {f"G{g}-{s}" for g in "MF" for s in CYCLIC} | {f"GF-{s}" for s in LOOP} | {"GF-russian-twist"}
 
 W, H = 160, 90
 OUT_W, OUT_H = 960, 540
@@ -221,7 +225,7 @@ def encode_one(item):
     out.parent.mkdir(parents=True, exist_ok=True)
     slug = key[3:]
     size = f"scale={OUT_W}:{OUT_H}:flags=lanczos,fps=24"
-    if slug in CYCLIC:
+    if key in LOOPED:
         fc = f"[0:v]{size}[v]"
     elif key[0] == "Y":
         # Yoga: phát ngược (vào thế) rồi phát xuôi (ra thế)

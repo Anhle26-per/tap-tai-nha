@@ -98,6 +98,9 @@ for name, entry in demos_raw["items"].items():
     d["img"] = img
     if (APP / video).is_file():
         d["video"] = video
+    for key, rel in (("img_f", img.replace("exercises/", "exercises/f/")), ("video_f", video.replace("exercises/", "exercises/f/"))):
+        if (APP / rel).is_file():
+            d[key] = rel
     demos[name] = d
 
 # Yoga: tư thế có hình thì gắn đường dẫn, bản nữ nằm trong thư mục f/
