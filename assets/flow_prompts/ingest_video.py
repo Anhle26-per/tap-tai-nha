@@ -26,7 +26,7 @@ from home_female import LOOP  # noqa: E402
 from video_prompts import CYCLIC  # noqa: E402
 
 # Khung đầu trùng khung cuối: giữ nguyên cả video, không phát ngược
-LOOPED = {f"G{g}-{s}" for g in "MF" for s in CYCLIC} | {f"GF-{s}" for s in LOOP} | {"GF-russian-twist"}
+LOOPED = ({f"G{g}-{s}" for g in "MF" for s in CYCLIC} | {f"GF-{s}" for s in LOOP} | {"GF-russian-twist", "GF-hollow-hold", "GF-superman", "GF-nhon-bap-chan-1-chan", "GF-nhon-bap-chan-tay-khong"}) - {"GF-da-chan-luan-phien"}
 
 W, H = 160, 90
 OUT_W, OUT_H = 960, 540
@@ -58,10 +58,18 @@ CUT = {
     "GM-bird-dog": (0, 2.4), "GM-hit-dat-pike": (0, 1.4), "GM-lunge-ngang": (0, 3.4), "GM-day-vai-voi-day": (0, 2.2), "YF-cay-cau-yoga": (0, 3.2),
     "GM-superman": (0, 1.6), "GM-gap-hong-tay-khong": (0.8, 3.0), "GM-cau-mong-om-ta": (2.4, 3.95), "GM-mo-hong-nam-nghieng": (2.85, 3.95),
     "GM-nhon-bap-chan-tay-khong": (2.3, 3.7),
+    # Bài tại nhà, bản nữ
+    "GF-kickback-tay-sau": (2.7, 3.6), "GF-da-chan-luan-phien": (0, 1.0), "GF-gian-vai": (3.3, 3.8), "GF-nang-chan-nam-nghieng": (0.4, 1.2), "GF-gian-nguc": (3.1, 3.9),
+    "GF-bay-vai-sau-1-tay": (0.7, 1.8), "GF-cheo-ta-don-cui-nguoi": (2.2, 3.4), "GF-duoi-tay-sau-qua-dau": (0, 0.9), "GF-dap-xe-tren-khong": (1.8, 3.7), "GF-chat-cui": (2.4, 3.7),
+    "GF-floor-press-1-tay": (0, 1.5), "GF-nam-sap-chu-y-t": (0.9, 3.1), "GF-reverse-crunch": (2.2, 3.6), "GF-treo-xa-co-vai": (0.9, 1.55), "GF-thruster-2-qua": (2.3, 3.6),
+    "GF-swing-ta-don": (2.1, 3.5), "GF-pullover-nam-san": (2.0, 3.95), "GF-burpee": (0.8, 3.5), "GF-buoc-chan-sang-ngang": (0.8, 2.2),
+    "GF-lunge-lui": (0.5, 3.2), "GF-lunge-cheo-sau": (0.8, 3.3), "GF-em-be": (0.9, 3.6), "GF-squat-tay-khong": (0.7, 2.5), "GF-cuon-bua-1-tay": (0, 1.5), "GF-cuon-tay-1-tay": (0, 1.4), "GF-kickback-2-qua": (0, 1.4), "GF-mo-hong-nam-nghieng": (3.2, 3.95),
+    "GF-dead-bug": (0.5, 1.9), "GF-keo-xa-am": (0.9, 2.4), "GF-nang-vai-ngang-1-tay": (0.5, 2.0),
 }
 
 # Video quay từ cuối nhịp về đầu nhịp (AI ít chèn động tác lạ hơn khi hạ xuống), lúc nén thì đảo lại
-FROM_END = {"GM-superman", "GM-cau-mong-om-ta", "GM-nhon-bap-chan-tay-khong"}
+FROM_END = {"GM-superman", "GM-cau-mong-om-ta", "GM-nhon-bap-chan-tay-khong",
+            "GF-dead-bug", "GF-keo-xa-am", "GF-nang-vai-ngang-1-tay"}
 
 # Khi một động tác có nhiều video, lấy bản này (đuôi tên tệp Flow)
 PICK = {
@@ -75,7 +83,8 @@ PICK = {
 
 
 # Thời điểm lấy hai tư thế cho ảnh ghép, khi đoạn CUT không cho thấy rõ động tác
-PAIR_AT = {"GM-xach-ta-di-bo": (0, 0.45), "GM-keo-xa-am": (0, 4)}
+PAIR_AT = {"GM-xach-ta-di-bo": (0, 0.45), "GM-keo-xa-am": (0, 4), "GF-superman": (0, 1.0), "GF-hollow-hold": (0, 2.1),
+           "GF-nhon-bap-chan-1-chan": (1.1, 0.1), "GF-nhon-bap-chan-tay-khong": (1.1, 0.1)}
 
 
 def frames(path, times, w=W, h=H):

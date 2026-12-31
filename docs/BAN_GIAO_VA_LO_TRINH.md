@@ -6,6 +6,14 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2026-12-31 — Người mẫu nữ cho bài tại nhà, huấn luyện viên giọng nói (Claude, cache v27)
+- **Bản nữ đủ 100%:** thêm 102 video và ảnh hai tư thế (93 bài tại nhà, 9 động tác circuit và giãn cơ). Tổng 464 video, 73 MB. `ready_f` và `video_f` là 151/151. `build_data.py` tự gắn `img_f`, `video_f` cho mục trong `demos.json` nếu có tệp trong `f/`.
+- **Huấn luyện viên giọng nói:** `app/coach.js` xuất `window.COACH`, dùng giọng `vi` có sẵn của máy, có hàng đợi ưu tiên nên không chồng câu; không có giọng Việt thì chỉ kêu bíp. Lời đọc ở `data/coach.json` (160 động tác, 72 tư thế). Cài đặt ở `S.coach`; giọng đã chọn lưu riêng từng máy ở `tlt_coach_voice_v1`, không đồng bộ.
+- **Lịch tại nhà của nữ:** mức trung bình trước đây ra giống nam, nay nghiêng thân dưới và mông (`homeBias`, `splitsLower`, `templatesLower` trong `program_rules.json`). Lịch tạo từ trước không đổi.
+- **Kinh nghiệm quay video:** động tác biên độ nhỏ (nhón gót, superman) mà cho khung đầu khác khung cuối thì AI chèn cú đá chân cho đủ 4 giây. Cách chạy được: khung đầu trùng khung cuối, dặn làm hai nhịp chậm, dùng Veo 3.1 Fast (12 tín dụng), xem `home_female_redo.py`. Chọn nhiều video trong thư viện Flow rồi chuột phải để tải một gói nhỏ, khỏi tải cả dự án.
+- **Kiểm thử:** 7 bộ kiểm thử và `--assume-ready 1..4` đều 0 lỗi. Edge ẩn: 93 thẻ tại nhà (390px, nữ và nam) và 58 thẻ gym (320px, nữ) đều phát đúng bản; đồng hồ giãn cơ và 40/20 đúng người mẫu.
+- **Còn lại:** chưa thử iPhone/Android thật, nhất là giọng đọc (độ trễ, nhạc nền, nút im lặng).
+
 ### 2026-12-30 — Mọi động tác đều có video chuyển động (Claude, cache v26)
 - **Đủ 100%:** 151 bài trong `catalog.json`, các động tác circuit và giãn cơ, 72 tư thế yoga nam và nữ; bài gym có thêm bản nữ. Tổng 362 video, 64 MB. 38 bài tại nhà trước đây chưa có hình nay có đủ ảnh hai tư thế và video, nên `ready` là 151/151 và bộ tạo lịch dùng hết.
 - **Quy tắc giữ lại:** người dùng yêu cầu không động tác nào được để ảnh thường. Thêm bài mới thì phải kèm video.

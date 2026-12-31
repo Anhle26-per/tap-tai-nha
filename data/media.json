@@ -46,7 +46,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/hit-dat.webp",
+    "video_f": "video/exercises/f/hit-dat.mp4"
   },
   "Floor press 1 tay": {
     "slug": "floor-press-1-tay",
@@ -95,7 +97,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/floor-press-1-tay.webp",
+    "video_f": "video/exercises/f/floor-press-1-tay.mp4"
   },
   "Đẩy vai 1 tay": {
     "slug": "day-vai-1-tay",
@@ -144,7 +148,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/day-vai-1-tay.webp",
+    "video_f": "video/exercises/f/day-vai-1-tay.mp4"
   },
   "Nâng vai ngang 1 tay": {
     "slug": "nang-vai-ngang-1-tay",
@@ -191,7 +197,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nang-vai-ngang-1-tay.webp",
+    "video_f": "video/exercises/f/nang-vai-ngang-1-tay.mp4"
   },
   "Duỗi tay sau qua đầu": {
     "slug": "duoi-tay-sau-qua-dau",
@@ -238,7 +246,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/duoi-tay-sau-qua-dau.webp",
+    "video_f": "video/exercises/f/duoi-tay-sau-qua-dau.mp4"
   },
   "Hít đất kim cương": {
     "slug": "hit-dat-kim-cuong",
@@ -286,7 +296,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/hit-dat-kim-cuong.webp",
+    "video_f": "video/exercises/f/hit-dat-kim-cuong.mp4"
   },
   "Goblet squat": {
     "slug": "goblet-squat",
@@ -334,7 +346,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/goblet-squat.webp",
+    "video_f": "video/exercises/f/goblet-squat.mp4"
   },
   "RDL ôm 1 quả": {
     "slug": "rdl-om-1-qua",
@@ -383,7 +397,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/rdl-om-1-qua.webp",
+    "video_f": "video/exercises/f/rdl-om-1-qua.mp4"
   },
   "Bulgarian split squat (ôm tạ)": {
     "slug": "bulgarian-split-squat-1-qua",
@@ -431,7 +447,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/bulgarian-split-squat-1-qua.webp",
+    "video_f": "video/exercises/f/bulgarian-split-squat-1-qua.mp4"
   },
   "Hip thrust tạ đơn": {
     "slug": "hip-thrust-ta-don",
@@ -479,7 +497,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/hip-thrust-ta-don.webp",
+    "video_f": "video/exercises/f/hip-thrust-ta-don.mp4"
   },
   "Nhón bắp chân 1 chân": {
     "slug": "nhon-bap-chan-1-chan",
@@ -526,7 +546,9 @@
         "Hạ gót · Hít vào",
         "Nhón cao · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nhon-bap-chan-1-chan.webp",
+    "video_f": "video/exercises/f/nhon-bap-chan-1-chan.mp4"
   },
   "Chèo tạ 1 tay": {
     "slug": "cheo-ta-1-tay",
@@ -567,7 +589,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cheo-ta-1-tay.webp",
+    "video_f": "video/exercises/f/cheo-ta-1-tay.mp4"
   },
   "Pullover nằm sàn": {
     "slug": "pullover-nam-san",
@@ -616,7 +640,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/pullover-nam-san.webp",
+    "video_f": "video/exercises/f/pullover-nam-san.mp4"
   },
   "Bay vai sau 1 tay": {
     "slug": "bay-vai-sau-1-tay",
@@ -656,7 +682,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/bay-vai-sau-1-tay.webp",
+    "video_f": "video/exercises/f/bay-vai-sau-1-tay.mp4"
   },
   "Nằm sấp chữ Y–T": {
     "slug": "nam-sap-chu-y-t",
@@ -722,7 +750,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nam-sap-chu-y-t.webp",
+    "video_f": "video/exercises/f/nam-sap-chu-y-t.mp4"
   },
   "Cuốn tay 1 tay": {
     "slug": "cuon-tay-1-tay",
@@ -761,7 +791,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cuon-tay-1-tay.webp",
+    "video_f": "video/exercises/f/cuon-tay-1-tay.mp4"
   },
   "Cuốn búa 1 tay": {
     "slug": "cuon-bua-1-tay",
@@ -801,7 +833,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cuon-bua-1-tay.webp",
+    "video_f": "video/exercises/f/cuon-bua-1-tay.mp4"
   },
   "Đẩy vai Arnold 1 tay": {
     "slug": "day-vai-arnold-1-tay",
@@ -850,7 +884,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/day-vai-arnold-1-tay.webp",
+    "video_f": "video/exercises/f/day-vai-arnold-1-tay.mp4"
   },
   "Nâng tạ trước mặt": {
     "slug": "nang-ta-truoc-mat",
@@ -897,7 +933,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nang-ta-truoc-mat.webp",
+    "video_f": "video/exercises/f/nang-ta-truoc-mat.mp4"
   },
   "Cuốn tay tập trung": {
     "slug": "cuon-tay-tap-trung",
@@ -936,7 +974,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cuon-tay-tap-trung.webp",
+    "video_f": "video/exercises/f/cuon-tay-tap-trung.mp4"
   },
   "Kickback tay sau": {
     "slug": "kickback-tay-sau",
@@ -983,7 +1023,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/kickback-tay-sau.webp",
+    "video_f": "video/exercises/f/kickback-tay-sau.mp4"
   },
   "Chống đẩy ghế": {
     "slug": "chong-day-ghe",
@@ -1032,7 +1074,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/chong-day-ghe.webp",
+    "video_f": "video/exercises/f/chong-day-ghe.mp4"
   },
   "Floor press 2 quả": {
     "slug": "floor-press-2-qua",
@@ -1081,7 +1125,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/floor-press-2-qua.webp",
+    "video_f": "video/exercises/f/floor-press-2-qua.mp4"
   },
   "Đẩy vai đứng 2 quả": {
     "slug": "day-vai-dung-2-qua",
@@ -1129,7 +1175,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/day-vai-dung-2-qua.webp",
+    "video_f": "video/exercises/f/day-vai-dung-2-qua.mp4"
   },
   "Nâng vai ngang 2 quả": {
     "slug": "nang-vai-ngang-2-qua",
@@ -1182,7 +1230,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nang-vai-ngang-2-qua.webp",
+    "video_f": "video/exercises/f/nang-vai-ngang-2-qua.mp4"
   },
   "RDL tạ đòn": {
     "slug": "rdl-ta-don",
@@ -1231,7 +1281,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/rdl-ta-don.webp",
+    "video_f": "video/exercises/f/rdl-ta-don.mp4"
   },
   "Bulgarian split squat 2 quả": {
     "slug": "bulgarian-split-squat-2-qua",
@@ -1279,7 +1331,9 @@
         "Bắt đầu · Hít vào",
         "Hạ sâu · Kiểm soát"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/bulgarian-split-squat-2-qua.webp",
+    "video_f": "video/exercises/f/bulgarian-split-squat-2-qua.mp4"
   },
   "Hip thrust tạ đòn": {
     "slug": "hip-thrust-ta-don-barbell",
@@ -1319,7 +1373,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/hip-thrust-ta-don-barbell.webp",
+    "video_f": "video/exercises/f/hip-thrust-ta-don-barbell.mp4"
   },
   "Chèo tạ đòn cúi người": {
     "slug": "cheo-ta-don-cui-nguoi",
@@ -1368,7 +1424,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cheo-ta-don-cui-nguoi.webp",
+    "video_f": "video/exercises/f/cheo-ta-don-cui-nguoi.mp4"
   },
   "Bay vai sau 2 quả": {
     "slug": "bay-vai-sau-2-qua",
@@ -1422,7 +1480,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/bay-vai-sau-2-qua.webp",
+    "video_f": "video/exercises/f/bay-vai-sau-2-qua.mp4"
   },
   "Cuốn tạ đòn": {
     "slug": "cuon-ta-don",
@@ -1461,7 +1521,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cuon-ta-don.webp",
+    "video_f": "video/exercises/f/cuon-ta-don.mp4"
   },
   "Cuốn búa 2 quả": {
     "slug": "cuon-bua-2-qua",
@@ -1501,7 +1563,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/cuon-bua-2-qua.webp",
+    "video_f": "video/exercises/f/cuon-bua-2-qua.mp4"
   },
   "Đẩy vai Arnold 2 quả": {
     "slug": "day-vai-arnold-2-qua",
@@ -1556,7 +1620,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/day-vai-arnold-2-qua.webp",
+    "video_f": "video/exercises/f/day-vai-arnold-2-qua.mp4"
   },
   "Kickback 2 quả": {
     "slug": "kickback-2-qua",
@@ -1603,7 +1669,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/kickback-2-qua.webp",
+    "video_f": "video/exercises/f/kickback-2-qua.mp4"
   },
   "Swing tạ đơn": {
     "slug": "swing-ta-don",
@@ -1652,7 +1720,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/swing-ta-don.webp",
+    "video_f": "video/exercises/f/swing-ta-don.mp4"
   },
   "Leo núi": {
     "slug": "leo-nui",
@@ -1693,7 +1763,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/leo-nui.webp",
+    "video_f": "video/exercises/f/leo-nui.mp4"
   },
   "Renegade row": {
     "slug": "renegade-row",
@@ -1742,7 +1814,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/renegade-row.webp",
+    "video_f": "video/exercises/f/renegade-row.mp4"
   },
   "Thruster 2 quả": {
     "slug": "thruster-2-qua",
@@ -1791,7 +1865,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/thruster-2-qua.webp",
+    "video_f": "video/exercises/f/thruster-2-qua.mp4"
   },
   "Dead bug": {
     "slug": "dead-bug",
@@ -1845,7 +1921,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/dead-bug.webp",
+    "video_f": "video/exercises/f/dead-bug.mp4"
   },
   "Plank": {
     "slug": "plank",
@@ -1885,7 +1963,9 @@
         "Tư thế chuẩn · Siết lõi",
         "Góc chéo · Thở đều"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/plank.webp",
+    "video_f": "video/exercises/f/plank.mp4"
   },
   "Crunch": {
     "slug": "crunch",
@@ -1924,7 +2004,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/crunch.webp",
+    "video_f": "video/exercises/f/crunch.mp4"
   },
   "Nâng chân co gối": {
     "slug": "nang-chan-co-goi",
@@ -1971,7 +2053,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nang-chan-co-goi.webp",
+    "video_f": "video/exercises/f/nang-chan-co-goi.mp4"
   },
   "Plank nghiêng": {
     "slug": "plank-nghieng",
@@ -2011,7 +2095,9 @@
         "Tư thế chuẩn · Siết lõi",
         "Góc chéo · Thở đều"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/plank-nghieng.webp",
+    "video_f": "video/exercises/f/plank-nghieng.mp4"
   },
   "Crunch ôm tạ": {
     "slug": "crunch-om-ta",
@@ -2058,7 +2144,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/crunch-om-ta.webp",
+    "video_f": "video/exercises/f/crunch-om-ta.mp4"
   },
   "Nâng chân thẳng": {
     "slug": "nang-chan-thang",
@@ -2105,7 +2193,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/nang-chan-thang.webp",
+    "video_f": "video/exercises/f/nang-chan-thang.mp4"
   },
   "Russian twist": {
     "slug": "russian-twist",
@@ -2153,7 +2243,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/russian-twist.webp",
+    "video_f": "video/exercises/f/russian-twist.mp4"
   },
   "Reverse crunch": {
     "slug": "reverse-crunch",
@@ -2200,7 +2292,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/reverse-crunch.webp",
+    "video_f": "video/exercises/f/reverse-crunch.mp4"
   },
   "Hollow hold": {
     "slug": "hollow-hold",
@@ -2240,7 +2334,9 @@
         "Tư thế chuẩn · Siết lõi",
         "Góc chéo · Thở đều"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/hollow-hold.webp",
+    "video_f": "video/exercises/f/hollow-hold.mp4"
   },
   "Chặt củi": {
     "slug": "chat-cui",
@@ -2288,7 +2384,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/chat-cui.webp",
+    "video_f": "video/exercises/f/chat-cui.mp4"
   },
   "Plank chạm vai": {
     "slug": "plank-cham-vai",
@@ -2337,7 +2435,9 @@
         "Chuẩn bị · Hít vào",
         "Đỉnh siết · Thở ra"
       ]
-    }
+    },
+    "img_f": "img/exercises/f/plank-cham-vai.webp",
+    "video_f": "video/exercises/f/plank-cham-vai.mp4"
   },
   "Hít đất tựa bàn": {
     "slug": "hit-dat-tua-ban",

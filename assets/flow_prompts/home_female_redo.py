@@ -30,6 +30,13 @@ VID = [
     (6, "nhon-bap-chan-tay-khong-q1", "only both heels lower slowly to the floor, knees stay straight, nothing else moves"),
     ("superman-q2", 7, "she lowers arms, chest and legs together down to the mat and relaxes, the hands never push"),
 ]
+# Lượt sau: 3 động tác biên độ nhỏ vẫn bị chèn cú đá chân. Khung đầu trùng khung cuối, hai nhịp, Veo 3.1 Fast thì đạt.
+# Mở hông thì dùng lại đoạn cuối của video lượt đầu (CUT trong ingest_video.py).
+LOOP2 = [
+    (6, "she lowers both heels to the floor and rises back up onto the balls of both feet, twice; toes stay planted, knees stay straight, feet are never lifted"),
+    (5, "she lowers the working heel and rises back up onto the ball of the foot, twice; the working foot stays planted, the free foot stays tucked behind the calf"),
+    (7, "she lifts arms, chest and feet slightly off the mat together, then lowers them, twice; hands never press on the mat, hips stay on the mat"),
+]
 KEEP = "Same woman, same outfit, correct anatomy, equipment stays planted, whole body inside the picture, locked static camera, no zoom, no cuts, same plain warm cream background, no text, nobody else."
 
 
@@ -49,9 +56,15 @@ def vid_prompt(rows):
             f"Slow, controlled movement going directly from the start pose to the end pose, no extra movement, no extra repetition. {lines} {KEEP} I approve the credit cost, 5 credits per video.")
 
 
+def loop_prompt():
+    lines = " ".join(f"Video {i}: start and end frame = image {n}; {t}." for i, (n, t) in enumerate(LOOP2, 1))
+    return (f"Now generate exactly {len(LOOP2)} videos with Veo 3.1 Fast, 4 seconds, 720p, 16:9, no audio, 1 output each. The start frame and the end frame are the SAME image, so it loops. "
+            f"Each video shows two slow, small, even repetitions that fill the whole 4 seconds. {lines} {KEEP}")
+
+
 if __name__ == "__main__":
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     names = sorted({f for f, _ in IMG} | {x for a, b, _ in VID for x in (a, b) if isinstance(x, str)})
     files = {f"GF-{n}.jpg": base64.b64encode((src / f"GF-{n}.jpg").read_bytes()).decode() for n in names}
-    out.write_text(json.dumps({"files": files, "img": img_prompt(), "n_img": len(IMG), "vids": [vid_prompt(VID[:4]), vid_prompt(VID[4:])]}, ensure_ascii=False), encoding="utf-8")
+    out.write_text(json.dumps({"files": files, "img": img_prompt(), "n_img": len(IMG), "vids": [vid_prompt(VID[:4]), vid_prompt(VID[4:]), loop_prompt()]}, ensure_ascii=False), encoding="utf-8")
     print(len(files), "ảnh,", out.stat().st_size // 1024, "KB")
