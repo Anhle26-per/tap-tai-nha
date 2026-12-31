@@ -1317,3 +1317,25 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .acc-err { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--miss-soft); color: var(--miss); font-size: 14px; line-height: 1.45; }
 .btn.danger { background: #c02a47; border-color: #c02a47; color: #fff; font-weight: 700; }
 .acc-priv p { margin: 10px 0 0; font-size: 14px; line-height: 1.55; }
+
+/* ===== Huấn luyện viên giọng nói ===== */
+.coach-toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer; color: #1b1424; }
+.coach-toggle .ico-svg { width: 22px; height: 22px; }
+.coach-toggle[aria-pressed="false"] { opacity: .72; }
+/* Ló lên mép trên thanh đồng hồ như Lân, để chữ và nút không bị chen */
+.timerbar .coach-toggle { position: absolute; right: 14px; top: -34px; padding: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, .22); opacity: 1; }
+.timerbar .coach-toggle[aria-pressed="false"] { color: #63596f; background: #e1dcec; }
+.interval .coach-toggle { position: fixed; z-index: 2; right: 14px; top: calc(12px + var(--safe-t)); border: 2px solid currentColor; background: rgba(255, 255, 255, .45); }
+@media (max-width: 359px) { .coach-pill { padding-inline: 10px; font-size: 13.5px; } }
+#timer-pace { font-size: 13px; line-height: 1.15; }
+.coach-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text); }
+.coach-pill.primary { color: var(--good); }
+.coach-pill .ico-svg { width: 18px; height: 18px; }
+.listen-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.listen-btn .ico-svg, .coach-test .ico-svg { width: 20px; height: 20px; vertical-align: -4px; }
+.listen-btn[aria-pressed="true"] { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.coach-note { margin-top: 6px; }
+.coach-voice { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; }
+.coach-test { margin-top: 14px; }
+#coach-card .seg button { min-height: 44px; }
+.interval.yoga .iv-cue.full { -webkit-line-clamp: none; }      /* tư thế có lời cảnh báo thì phải đọc được trọn */

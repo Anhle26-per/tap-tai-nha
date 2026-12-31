@@ -32,12 +32,15 @@
       <div class="time" id="timer-time">0:00</div>
       <div class="lbl" id="timer-lbl">Nghỉ</div>
     </div>
-    <button type="button" data-action="timer-add">+15s</button>
-    <button type="button" data-action="timer-stop">Bỏ qua</button>
+    <button type="button" data-action="timer-add" id="timer-add">+15s</button>
+    <button type="button" data-action="coach-pace" id="timer-pace" aria-label="Đổi nhịp đếm" hidden>Nhịp<br><span data-pace-lbl>Vừa</span></button>
+    <button type="button" data-action="timer-stop" id="timer-stop">Bỏ qua</button>
+    <button type="button" class="coach-toggle" data-action="coach-toggle" aria-label="Tắt giọng huấn luyện viên"></button>
     <div class="bar"><i id="timer-bar"></i></div>
   </div>
 
   <div class="interval" id="interval" hidden>
+    <button type="button" class="coach-toggle" data-action="coach-toggle" aria-label="Tắt giọng huấn luyện viên"></button>
     <div class="phase" id="iv-phase">TẬP</div>
     <div class="exname" id="iv-ex"></div>
     <div class="iv-demo" id="iv-demo" hidden></div>
@@ -94,6 +97,8 @@
   <script src="ics.js"></script>
   <script src="account_config.js"></script>
   <script src="account.js"></script>
+  <script src="coach_data.js"></script>
+  <script src="coach.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

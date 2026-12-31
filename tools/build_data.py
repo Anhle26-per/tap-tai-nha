@@ -1,7 +1,7 @@
 """Gộp data/*.json thành app/data.js để app chạy được cả khi mở file trực tiếp.
 
 Chạy lại script này mỗi khi sửa plan.json, exercises.json, weights.json, media.json,
-demos.json, catalog.json hoặc program_rules.json:
+demos.json, catalog.json, coach.json hoặc program_rules.json:
     python tools/build_data.py
 """
 import json
@@ -132,4 +132,23 @@ print(
     f"Đã ghi {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB) "
     f"· catalog {len(catalog)} bài (ready: {ready_count}, ready_f: {ready_f_count}, "
     f"video: {video_count}, video_f: {video_f_count})"
+)
+
+# Lời huấn luyện viên để ở tệp riêng cho data.js khỏi phình; thiếu tệp thì coach.js tự dùng cue có sẵn
+coach_path = DATA / "coach.json"
+coach = load("coach.json") if coach_path.is_file() else {}
+coach_out = APP / "coach_data.js"
+coach_out.write_text(
+    "// Tự sinh bởi tools/build_data.py. Đừng sửa tay.\n"
+    "window.COACH_DATA = " + json.dumps(coach, ensure_ascii=False, separators=(",", ":")) + ";\n",
+    encoding="utf-8",
+)
+slugs = {m.get("slug") for m in media.values()} | {d["slug"] for d in demos_raw["items"].values()}
+pose_slugs = {p["slug"] for p in yoga["poses"].values()}
+odd = sorted((set(coach.get("moves", {})) - slugs) | (set(coach.get("poses", {})) - pose_slugs))
+if odd:
+    print(f"Lời huấn luyện không khớp động tác nào: {odd}", file=sys.stderr)
+print(
+    f"Đã ghi {coach_out.relative_to(ROOT)} · lời cho {len(coach.get('moves', {}))}/{len(slugs)} động tác, "
+    f"{len(coach.get('poses', {}))}/{len(pose_slugs)} tư thế"
 )
