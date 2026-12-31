@@ -6,6 +6,16 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2027-01-01 — Giọng thu sẵn lồng theo nhịp video (Claude, cache v28)
+- **Vì sao:** người dùng không thích giọng máy đọc tách rời video. Nay video chạy là giọng hô theo: "Hít vào, hạ xuống", "Thở ra, đẩy lên. Một"; giữ dáng và yoga thì "Hít vào, hai, ba, bốn". Động tác nào chậm thì hô dài hơn.
+- **Giọng:** nam và nữ miền Nam (giọng `Adam`, `Thục Đoan` của VieNeu-TTS v3 Turbo, giấy phép Apache-2.0, chạy ngay trên máy), do người dùng nghe và chọn. Hồ sơ nam nghe giọng nam, hồ sơ nữ nghe giọng nữ. Đủ tiếng Việt và tiếng Anh. Tệp ở `app/audio/<vi|en>/<m|f>/<gói>.m4a`: `m-` là động tác, `y-` là tư thế yoga, `c-` là câu dùng chung.
+- **`app/voice.js`** gồm: `synth` đóng vai `speechSynthesis` cho `coach.js` (tìm câu bằng mã băm, câu ghép thì nối từ đoạn đã thu); `drive()` chỉnh `playbackRate` của video cho nửa nhịp dài đúng bằng câu hô, nên giọng không bị méo; `follow()` hô theo video khi mở xem một động tác.
+- **`coach.js`** nhận `env.rec`. Có giọng thu thì không phiên âm ("squat" giữ nguyên chữ) và chỉ chọn câu đã thu; `pulse()` hô theo nhịp trong circuit, giữ dáng, giãn cơ, yoga. Máy không có Web Audio thì vẫn dùng giọng máy như v27.
+- **Nhịp video:** `data/video_beats.json` đo bằng `tools/voice/beats.py`. Video bắt đầu ngược chiều với lời thì ghi vào `FLIP`, mốc sửa tay ở `BEATS_FIX`, tư thế yoga vào thế khi thở ra ở `OUT_FIRST` (đều trong `tools/voice/texts.py`).
+- **Video nam bài tại nhà:** 49 video hết ở giữa động tác nên nhảy hình khi lặp; đã cắt nối thành đi rồi về bằng `assets/flow_prompts/loop_home_male.py`.
+- **Sửa lời hoặc thêm bài thì làm theo thứ tự:** sửa `data/coach*.json`, chạy `build_data.py`; `beats.py` nếu có video mới; `record.py vi|en m|f <thư mục wav>` (chỉ thu câu còn thiếu, khoảng 2 giây một câu); `pack.py <thư mục wav>`; `node tools/test_voice.js`. Tệp wav gốc không commit; mất thì thu lại được.
+- **iPhone:** `navigator.audioSession.type = 'playback'` để vẫn nghe khi gạt nút im lặng; đổi lại nhạc nền có thể tạm dừng.
+
 ### 2026-12-31 — Người mẫu nữ cho bài tại nhà, huấn luyện viên giọng nói (Claude, cache v27)
 - **Bản nữ đủ 100%:** thêm 102 video và ảnh hai tư thế (93 bài tại nhà, 9 động tác circuit và giãn cơ). Tổng 464 video, 73 MB. `ready_f` và `video_f` là 151/151. `build_data.py` tự gắn `img_f`, `video_f` cho mục trong `demos.json` nếu có tệp trong `f/`.
 - **Huấn luyện viên giọng nói:** `app/coach.js` xuất `window.COACH`, dùng giọng `vi` có sẵn của máy, có hàng đợi ưu tiên nên không chồng câu; không có giọng Việt thì chỉ kêu bíp. Lời đọc ở `data/coach.json` (160 động tác, 72 tư thế). Cài đặt ở `S.coach`; giọng đã chọn lưu riêng từng máy ở `tlt_coach_voice_v1`, không đồng bộ.

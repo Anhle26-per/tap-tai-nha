@@ -776,6 +776,7 @@
     lb.classList.remove('open');
     lb.setAttribute('aria-hidden', 'true');
     HLV.hush('read');
+    if (VOX) VOX.stopFollow();
     POSE.sync();
     const pet = lb.querySelector('.pv-buddy, .gp-buddy'); if (pet) setTimeout(() => pet.remove(), 300);
   }
@@ -896,6 +897,7 @@
   }
   function showLightbox() {
     HLV.hush('read');
+    if (VOX) VOX.stopFollow();
     const lb = $('#lightbox');
     lb.classList.add('open');
     lb.setAttribute('aria-hidden', 'false');
@@ -1053,11 +1055,12 @@
 
   // Âm báo & rung
   let audioCtx = null;
+  const AC = window.AudioContext || window.webkitAudioContext;
   function unlockAudio() {
     HLV.unlock();
-    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
+    if (audioCtx) { if (audioCtx.state !== 'running') audioCtx.resume(); return; }
     if (AC) audioCtx = new AC();
+    if (VOX) VOX.preload(['c-num']);
   }
   function beep(freq = 880, dur = 0.18, times = 1, vol = 0.35) {
     if (!audioCtx || HLV.busy()) return;              // giọng đang nói thì không để bíp đè lên
@@ -1089,7 +1092,20 @@
   }
 
   // ===================== Huấn luyện viên giọng nói (coach.js) =====================
+  // Giọng thu sẵn chạy theo nhịp video (voice.js). Máy không phát được thì dùng giọng đọc có sẵn trên máy.
+  const VOX = window.VOICE && window.VOICE_DATA && AC && window.fetch ? window.VOICE.create({
+    data: window.VOICE_DATA, lang: () => S.coach.lang, who: () => (S.profile && S.profile.gender === 'female' ? 'f' : 'm'), ctx: () => audioCtx, busy: () => HLV.busy(),
+  }) : null;
+  const videoOf = slug => [...document.querySelectorAll('.pose-viewer video, .pose-photo video')].find(v => window.VOICE.fileOf(v.currentSrc || v.src).replace(/^.*\//, '') === `${slug}.mp4`);
+  // Mở xem một động tác: giọng chạy cùng video. Đang có đồng hồ tập thì thôi, để khỏi hai người cùng nói.
+  function startFollow(name, isPose) {
+    if (!VOX || !S.coach.on) return;
+    const info = isPose ? POSES[name] : getInfo(name), video = $('#lightbox video');
+    if (info && video) VOX.follow({ video, slug: info.slug, pose: isPose, level: HLV.level(), onChange: syncListen, onFail: () => { if ($('#lightbox').classList.contains('open')) toast('Chưa tải được giọng, kiểm tra mạng rồi bấm nghe lại nhé.', 3200); } });
+  }
+  const autoFollow = (name, isPose) => { if (!iv.on && !(timer.running && timer.mode !== 'rest')) startFollow(name, isPose); };
   const HLV = window.COACH.create({
+    onBeat: b => { const v = $('#iv-demo video'); if (VOX && v) VOX.drive(v, b.which, b.ms); },
     data: window.COACH_DATA, dataEn: window.COACH_DATA_EN,
     prefs: () => S.coach,
     info: name => {
@@ -1099,7 +1115,7 @@
     },
     pose: name => POSES[name],
     onChange: () => { syncListen(); syncCoachButtons(); if (tab === 'more' && !wizStep && $('#coach-card')) $('#coach-card').innerHTML = coachCard(); },
-  });
+  }, VOX ? { synth: VOX.synth, Utterance: function (text) { this.text = text; }, rec: VOX } : undefined);
   const needsWeight = c => (c.requires || []).some(x => /dumbbell|barbell/.test(x));
   // Nút loa: bật tắt nhanh ngay trên đồng hồ
   function syncCoachButtons() {
@@ -1113,13 +1129,13 @@
   function toggleCoach() {
     if (HLV.status() === 'novoice' || HLV.status() === 'none') { toast(`Máy này chưa có giọng ${voiceWord()}. Vào tab Thêm để xem cách tải.`, 3600); return; }
     S.coach.on = !S.coach.on; save();
-    if (S.coach.on) { unlockAudio(); HLV.sayOn(); } else HLV.hush();
+    if (S.coach.on) { unlockAudio(); HLV.sayOn(); } else { HLV.hush(); if (VOX) VOX.stopFollow(); }
     syncCoachButtons();
   }
-  const listenLabel = on => `${UI.icon(on ? 'stop' : 'sound')} ${on ? 'Dừng đọc' : 'Nghe hướng dẫn'}`;
+  const listenLabel = on => `${UI.icon(on ? 'stop' : 'sound')} ${on ? (VOX ? 'Dừng giọng' : 'Dừng đọc') : (VOX ? 'Nghe hô theo video' : 'Nghe hướng dẫn')}`;
   const listenBtn = (name, pose) => (S.coach.on && HLV.status() !== 'none' ? `<button type="button" class="btn listen-btn" data-action="coach-read" data-key="${esc(name)}" data-pose="${pose ? 1 : ''}" aria-pressed="false">${listenLabel(false)}</button>` : '');
   function syncListen() {
-    document.querySelectorAll('.listen-btn').forEach(b => { const on = HLV.reading() === b.dataset.key; if ((b.getAttribute('aria-pressed') === 'true') !== on) { b.setAttribute('aria-pressed', on); b.innerHTML = listenLabel(on); } });
+    document.querySelectorAll('.listen-btn').forEach(b => { const on = VOX ? !!VOX.following() : HLV.reading() === b.dataset.key; if ((b.getAttribute('aria-pressed') === 'true') !== on) { b.setAttribute('aria-pressed', on); b.innerHTML = listenLabel(on); } });
   }
   const PACE_LBL = { slow: 'Chậm', mid: 'Vừa', fast: 'Nhanh' };
   function cyclePace() {
@@ -1141,6 +1157,9 @@
     if (!c.on) return `${h}<div class="muted small coach-note">Đồng hồ báo bằng tiếng bíp.</div>`;
     h += `<div class="wiz-field"><span>Nói bằng</span>${seg('lang', [['vi', 'Tiếng Việt'], ['en', 'English']])}${c.lang === 'en' ? '<div class="muted small coach-note">Chỉ đổi lời đọc, chữ trên màn hình vẫn là tiếng Việt.</div>' : ''}</div>`;
     if (st === 'novoice') return `${h}<div class="warn-box">Máy này chưa có giọng ${voiceWord()} nên app chỉ báo bằng tiếng bíp. Cách tải giọng, miễn phí:</div>${voiceHelp()}<button type="button" class="btn block" data-action="coach-recheck">Kiểm tra lại</button>`;
+    const lv = `<div class="wiz-field"><span>Nói nhiều hay ít</span>${seg('level', [['low', 'Ít'], ['mid', 'Vừa'], ['high', 'Nhiều']])}<div class="muted small coach-note">${COACH_NOTE[c.level]}</div></div>`;
+    if (HLV.recorded) return `${h}${lv}<button type="button" class="btn primary block coach-test" data-action="coach-test">${UI.icon('sound')} Nghe thử</button>
+      <div class="muted small coach-note">Giọng thu sẵn, hô theo đúng nhịp video: hồ sơ nam nghe giọng nam, hồ sơ nữ nghe giọng nữ. Đang mở nhạc trên iPhone thì nhạc có thể tạm dừng khi huấn luyện viên nói.</div>`;
     h += `<div class="wiz-field"><span>Nói nhiều hay ít</span>${seg('level', [['low', 'Ít'], ['mid', 'Vừa'], ['high', 'Nhiều']])}<div class="muted small coach-note">${COACH_NOTE[c.level]}</div></div>
       <div class="wiz-field"><span>Tốc độ nói</span>${seg('rate', [['slow', 'Chậm'], ['normal', 'Vừa'], ['fast', 'Nhanh']])}</div>
       ${vs.length > 1 ? `<label class="wiz-field"><span>Giọng</span><select class="coach-voice" data-action="coach-voice">${vs.map(v => `<option value="${esc(v.id)}" ${v.on ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>` : ''}
@@ -1152,6 +1171,7 @@
 
   document.addEventListener('visibilitychange', () => {
     HLV.setHidden(document.visibilityState !== 'visible');
+    if (VOX && document.visibilityState !== 'visible') VOX.stopFollow();
     if (document.visibilityState === 'visible') {
       if (wantWake) keepAwake(true);
       tickTimer();
@@ -1271,8 +1291,12 @@
     timerBuddy(timer.anim);
     timerButtons('set');
     keepAwake(true);
+    if (VOX) VOX.stopFollow();
+    const slug = (getInfo(t.name) || {}).slug, clip = VOX && slug ? videoOf(slug) : null;      // video trên thẻ bài chạy đúng nhịp đếm
+    if (VOX && slug) VOX.preload([`m-${slug}`]);
     timer.guide = HLV.guide({
       ...t,
+      onHalf: (which, ms) => { if (clip && clip.isConnected) VOX.drive(clip, which, ms); },
       onState: st => {
         const side = st.side ? ` · Bên ${st.side}/2` : '';
         $('#timer-time').textContent = st.phase === 'rep' || st.phase === 'done' ? (st.total ? `${st.n}/${st.total}` : String(st.n)) : String(st.left);
@@ -1284,6 +1308,7 @@
       onBeep: k => { if (k === 'tick') beep(523, 0.08); else if (k === 'down') beep(523, 0.12); else if (k === 'up') beep(784, 0.1); else if (k === 'swap') beep(660, 0.3, 2); else beep(988, 0.2, 3); },
       onEnd: why => {
         timer.guide = null;
+        if (clip) VOX.relax(clip);
         if (why === 'done' || why === 'hidden') { timer.running = false; $('#timer').hidden = true; if (why === 'done') buzz([200, 100, 200]); else toast('Đã dừng đếm vì bạn rời khỏi app'); }
       },
     });
@@ -1323,6 +1348,7 @@
     $('#iv-pause').textContent = 'Tạm dừng';
     keepAwake(true);
     clearInterval(iv.timer);
+    if (VOX) { VOX.stopFollow(); VOX.preload([...new Set(iv.plan.slice(0, 40).map(s => { const x = s.pose ? POSES[s.pose] : getInfo(String(s.name || '').replace(/\s*(·\s*Bên (trái|phải)|\(bên (trái|phải)\))$/, '')); return x && x.slug && `${s.pose ? 'y' : 'm'}-${x.slug}`; }))]); }
     HLV.seqStart({ yoga: !!opts.yoga, calm: !!opts.calm });
     HLV.seqStep(iv.plan[0], iv.plan[1]);
     syncCoachButtons();
@@ -3707,10 +3733,10 @@
         </div>
       </div>
 
-      <h2>Ảnh bài tập offline</h2>
+      <h2>Tập khi không có mạng</h2>
       <div class="card">
-        <div class="muted small" id="precache-status">Tải trước toàn bộ ${readyMediaCount()} ảnh bài tập (${S.profile && S.profile.gender === 'female' ? 'ưu tiên bản nữ' : 'bản nam'}) vào bộ nhớ đệm để xem mượt kể cả khi tắt mạng.</div>
-        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ${readyMediaCount()} ảnh bài tập về máy</button>
+        <div class="muted small" id="precache-status">Tải trước toàn bộ ${readyMediaCount()} ảnh bài tập (${S.profile && S.profile.gender === 'female' ? 'ưu tiên bản nữ' : 'bản nam'}) và giọng huấn luyện viên (khoảng 20 MB) để tập kể cả khi tắt mạng.</div>
+        <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ảnh và giọng về máy</button>
       </div>
 
       ${standalone ? '' : `<h2>Cài lên màn hình chính</h2><div class="card"><ol class="steps">
@@ -3932,8 +3958,8 @@
         if (pv) POSE.cycleSpeed(pv);
         break;
       }
-      case 'open-ex': openExerciseModal(el.dataset.name); break;
-      case 'open-pose': openPoseModal(el.dataset.pose); break;
+      case 'open-ex': unlockAudio(); openExerciseModal(el.dataset.name); autoFollow(el.dataset.name, false); break;
+      case 'open-pose': unlockAudio(); openPoseModal(el.dataset.pose); autoFollow(el.dataset.pose, true); break;
       case 'yoga-light': toggleYogaLight(el.dataset.date); break;
       case 'yoga-start': {
         const s = sessionFor(date);
@@ -4065,14 +4091,16 @@
       case 'coach-read': {
         unlockAudio();
         if (HLV.status() === 'novoice') { closeLightbox(); openVoiceHelp(); break; }
-        HLV.toggleRead(el.dataset.key, !!el.dataset.pose);
+        if (!VOX) HLV.toggleRead(el.dataset.key, !!el.dataset.pose);
+        else if (VOX.following()) VOX.stopFollow();
+        else startFollow(el.dataset.key, !!el.dataset.pose);
         syncListen();
         break;
       }
       case 'coach-set': {
         const k = el.dataset.key, v = el.dataset.val;
         S.coach[k] = k === 'on' ? v === 'true' : v; save();
-        if (!S.coach.on) HLV.hush();
+        if (!S.coach.on) { HLV.hush(); if (VOX) VOX.stopFollow(); }
         if (k === 'lang') HLV.setLang();
         syncCoachButtons();
         $('#coach-card').innerHTML = coachCard();
@@ -4832,7 +4860,7 @@
   async function precacheAllMedia() {
     const btn = document.getElementById('precache-btn');
     const status = document.getElementById('precache-status');
-    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).concat(Object.keys(POSES).map(name => (poseMedia(name) || {}).img)).filter(Boolean)), ...(window.BuddyClips ? BuddyClips.urls() : [])];
+    const urls = [...new Set([...Object.keys(MEDIA), ...Object.keys(DEMOS)].map(name => (getMedia(name) || {}).img).concat(Object.keys(POSES).map(name => (poseMedia(name) || {}).img)).filter(Boolean)), ...(window.BuddyClips ? BuddyClips.urls() : []), ...(VOX ? VOX.urls() : [])];
     if (!('caches' in window)) { toast('Trình duyệt không hỗ trợ lưu cache offline'); return; }
     if (btn) btn.disabled = true;
     try {
@@ -4846,13 +4874,13 @@
             if (res.ok) await cache.put(u, res.clone());
           } catch (e) { /* bỏ qua ảnh lỗi lẻ */ }
           done++;
-          if (status) status.textContent = `Đang lưu ${done}/${urls.length} ảnh bài tập...`;
+          if (status) status.textContent = `Đang lưu ${done}/${urls.length} tệp...`;
         }));
       }
-      if (status) status.textContent = `Đã lưu sẵn ${done}/${urls.length} ảnh bài tập để xem offline.`;
-      toast('Đã tải xong bộ ảnh bài tập offline!');
+      if (status) status.textContent = `Đã lưu sẵn ${done}/${urls.length} ảnh và giọng để tập khi không có mạng.`;
+      toast('Đã tải xong ảnh và giọng!');
     } catch (e) {
-      toast('Không tải được ảnh offline');
+      toast('Không tải được, kiểm tra mạng rồi thử lại nhé');
     } finally {
       if (btn) btn.disabled = false;
     }

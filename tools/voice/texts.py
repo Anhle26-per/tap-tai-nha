@@ -1,5 +1,5 @@
 """Mọi câu cần thu cho giọng huấn luyện viên, sinh từ data/coach.json (và coach_en.json)."""
-import json, re
+import json, re, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +43,7 @@ def entries(lang="vi"):
         out = bool(v["down"]) and (slug in OUT_ALWAYS or not EFFORT_SECOND.match(v["down"]))
         say = {"name": (mv[slug] if lang == "vi" else m["name"]) + ".", "setup": m["setup"]}
         say.update({f"c{i}": c for i, c in enumerate(m["cues"])})
+        say.update({k: m[k] for k in ("fix", "breath") if m.get(k)})
         if m["kind"] == "reps":
             for key, w, ex in (("a", m["down"], out), ("b", m["up"], not out)):
                 w = low(w)
@@ -72,14 +73,16 @@ def num_vi(n):
 
 
 def common(lang="vi"):
-    """Câu dùng chung. Khóa có '/n' là cụm đếm, sau khi thu sẽ tách thành n tiếng."""
+    """Câu dùng chung: số đếm, hít vào, thở ra, lời theo tình huống."""
     vi = lang == "vi"
     say = {f"n{i}": ((num_vi(i) if vi else NUM_EN[i - 1]).capitalize() + ".") for i in range(1, 21)}
-    say.update({"in/5": "Hít vào, hai, ba, bốn, năm.", "out/5": "Thở ra, hai, ba, bốn, năm.", "hold": "Giữ yên, thở đều.", "go": "Bắt đầu nhé.", "side": "Đổi bên."} if vi else
-               {"in/5": "Breathe in, two, three, four, five.", "out/5": "Breathe out, two, three, four, five.", "hold": "Hold still and breathe.", "go": "Let's begin.", "side": "Switch sides."})
+    say.update({"in": "Hít vào.", "out": "Thở ra.", "hold": "Giữ yên, thở đều.", "go": "Bắt đầu nhé.", "side": "Đổi bên."} if vi else
+               {"in": "Breathe in.", "out": "Breathe out.", "hold": "Hold still and breathe.", "go": "Let's begin.", "side": "Switch sides."})
     for k, lines in load("coach.json" if vi else "coach_en.json")["lines"].items():
         for i, t in enumerate(x for x in lines if "{" not in x):
             say[f"{k}{i}"] = t
+    for i, t in enumerate(json.loads(subprocess.run(["node", str(ROOT / "tools/voice/extra.js"), lang], capture_output=True, check=True).stdout)):
+        say[f"x{i}"] = t
     return say
 
 

@@ -149,6 +149,7 @@
   };
 
   /* host: { prefs() -> S.coach, info(name) -> {slug, cue, mistakes, pattern, bodyweight, gentle}, pose(name), data, dataEn, onChange() }
+     env.rec: giọng thu sẵn (voice.js), đi kèm env.synth của nó; thiếu thì dùng giọng máy
      env (để kiểm thử): { synth, Utterance, now, setTimeout, clearTimeout, setInterval, clearInterval, storage, random } */
   function create(host, env) {
     const E = env || {};
@@ -159,6 +160,9 @@
     const every = E.setInterval || ((f, ms) => root.setInterval(f, ms)), stopEvery = E.clearInterval || (t => root.clearInterval(t));
     const store = 'storage' in E ? E.storage : (() => { try { return root.localStorage; } catch (e) { return null; } })();
     const rnd = E.random || Math.random;
+    const REC = E.rec || null;                                        // giọng thu sẵn: câu phải giữ đúng chữ đã thu, không đổi sang phiên âm
+    const tidy = t => (REC ? String(t || '').trim() : T().clean(t));
+    const heard = t => !REC || REC.usable(t);                         // câu này đã thu tiếng chưa
     const DATAS = { vi: Object.assign({ moves: {}, poses: {}, lines: {} }, host.data || {}), en: Object.assign({ moves: {}, poses: {}, lines: {} }, host.dataEn || {}) };
     const changed = () => { if (host.onChange) host.onChange(); };
     const prefs = () => Object.assign({ on: true, level: 'mid', rate: 'normal', pace: 'mid', lang: 'vi' }, host.prefs ? host.prefs() : {});
@@ -205,7 +209,7 @@
     const busy = () => !!(cur || q.length || gap);
     const rateOf = o => RATES[prefs().rate] * (o.calm ? .88 : 1) * (o.pri === PRI.COUNT ? 1.08 : 1) || 1;
     const stops = t => (t.match(/[,.!?](?=\s)/g) || []).length * 200;      // giọng máy ngắt khá lâu ở dấu câu
-    const est = (t, o = {}) => 260 + (words(t) * perWord + stops(t)) / rateOf(o);
+    const est = (t, o = {}) => (REC && REC.ms(t) ? REC.ms(t) + 90 : 0) || 260 + (words(t) * perWord + stops(t)) / rateOf(o);
 
     function finishItem(it, real) {
       if (cur !== it) return;
@@ -253,7 +257,7 @@
     function say(text, o = {}) {
       const opt = Object.assign({ pri: PRI.CUE }, o);
       if (!active()) return false;
-      const list = [].concat(text).map(T().clean).map(t => (opt.calm ? t.replace(/!/g, '.') : t)).filter(Boolean);
+      const list = [].concat(text).map(tidy).map(t => (opt.calm ? t.replace(/!/g, '.') : t)).filter(t => t && heard(t));
       if (!list.length) return false;
       if (opt.fit !== undefined && list.reduce((s, t) => s + est(t, opt), 0) > opt.fit) return false;
       if (opt.pri === PRI.CHEER && busy()) return false;
@@ -291,15 +295,16 @@
     function line(key, vars = {}, o = {}) {
       const L = T();
       if (level() === 0 && L.plain[key]) return fill(L.plain[key], vars) || '';
-      const ok = list => (Array.isArray(list) ? list : []).map(t => fill(t, vars)).filter(t => t && !(o.bodyweight && L.aboutWeight.test(t)) && !(o.hold && L.aboutPace.test(t)) && !(o.more && L.aboutRest.test(t)));
+      const ok = list => (Array.isArray(list) ? list : []).map(t => fill(t, vars)).filter(t => t && (!REC || REC.knows(t)) && !(o.bodyweight && L.aboutWeight.test(t)) && !(o.hold && L.aboutPace.test(t)) && !(o.more && L.aboutRest.test(t)));
       const own = ok(data().lines[key]);
-      return choose(key, own.length ? own : ok(L.lines[key]));
+      const spare = own.length ? own : ok(L.lines[key]);
+      return choose(key, spare.length || !REC ? spare : ok([L.plain[key]]));
     }
     const withName = (t, name) => (t.includes(name) ? t : `${t} ${name}.`);
     const infoOf = name => (host.info && host.info(plainName(name))) || {};
     // Tên để đọc: tiếng Anh lấy từ dữ liệu lời, vì tên trong app là tiếng Việt
     const sayName = (name, isPose) => {
-      if (!isEn()) return spokenName(name);
+      if (!isEn()) return REC ? plainName(name).replace(/\s*\([^)]*\)/g, '').replace(/^Bài (\d+)$/, (_, k) => `Bài ${num(+k)}`) : spokenName(name);
       const s = (isPose ? (host.pose && host.pose(name)) || {} : infoOf(name)).slug, own = (isPose ? data().poses : data().moves)[s];
       const nth = /^Bài (\d+)$/.exec(name);
       return (own && own.name) || (nth ? `exercise ${numEn(+nth[1])}` : EN.noName);
@@ -347,8 +352,8 @@
       if (m && lv === 2 && o.secs >= 45) tips.push(m.fix);
       const room = (o.secs - 11) * 1000, scope = 'rest';
       const ok = say(list.filter(Boolean), { scope, cut: true });
-      let used = list.reduce((s, t) => s + est(T().clean(t)), 0);
-      tips.filter(Boolean).forEach(t => { if (used + est(T().clean(t)) < room) { used += est(T().clean(t)); say(t, { pri: PRI.TIP, scope, ttl: 20000 }); } });
+      let used = list.reduce((s, t) => s + est(tidy(t)), 0);
+      tips.filter(Boolean).forEach(t => { if (used + est(tidy(t)) < room) { used += est(tidy(t)); say(t, { pri: PRI.TIP, scope, ttl: 20000 }); } });
       return ok;
     }
     const restVars = () => { const o = rest.o; return { name: o.name || o.next ? sayName(o.name || o.next) : undefined, set: o.set, sets: o.sets, reps: o.reps || undefined }; };
@@ -376,19 +381,21 @@
       if (!tempo) return;
       const t = tempo, lv = level(), scope = 'tempo', s = ((sec + t.off) % 6 + 6) % 6;
       if (sec < 0) { say(T().num(-sec), { pri: PRI.COUNT, scope }); return; }
+      const ref = k => { const r = `@m-${t.m.info.slug}/${k}`; return REC && REC.usable(r) ? r : ''; };
       if (sec > 0 && s === 0) t.n++;
       const left = t.reps - t.n;                                        // còn mấy lần, tính cả lần đang làm
       if (s === 0) {
         const over = t.reps && left === 0;
         const cmd = lv ? `${T().slow(t.low)}${t.n === 1 ? T().inhale : ''}` : '';
         if (over && !t.done) { t.done = true; say(T().enough(t.n), { scope, cut: true }); return; }
-        const text = [t.n ? T().num(t.n) : '', cmd].filter(Boolean).join('. ');
-        if (text) say(text, { pri: PRI.COUNT, scope });
+        const own = lv ? ref(t.off ? 'b' : 'a') : '';
+        const text = own ? [t.n ? T().num(t.n) : '', own].filter(Boolean) : [t.n ? T().num(t.n) : '', cmd].filter(Boolean).join('. ');
+        if (text.length) say(text, { pri: PRI.COUNT, scope });
       } else if (s === 3 && lv) {
         const near = t.reps >= 6 && left <= 3 && left >= 1;
         const cheer = near ? (left === 1 ? line('lastRep', {}, t.m.info) : (left === 3 ? line('last3', {}, t.m.info) : '')) : '';
         if (!(cheer && say(soft(cheer, t.m), { scope, fit: 1900 }))) say(T().hold, { scope });
-      } else if (s === 5 && lv) say(`${t.high}${t.n === 1 ? T().exhale : ''}`, { pri: PRI.COUNT, scope });
+      } else if (s === 5 && lv) say(ref(t.off ? 'a' : 'b') || `${t.high}${t.n === 1 ? T().exhale : ''}`, { pri: PRI.COUNT, scope });
     }
     const soft = (t, m) => (m.info.gentle ? choose('gentle', T().gentle) : t);
 
@@ -399,7 +406,7 @@
     function seqStep(ph, next) {
       if (!seq) seqStart({});
       const s = ph.secs, first = !seq.ph;
-      Object.assign(seq, { ph, plan: [], n: 4 });
+      Object.assign(seq, { ph, plan: [], n: 4, beat: null });
       if (seq.yoga) return yogaStep(ph, next, first);
       const m = move(ph.name), lv = level(), scope = 'seq', side = (/bên (trái|phải)/i.exec(ph.name) || [''])[0].toLowerCase();
       const at = (t, fn) => { if (t >= 0 && t < s) seq.plan.push({ t, fn }); };
@@ -407,8 +414,8 @@
       if (ph.kind !== 'work') {
         const swap = /đổi bên/i.test(ph.meta || '');
         const list = ph.kind === 'prep' ? [s < 8 ? T().prepare(nm) : withName(line('ready', V), nm)] : (swap ? [line('swap', V)] : [s >= 8 ? T().restNext(nm) : T().next(nm)]);
-        let room = (s - 3.2) * 1000 - est(T().clean(list[0]));
-        [m.setup, lv === 2 ? m.cues[0] : ''].forEach(t => { const k = t && lv && !swap ? est(T().clean(t)) : Infinity; if (k < room) { room -= k; list.push(t); } });
+        let room = (s - 3.2) * 1000 - est(tidy(list[0]));
+        [m.setup, lv === 2 ? m.cues[0] : ''].forEach(t => { const k = t && lv && !swap ? est(tidy(t)) : Infinity; if (k < room) { room -= k; list.push(t); } });
         return say(list, { scope, cut: true });
       }
       const half = seq.calm && /đổi (chân|tay|bên)/i.test(m.info.cue || '');
@@ -454,8 +461,45 @@
         const x = seq.plan.shift();
         if (e - x.t < 1.5) x.fn();                                     // lỡ quá lâu (vừa mở lại app) thì bỏ
       }
+      if (REC) pulse(e, left);
       const c = Math.ceil(left);
       if (!seq.yoga && c <= 3 && c >= 1 && c < seq.n) { seq.n = c; say(T().num(c), { pri: PRI.COUNT, scope: 'seq' }); }
+    }
+    /* Hô theo nhịp trong lúc tập (chỉ khi có giọng thu sẵn): động tác thì hít vào, thở ra và đếm lần; giữ dáng, giãn cơ, yoga thì đếm theo hơi thở.
+       host.onBeat({ which, ms }) để app cho video chạy đúng nhịp. Huấn luyện viên đang nói thì nhường, nhịp vẫn chạy. */
+    function pulse(e, left) {
+      const ph = seq.ph;
+      if (ph.kind !== 'work') return;
+      const beat = (which, ms) => { if (host.onBeat) host.onBeat({ which, ms }); }, lv = level();
+      const soon = s => seq.plan.some(x => x.t > e && x.t < e + s);      // sắp có câu dặn thì thôi hô, khỏi bị cắt giữa chừng
+      const m = seq.yoga ? null : move(ph.name), slug = seq.yoga ? pose(ph.pose || ph.name).info.slug : m.info.slug;
+      if (seq.yoga || seq.calm || m.kind === 'hold') {
+        const b = ph.breath || {}, a = Number(b.in) || 4, o = Number(b.out) || 4, u = e % (a + o), inhale = u < a;
+        const sec = Math.floor(inhale ? u : u - a), n = Math.floor(e / (a + o)), id = `${n}|${inhale}|${sec}`;
+        const g = seq.beat || (seq.beat = { id: '', on: false });
+        if (g.id === id) return;
+        g.id = id;
+        if (sec === 0) {
+          // Vài vòng đầu hô đủ, sau đó thưa dần để còn khoảng lặng mà thở
+          g.on = active() && !busy() && left > 5 && !soon(inhale ? a : o) && (lv === 2 || n < (lv ? 4 : 2) || (lv === 1 && n % 3 === 0));
+          if (seq.yoga) beat(inhale === !REC.outFirst(slug) ? 'a' : 'b', (inhale ? a : o) * 1000);
+        }
+        if (g.on && busy()) g.on = false;
+        if (g.on) REC.tap(sec ? `@c-num/n${sec + 1}` : `@c-num/${inhale ? 'in' : 'out'}`);
+        return;
+      }
+      if (e < 1.4) return;
+      const g = seq.beat || (seq.beat = { at: e, half: 0, n: 0, said: true });
+      const calls = REC.has(`m-${slug}`, 'a'), num = T().num(g.n);
+      if (!g.said && e >= g.tell) { g.said = true; if (active() && left > 4 && !soon(REC.ms(num) / 1000)) REC.tap(num); }
+      if (e < g.at) return;
+      const [one, two] = REC.sizes(slug), full = calls && lv && active() && left > 4 && (lv === 2 || g.n < 3 || g.n % 4 === 3);
+      const go = k => (full && !busy() && !soon(REC.ms(`@m-${slug}/${k}`) / 1000) ? REC.tap(`@m-${slug}/${k}`) : 0);
+      if (!calls) { g.n++; g.said = false; g.tell = e + .02; g.at = e + REC.loopSecs(slug); beat('cycle', REC.loopSecs(slug) * 1000); return; }
+      if (!g.half) { const d = go('a'), len = Math.max(one, (d + 130) / 1000); beat('a', len * 1000); g.at = e + len; g.half = 1; return; }
+      g.n++;
+      const d = go('b'), say1 = d ? d + 90 : two * 450, len = Math.max(two, (say1 + (REC.ms(T().num(g.n)) || 400) + 200) / 1000);
+      beat('b', len * 1000); g.tell = e + say1 / 1000; g.said = false; g.at = e + len; g.half = 0;
     }
     function seqDone() {
       const y = seq && seq.yoga, calm = seq && seq.calm; seq = null;
@@ -488,7 +532,7 @@
         else if (lv() && m.setup && (lv() === 2 || !(o.set > 1))) list.push(m.setup);
         if (lv() && both) list.push(T().bothSides);
         if (lv() && m.info.gentle) list.push(T().painStop);
-        const dur = Math.max(8000, active() ? list.reduce((s, t) => s + est(T().clean(t)), 0) + 3700 : 0);
+        const dur = Math.max(8000, active() ? list.reduce((s, t) => s + est(tidy(t)), 0) + 3700 : 0);
         return { dur, st: e => state({ phase: 'prep', left: Math.ceil((dur - e) / 1000), frac: e / dur, to: cmds ? (late ? 0 : 1) : undefined }), ev: [{ t: 0, fn: () => S(list, { cut: true, ttl: 20000 }) }].concat(countIn(dur)) };
       }
       // Câu xen vào từng lần: nhắc kỹ thuật ở lần 2-3, thở ở lần 5, động viên cuối hiệp
@@ -505,19 +549,26 @@
         return lv() === 2 && n === 7 && total >= 12 ? m.fix : '';
       }
       function rep() {
-        const n = g.n + 1, dur = cycleOf(m, both), D = dur * (late ? .42 : .56), tell = cmds ? D + (dur - D) * .6 : dur * .55;
+        const n = g.n + 1, ref = k => `@m-${m.info.slug}/${k}`, near = n <= 2 || (total && n > total - 2);
+        const full = !!(REC && cmds && lv() && active() && REC.usable(ref('a')) && (prefs().pace !== 'fast' || near));      // nhịp nhanh thì chỉ hô vài lần đầu và cuối
+        // Động tác vốn chậm (theo video) thì hô dài hơn, trừ khi chọn nhịp nhanh
+        const base = cycleOf(m, both), own = full ? REC.sizes(m.info.slug).map(x => x * [1100, 850, 0][Math.max(0, PACES.indexOf(prefs().pace))]) : [0, 0];
+        const D = Math.max(base * (late ? .42 : .56), own[0], full ? REC.ms(ref('a')) + 130 : 0), after = full ? REC.ms(ref('b')) + 90 : 0;
+        const dur = D + Math.max(base * (late ? .58 : .44), own[1], full ? after + REC.ms(T().num(n)) + 160 : 0), tell = full ? D + after : (cmds ? D + (dur - D) * .6 : dur * .55);
+        const down = full ? ref('a') : (REC ? '' : m.down), up = full ? ref('b') : (REC ? '' : m.up), half = (which, ms) => { if (o.onHalf) o.onHalf(which, ms); };
         const ev = [];
         const x = extra(n);
         let room = tell - 120;
         // Nhịp nhanh thì câu nhắc chiếm chỗ của cả hai lệnh hạ, đẩy; không vừa thì bỏ câu nhắc, giữ lệnh
         const spoke = { v: false };
         ev.push({ t: 0, fn: () => {
+          half(cmds ? 'a' : 'cycle', cmds ? D : dur);
           spoke.v = !!x && S(x, { pri: PRI.TIP, ttl: 400, fit: room });
           const go = n === 1 && g.side === 1 && (!lv() || !cmds);
-          if (!spoke.v) { if (go) S(T().plain.loopStart, { ttl: 500, fit: room }); else if (cmds && lv() && (lv() === 2 || n <= 4 || (total && n > total - 3))) S(m.down, { ttl: 500 }); }
+          if (!spoke.v) { if (go) S(T().plain.loopStart, { ttl: 500, fit: room }); else if (cmds && lv() && (REC || lv() === 2 || n <= 4 || (total && n > total - 3))) S(down, { ttl: 500 }); }
           beep('down');
         } });
-        if (cmds) ev.push({ t: D, fn: () => { if (!spoke.v && lv() && (lv() === 2 || n <= 4 || (total && n > total - 3))) S(m.up, { ttl: 400 }); beep('up'); } });
+        if (cmds) ev.push({ t: D, fn: () => { half('b', dur - D); if (!spoke.v && lv() && (REC || lv() === 2 || n <= 4 || (total && n > total - 3))) S(up, { ttl: 400 }); beep('up'); } });
         ev.push({ t: tell, fn: () => { g.n = n; count(n); if (!cmds) beep('up'); } });
         return { dur, ev, st: e => {
           const one = e < D;
@@ -569,15 +620,15 @@
       hush('read');
       const m = isPose ? pose(key) : move(key), o = (isPose ? data().poses : data().moves)[m.info.slug];
       const en = isEn(), parts = [`${sayName(key, isPose)}.`].concat(isPose && !en ? [m.info.caution] : [], o || en ? [m.setup, ...m.cues] : sentences(m.info.cue));
-      parts.push(isPose || (o && o.breath) ? m.breath : '', en ? '' : m.info.mistakes, o && o.fix);       // cue và mistakes trong app chỉ có tiếng Việt
-      const ok = say(parts.filter(Boolean).flatMap(t => sentences(t, T().clean)), { pri: PRI.TIP, scope: 'read', read: true, calm: !!isPose, ttl: 120000 });
+      parts.push(isPose || (o && o.breath) ? m.breath : '', en || REC ? '' : m.info.mistakes, o && o.fix);       // cue và mistakes trong app chỉ có tiếng Việt
+      const ok = say(parts.filter(Boolean).flatMap(t => (REC ? [t] : sentences(t, T().clean))), { pri: PRI.TIP, scope: 'read', read: true, calm: !!isPose, ttl: 120000 });
       reading = ok ? key : null;
       return ok;
     }
 
     return {
       PRI, say, hush, unlock, setHidden, busy, active, est, move, pose, line,
-      level, prefs, setVoice, setLang, loadVoices, toggleRead,
+      level, prefs, recorded: !!REC, setVoice, setLang, loadVoices, toggleRead,
       // Câu lẻ do app gọi, để app khỏi giữ lời nói theo từng ngôn ngữ
       sayOn: () => say(T().voiceOn, { scope: 'end' }), saySuperset: name => say(T().superset(sayName(name)), { scope: 'end' }),
       reading: () => reading,
@@ -592,7 +643,7 @@
     };
   }
 
-  const API = { create, num, numEn, clean, LANGS, LEVELS, PACES, RATES, VOICE_KEY, VOICE_KEY_EN };
+  const API = { create, num, numEn, clean, LANGS, LEVELS, PACES, RATES, VOICE_KEY, VOICE_KEY_EN, PACKS: { vi: VI, en: EN } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.COACH = API;
 })(typeof window !== 'undefined' ? window : globalThis);
