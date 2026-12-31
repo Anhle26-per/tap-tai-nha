@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-REF = "GF-nang-vai-ngang-cap-A.jpg"
+REF = "GF-rdl-hai-ta-don-A.jpg"  # ảnh mẫu không có máy tập, nếu không Flow chép luôn cái máy
 STAND = "same camera angle and same place as the second frame, "
 
 # slug: (chuyển động, sửa khung đầu, sửa khung cuối); "" = giữ đúng dáng của khung nam
@@ -157,7 +157,7 @@ def build(slugs, folder):
         files[f] = base64.b64encode((Path(folder) / f"{s}-{k}.jpg").read_bytes()).decode()
     return {
         "slugs": slugs, "n_img": n, "n_vid": v, "files": files,
-        "img": f"Generate exactly {n} separate images with Nano Banana, 16:9, 1 output each, do not make any video yet. Character reference: {REF} . Every image shows {WHO}. {' '.join(img)} {SCENE}",
+        "img": f"Generate exactly {n} separate images with Nano Banana, 16:9, 1 output each, do not make any video yet. Character reference: {REF} (take only the person from it, never its equipment). Every image shows {WHO}. {' '.join(img)} {SCENE}",
         "vid": f"Now generate exactly {v} videos with Veo 3.1 Lite, 4 seconds, 720p, 16:9, no audio, 1 output each, START FRAME AND END FRAME, using the images you just generated, unchanged. "
                f"Slow, controlled fitness demonstration going directly from the start pose to the end pose, starting to move right away, then holding still. {' '.join(vid)} "
                "Same woman, same outfit, correct anatomy, weights and bands stay in the hands, equipment stays planted, whole body inside the picture, locked static camera, no zoom, no cuts, "
