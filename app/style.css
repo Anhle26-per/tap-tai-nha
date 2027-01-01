@@ -1119,10 +1119,6 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
  .quick-strip img, .prev-ex-row img { height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--studio); }
 
 /* Thẻ tập yoga ngay */
-.quick-yoga { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; padding: 16px; border-radius: var(--radius); background: var(--tone); color: var(--ink); }
-.quick-yoga b { display: block; font-size: 19px; font-weight: 900; line-height: 1.15; letter-spacing: -.02em; }
-.quick-yoga span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.quick-yoga .btn { flex: none; background: var(--ink); border-color: var(--ink); color: #fff; border-radius: 22px; padding-inline: 18px; }
 .quick-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 14px -16px 8px; padding: 0 16px; }
 .quick-strip::-webkit-scrollbar { display: none; }
 .quick-strip button { flex: none; width: 104px; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 600; line-height: 1.25; cursor: pointer; display: grid; gap: 5px; align-content: start; }
@@ -1277,3 +1273,33 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 /* Ảnh nhỏ trong phòng tập */
 .pic { display: block; flex: none; overflow: hidden; border-radius: 12px; background: var(--studio); isolation: isolate; }
 .pic img { display: block; mix-blend-mode: multiply; filter: brightness(1.08); background: none !important; }
+
+/* Tập thêm, thử thách tuần, huy hiệu */
+.extra-card { margin: 20px 0 0; padding: 16px; border-radius: var(--radius); background: var(--surface); }
+.extra-card > b { display: block; font-size: 17px; font-weight: 800; }
+.extra-card > span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.extra-btns { display: flex; gap: 8px; margin-top: 12px; }
+.extra-btns .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
+.medal { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--cta-soft); color: var(--leaf); }
+.medal .ico-svg { width: 22px; height: 22px; }
+.chal { display: flex; align-items: center; gap: 14px; margin: 12px 0 0; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
+.chal-t { flex: 1; min-width: 0; }
+.chal-t span { display: block; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.chal-t b { display: block; font-size: 17px; font-weight: 800; line-height: 1.3; }
+.chal-bar { height: 8px; margin: 7px 0 5px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.chal-bar i { display: block; height: 100%; border-radius: 4px; background: var(--cta); transition: width .4s; }
+.chal.on .medal, .badge-cell.on .medal { background: var(--cta); color: var(--cta-ink); }
+.chal.on .medal .ico-svg { stroke-width: 3; }
+.badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; margin: 12px 0 0; padding: 18px 10px; border-radius: var(--radius); background: var(--surface); }
+.badge-cell { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.badge-cell .medal { width: 56px; height: 56px; margin-bottom: 5px; background: var(--surface-2); color: var(--text-2); }
+.badge-cell .medal .ico-svg { width: 26px; height: 26px; }
+.badge-cell b { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.badge-cell span { font-size: 13px; color: var(--text-2); }
+.win-rows { display: grid; gap: 12px; margin: 12px 0 0; text-align: left; }
+.win-rows > div { display: flex; align-items: center; gap: 12px; }
+.win-rows p { margin: 0; min-width: 0; }
+.win-rows b { display: block; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.win-rows span { display: block; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.qt-chips { margin-top: 12px; }
+.qt-instead { margin: 12px 0 4px; }

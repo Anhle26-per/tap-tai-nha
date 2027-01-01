@@ -6,6 +6,14 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2027-01-01 (khuya) — Tập nhanh, kỷ lục, huy hiệu, thử thách tuần (Claude, cache v29)
+- **Tập nhanh (`app/quick.js`, thuần hàm):** `QUICK.build(tuỳ chọn, catalog)` trả về động tác và chuỗi bước cho `startGuidedSequence`. Mỗi động tác chiếm đúng 60 giây, nên 5, 10, 15 phút luôn khớp. Bài một bên thì chia hai nửa, trừ các bài trong `ALTERNATE` (đổi bên liên tục). Chỉ dùng tay không hoặc 1 quả tạ, không cần ghế. Lựa chọn lần trước ở `S.quick`, buổi đã tập ở `S.extras[date]` với `kind: 'quick'`.
+- **Kỷ lục, huy hiệu, thử thách (`app/wins.js`, thuần hàm):** đều tính lại từ nhật ký. Kỷ lục là vượt mức tốt nhất của những ngày trước; buổi đầu của một bài chỉ làm mốc.
+- **Trạng thái mới:** `S.challenge[thứ 2] = { id, done }`, `S.badges[id] = lúc nhận`. Dữ liệu cũ không có vẫn chạy. `save()` tự gọi `checkWins()` sau 0,4 giây, không cần gọi tay; nơi nào tự hiện kết quả thì gọi `checkWins(true)`.
+- **Cấp của Lân** nay cộng thêm số thử thách đã xong.
+- **Thư viện ngoài:** đã xem trên GitHub (free-exercise-db, NoSleep.js và vài app tập mã nguồn mở), không cài gì: video của app đồng bộ hơn, giữ sáng màn hình đã có sẵn trong trình duyệt.
+- **Kiểm thử:** `node tools/test_quick.js`.
+
 ### 2027-01-01 (tối) — Làm lại giao diện, nhạc nền (Claude, cache v29)
 - **Vì sao:** người dùng chê giao diện cũ xấu và rối. Đã xem cách bố trí của khoảng 20 app tập luyện rồi làm lại; chỉ học cách sắp xếp, không lấy hình hay thương hiệu của app nào.
 - **Màn tập (`#train`, `TRN` trong `app.js`):** mỗi lúc một bài. Các hàm `trainOpen`, `trainGo`, `trainSync`, `trainClose`. Mở màn thì `pushState`, nên nút Back của Android đóng màn tập chứ không thoát app. Cặp superset tự qua lại (`trainAfterSet`).

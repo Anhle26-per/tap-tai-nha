@@ -16,6 +16,8 @@ Mở app: https://anhle26-per.github.io/tap-tai-nha/
 - **Tài khoản riêng (không bắt buộc)**: đăng ký bằng email và mật khẩu trong tab **Thêm** để lịch và nhật ký theo bạn sang máy khác. Hai máy cùng sửa thì app gộp lại; nhiều người dùng chung một máy thì dữ liệu và ảnh của mỗi người để riêng. Mất mạng vẫn tập và ghi bình thường, có mạng thì tự gửi tiếp. Có quên mật khẩu, đăng xuất và xóa hẳn tài khoản.
 - **Hôm nay**: dải 7 ngày trong tuần, tên buổi, người mẫu đang làm bài kế tiếp cùng Lân, nút **Vào buổi tập** và danh sách gọn các bài trong buổi. Nút gạt *1 quả tạ / Đủ dụng cụ*.
 - **Màn tập từng bài**: mỗi lúc một bài, người mẫu ở trên cùng. Hiệp đang làm có nút **− / +** cho số ký và số lần, một nút lớn **Xong hiệp** ở dưới; xong thì đồng hồ nghỉ tự chạy, rồi sang hiệp hoặc bài kế tiếp. Hết giờ có tiếng bíp (Android rung thêm). Ngày cardio có đồng hồ 40/20.
+- **Tập nhanh 5, 10, 15 phút**: hôm nào bận thì chọn số phút, vùng muốn tập, mức độ, có tạ hay không; app xếp bài và dẫn cả buổi bằng giọng nói, lịch chính giữ nguyên. Tự tránh chỗ đang đau và bài vừa tập lần trước.
+- **Kỷ lục, huy hiệu, thử thách tuần**: nâng nặng hơn hoặc nhiều lần hơn những buổi trước là app báo ngay và Lân ăn mừng. Mỗi tuần một thử thách nhỏ, làm xong thì Lân được cộng 1 buổi. Có 12 huy hiệu ở tab **Tiến độ**.
 - **Nhạc nền**: nhạc thiền cho yoga và giãn cơ, nhạc sôi động hoặc nhẹ nhàng lúc tập, tự nhỏ lại khi huấn luyện viên nói. Chọn loại nhạc, âm lượng hoặc tắt ở nút nốt nhạc hay tab **Thêm**. 12 bản của HoliznaCC0 trên freemusicarchive.org, giấy phép CC0.
 - **Huấn luyện viên giọng nói, lồng theo video**: mở một động tác là giọng hô theo đúng nhịp ("Hít vào, hạ xuống. Thở ra, đẩy lên. Một"), động tác chậm thì hô dài hơn. Giọng thu sẵn nam và nữ miền Nam, tiếng Việt hoặc tiếng Anh; còn đếm trọn hiệp (**Đếm giúp**), báo giờ nghỉ, nhắc kỹ thuật, dẫn thở cho yoga và giãn cơ. Bật tắt, chọn ngôn ngữ ở tab **Thêm**.
 - **Động tác nào cũng có video, đủ bản nam và bản nữ**: 464 video cho 151 bài tập, các động tác circuit và giãn cơ, và 72 tư thế yoga. App tự chọn người mẫu theo hồ sơ. Mỗi video chỉ khoảng 50 đến 500 KB, không tiếng, lặp liền mạch và **chỉ tải khi bạn mở động tác đó**; mất mạng thì app hiện ảnh. Thẻ Cardio và thẻ Giãn cơ có hàng hình nhỏ, chạm vào để xem video và lỗi cần tránh. Trình phát hợp nhất hỗ trợ **phát/tạm dừng (`⏸/▶`)**, tốc độ **`0.5× / 1× / 1.5×`**, **thanh tua `0–100%`**, chuyển nhanh sang ảnh **`2 tư thế`**, và tự dự phòng Canvas 60fps nếu thiếu video. Tôn trọng cài đặt giảm chuyển động của máy.
@@ -52,6 +54,7 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
   - **Giọng huấn luyện viên lồng theo video**: giọng thu sẵn nam và nữ miền Nam, hô "hít vào, thở ra" và đếm đúng nhịp chuyển động. 49 video bài tại nhà của nam được nối lại, hết bị nhảy hình khi lặp.
   - **Giao diện làm lại**: màn tập từng bài, trang Hôm nay ngắn hơn khoảng một nửa, người mẫu đứng thẳng trong nền app thay vì trong khung, một màu nhấn cam cho cả bản sáng và tối, phần cài đặt gom thành hàng gọn. Thay cho kiểu mỗi loại buổi một màu.
   - **Nhạc nền** cho yoga, giãn cơ và lúc tập.
+  - **Tập nhanh 5, 10, 15 phút**, **kỷ lục**, **12 huy hiệu** và **thử thách tuần**.
   - Nâng cache lên **`tap-den-tet-v29`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
@@ -108,6 +111,8 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
 | `app/coach.js`, `app/coach_data.js`, `app/coach_data_en.js` | Kịch bản của huấn luyện viên và lời đọc. Hai tệp lời sinh từ `data/coach.json` (Việt) và `data/coach_en.json` (Anh), **không sửa tay**. |
 | `app/voice.js`, `app/voice_data.js`, `app/audio/` | Phát giọng thu sẵn khớp nhịp video. `voice_data.js` và âm thanh sinh bằng `tools/voice/`, **không sửa tay**. Giọng tạo bằng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) v3 Turbo (Apache-2.0). |
 | `app/music.js`, `app/audio/music/` | Nhạc nền: 12 bản (khoảng 20 MB), chỉ tải bản đang phát. Chuẩn bị bằng `tools/music/pack.py`. |
+| `app/quick.js` | Xếp buổi tập nhanh ngoài lịch. |
+| `app/wins.js` | Tính kỷ lục, huy hiệu và thử thách tuần từ nhật ký. |
 | `app/generator.js` | Bộ tạo lịch tập tùy biến thuần hàm (`window.Generator`): phân bổ buổi, khối lượng tuần, thời gian, cá nhân hóa theo cơ thể & lựa chọn. |
 | `app/ics.js` | Xuất file lịch nhắc giờ tập (`.ics`, chuẩn RFC 5545, hỗ trợ `BYDAY` theo thứ tập) cho Lịch iPhone/Android. |
 | `app/programs.js` | Đăng ký chương trình (`Home / Gym / Yoga`) và `EquipmentResolver` tự thích nghi theo dụng cụ thiếu. |

@@ -136,7 +136,10 @@
       limitations: [], focus: [], excluded: [], stepsTarget: null,
     },
     programs: { activeId: 'tet-2027', items: {} },
-    extras: {},       // date -> [{ kind: 'yoga', minutes, poses, goal, at }]: buổi tập lẻ ngoài lịch
+    extras: {},       // date -> [{ kind: 'yoga' | 'quick', minutes, ..., at }]: buổi tập lẻ ngoài lịch
+    quick: {},        // lựa chọn lần trước của Tập nhanh: { minutes, focus, equip, level, quiet }
+    challenge: {},    // thứ 2 của tuần -> { id, done }: thử thách tuần, done là lúc đạt
+    badges: {},       // id huy hiệu -> lúc nhận
     buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
     coach: { ...COACH_DEFAULT },     // huấn luyện viên giọng nói (giọng đã chọn lưu riêng từng máy, xem coach.js)
     music: { ...MUSIC_DEFAULT },     // nhạc nền, xem music.js
@@ -171,7 +174,7 @@
     out.skipped = Object.assign({}, (st && st.skipped) || {});
     out.nutrition = Object.assign({}, (st && st.nutrition) || {});
     out.notes = Object.assign({}, (st && st.notes) || {});
-    out.extras = Object.assign({}, (st && st.extras) || {});
+    ['extras', 'quick', 'challenge', 'badges'].forEach(k => { out[k] = Object.assign({}, (st && st[k]) || {}); });
     return out;
   };
   const loadState = () => {
@@ -213,7 +216,8 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
     catch (e) { toast('Không lưu được dữ liệu: bộ nhớ trình duyệt bị đầy hoặc bị chặn'); }
   };
-  const save = () => { persist(); if (ACC) ACC.touch(); };
+  let winTimer = 0;
+  const save = () => { persist(); if (ACC) ACC.touch(); clearTimeout(winTimer); winTimer = setTimeout(() => checkWins(), 400); };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   // ===================== Đa chương trình & getDay() =====================
@@ -1683,33 +1687,89 @@
     $('#sheet').scrollTop = fresh ? 0 : top;
   }
   function endQuickYoga(q, run) {
-    const minutes = Math.max(1, Math.round(run.secs / 60)), date = todayISO();
+    const minutes = Math.max(1, Math.round(run.secs / 60));
     if (run.did * 2 < run.total) { toast(run.did ? 'Tập chưa được nửa buổi nên không ghi lại' : 'Đã dừng buổi yoga'); return; }
-    (S.extras[date] || (S.extras[date] = [])).push({ kind: 'yoga', minutes, poses: run.did, goal: q.goal, at: Date.now() });
+    addExtra({ kind: 'yoga', minutes, poses: run.did, goal: q.goal });
+    extraSummary('Xong buổi yoga!', 'yoga', [[`${minutes} phút`, 'Thời gian tập'], [run.did, 'Lượt giữ tư thế']]);
+  }
+
+  // ---------- Tập nhanh 5, 10, 15 phút: xếp bài ở quick.js, chạy bằng đồng hồ dẫn bài ----------
+  const QT = window.QUICK, QT_LEVELS = [['beginner', 'Dễ'], ['novice', 'Vừa'], ['intermediate', 'Khó']];
+  const qt = { seed: 1, pregnant: false, plan: null };
+  function qtOptions() {
+    const prof = S.profile || {}, last = Object.keys(S.extras).sort().reverse().flatMap(d => S.extras[d] || []).find(x => x && x.kind === 'quick');
+    return Object.assign({ minutes: 10, focus: 'full', equip: 'none', level: prof.level || 'beginner', quiet: false }, S.quick, { seed: qt.seed, age: parseNum(prof.age), limitations: prof.limitations || [], excluded: prof.excluded || [], recent: (last && last.moves) || [] });
+  }
+  function openQuickTrain(fresh) {
+    if (fresh) { qt.seed = Date.now() % 1000000; qt.pregnant = false; }
+    const d = qt.plan = QT.build(qtOptions(), CATALOG), sh = QT.SHAPE[d.minutes], top = $('#sheet').scrollTop;
+    const chip = (act, on, txt) => `<button type="button" class="chip" data-action="${act}" aria-pressed="${on}">${txt}</button>`;
+    openSheet(`<h3>Tập nhanh</h3>
+      <div class="muted small">Một buổi lẻ, lịch đang dùng giữ nguyên.</div>
+      <div class="wiz-field"><span>Bạn có bao lâu?</span>${minutesSeg(QT.MINUTES, d.minutes, 'qt-min')}</div>
+      <div class="wiz-field"><span>Muốn tập vùng nào?</span><div class="goal-grid">${Object.entries(QT.FOCUS).map(([id, f]) => `<button type="button" class="goal-card" data-action="qt-focus" data-val="${id}" aria-pressed="${d.focus === id}"><b>${f.label}</b><span>${f.sub}</span></button>`).join('')}</div></div>
+      <div class="wiz-field"><span>Mức độ</span><div class="seg">${QT_LEVELS.map(([id, t]) => `<button type="button" data-action="qt-level" data-val="${id}" aria-pressed="${d.level === id}">${t}</button>`).join('')}</div></div>
+      <div class="chip-wrap qt-chips">${chip('qt-equip', d.equip === 'dumbbell', 'Có 1 quả tạ')}${chip('qt-quiet', d.quiet, 'Không nhảy')}${S.profile && S.profile.gender === 'female' ? chip('qt-preg', qt.pregnant, 'Mình đang mang thai') : ''}</div>
+      ${qt.pregnant ? '<div class="warn-box">Đang mang thai thì nên hỏi bác sĩ trước khi tập. App không xếp buổi tập nhanh cho giai đoạn này để bạn được an toàn.</div>' : `
+      <div class="quick-strip" aria-label="Các động tác trong buổi">${d.moves.map(k => `<button type="button" data-action="open-ex" data-name="${esc(k)}"><i class="pic">${exThumb(k)}</i><span>${esc(k)}</span></button>`).join('')}</div>
+      <div class="muted small">Khởi động 1 phút, ${sh.moves} động tác${sh.rounds > 1 ? ` lặp ${sh.rounds} vòng` : ''}${sh.stretch ? `, giãn cơ ${sh.stretch} phút` : ''}. Mỗi lượt tập ${d.work} giây rồi nghỉ.${d.equip === 'dumbbell' ? ' Chọn tạ nhẹ hơn bình thường một chút.' : ''}</div>`}
+      <div class="actions">
+        ${qt.pregnant ? '' : `<button type="button" class="btn primary" data-action="qt-start" ${d.steps.length ? '' : 'disabled'}>Bắt đầu</button>
+        <button type="button" class="btn" data-action="qt-reroll">Đổi bộ động tác</button>`}
+        <button type="button" class="btn ghost" data-action="close-sheet">Để sau</button>
+      </div>`);
+    $('#sheet').scrollTop = fresh ? 0 : top;
+  }
+  function qtSet(patch) { buzz(10); Object.assign(S.quick, patch); save(); openQuickTrain(); }
+  function startQuickTrain() {
+    const d = qt.plan;
+    if (qt.pregnant || !d || !d.steps.length) return;
+    closeSheet(); unlockAudio(); stopRest();
+    const all = new Set(d.steps.filter(s => s.kind === 'work').map(s => s.item)), did = new Set(), missed = new Set();
+    const end = () => {
+      const n = [...did].filter(i => !missed.has(i)).length;
+      keepAwake(false);
+      if (n * 2 < all.size) { toast(n ? 'Tập chưa được nửa buổi nên không ghi lại' : 'Đã dừng buổi tập nhanh'); rerender(); return; }
+      const minutes = Math.max(1, Math.round(d.minutes * n / all.size));
+      addExtra({ kind: 'quick', minutes, moves: d.moves, focus: d.focus });
+      extraSummary('Xong buổi tập nhanh!', 'full', [[`${minutes} phút`, 'Thời gian tập'], [n, 'Lượt đã làm']]);
+    };
+    startGuidedSequence(d.steps, 'Xong buổi tập nhanh!', {
+      onStep(ph, skipped) { if (ph.kind === 'work') (skipped ? missed : did).add(ph.item); },
+      onDone: end, onStop: end,
+    });
+  }
+  function addExtra(x) {
+    const date = todayISO();
+    (S.extras[date] || (S.extras[date] = [])).push({ ...x, at: Date.now() });
     save(); rerender();
-    openSheet(`<div class="sum-stage" data-tone="yoga">${buddyCanvas('cheer,dance,laugh', 'sum-buddy')}</div>
-      <h3 class="sum-title">Xong buổi yoga!</h3>
+  }
+  function extraSummary(title, tone, tiles) {
+    const wins = checkWins(true);
+    openSheet(`<div class="sum-stage" data-tone="${tone}">${buddyCanvas('cheer,dance,laugh', 'sum-buddy')}</div>
+      <h3 class="sum-title">${title}</h3>
       <div class="muted sum-sub">Đã ghi thêm vào hôm nay. Lịch đang dùng không thay đổi.</div>
-      <div class="summary-grid">
-        <div class="summary-tile"><b>${minutes} phút</b><span>Thời gian tập</span></div>
-        <div class="summary-tile"><b>${run.did}</b><span>Lượt giữ tư thế</span></div>
-      </div>
+      <div class="summary-grid">${tiles.map(([v, k]) => `<div class="summary-tile"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      ${winRows(todayISO(), wins)}
       <div class="actions"><button type="button" class="btn primary" data-action="high-five">Đập tay với ${esc(buddyName())}</button></div>`);
     BUDDY.sync($('.sum-stage')); BUDDY.confetti();
   }
+
   const extraYoga = date => (S.extras[date] || []).filter(x => x && x.kind === 'yoga');
   const yogaMinutesOn = date => {
     const s = S.logs[date] && S.logs[date].done ? sessionFor(date) : null;
     return extraYoga(date).reduce((t, x) => t + (x.minutes || 0), 0) + (s && s.day && s.day.kind === 'yoga' && !s.rest ? s.day.estimatedMinutes : 0);
   };
-  function renderQuickYoga(date) {
-    if (!YOGA) return '';
-    const ex = extraYoga(date), total = ex.reduce((t, x) => t + (x.minutes || 0), 0);
-    const isToday = date === todayISO();
+  // Buổi lẻ ngoài lịch: tập nhanh hoặc yoga
+  function renderExtras(date) {
+    const ex = (S.extras[date] || []).filter(Boolean), isToday = date === todayISO();
     if (!isToday && !ex.length) return '';
-    return `<div class="quick-yoga" data-tone="yoga">
-      <div><b>${ex.length ? `Đã tập thêm ${total} phút yoga` : 'Tập yoga ngay'}</b><span>${ex.length ? (ex.length > 1 ? `${ex.length} buổi lẻ, ngoài lịch` : 'Buổi lẻ, ngoài lịch') : '15 đến 60 phút, lịch đang dùng giữ nguyên'}</span></div>
-      ${isToday ? `<button type="button" class="btn" data-action="quick-yoga">${ex.length ? 'Tập nữa' : 'Chọn buổi'}</button>` : ''}
+    const sum = k => ex.filter(x => x.kind === k).reduce((t, x) => t + (x.minutes || 0), 0), q = sum('quick'), y = sum('yoga');
+    const did = [q ? `${q} phút tập nhanh` : '', y ? `${y} phút yoga` : ''].filter(Boolean).join(' và ');
+    return `<div class="extra-card">
+      <b>${did ? `Đã tập thêm ${did}` : 'Tập thêm ngoài lịch'}</b>
+      ${did ? '' : '<span>Hôm nào bận, 5 phút cũng tính. Lịch đang dùng giữ nguyên.</span>'}
+      ${isToday ? `<div class="extra-btns"><button type="button" class="btn" data-action="qt-open">${UI.icon('bolt')} Tập nhanh</button>${YOGA ? `<button type="button" class="btn" data-action="quick-yoga">${UI.icon('lotus')} Yoga</button>` : ''}</div>` : ''}
     </div>`;
   }
 
@@ -1891,7 +1951,7 @@
   const LEVEL_SESSIONS = 4;
   const OUTFITS = [{ at: 0, name: 'Linh thú nhỏ' }, { at: 8, name: 'Sừng phát sáng' }, { at: 24, name: 'Hào quang vàng' }];
   function buddyStats() {
-    const n = Object.values(S.logs).filter(l => l && l.done).length + Object.values(S.extras || {}).reduce((t, x) => t + (Array.isArray(x) ? x.length : 0), 0);
+    const n = Object.values(S.logs).filter(l => l && l.done).length + Object.values(S.extras || {}).reduce((t, x) => t + (Array.isArray(x) ? x.length : 0), 0) + challengeWins();
     const stage = OUTFITS.filter(o => n >= o.at).length;
     const into = n % LEVEL_SESSIONS;
     return { n, stage, into, level: 1 + Math.floor(n / LEVEL_SESSIONS), left: LEVEL_SESSIONS - into };
@@ -1907,6 +1967,105 @@
     if (day.kind === 'yoga') return 'yoga';
     const find = t => (/toàn thân|full/i.test(t) ? 'full' : /cardio/i.test(t) ? 'cardio' : /đẩy|ngực/i.test(t) ? 'push' : /kéo|lưng/i.test(t) ? 'pull' : /chân|mông|dưới/i.test(t) ? 'legs' : /tay|vai|trên/i.test(t) ? 'arms' : '');
     return find(day.session || '') || find(day.title || '') || 'cardio';
+  }
+
+  // ---------- Kỷ lục, huy hiệu, thử thách tuần (cách tính ở wins.js) ----------
+  const WIN = window.WINS;
+  function setRows(before) {
+    const rows = [];
+    Object.keys(S.logs).forEach(d => {
+      const log = S.logs[d];
+      if (!log || !log.ex || (before && d >= before)) return;
+      const day = getDay(log.src);
+      Object.entries(log.ex).forEach(([i, e]) => {
+        if (!e || !e.sets) return;
+        const b = day && day.blocks ? day.blocks[i] : null;
+        e.sets.filter(x => x && x.ok).forEach(x => {
+          const v = e.name ? e : (b && b.type === 'exercise' ? b[x.m] : null);
+          if (v && v.name) rows.push({ date: d, name: v.name, w: x.w, r: x.r, hold: v.reps_mode === 'hold_sec' });
+        });
+      });
+    });
+    return rows;
+  }
+  const recText = x => (x.kind === 'w' ? `${fmt(x.w)} kg` : `${x.w ? `${fmt(x.w)} kg, ` : ''}${fmt(x.r)} ${x.hold ? 'giây' : 'lần'}`);
+  const recGain = x => (x.kind === 'w' ? `hơn ${fmt(Math.round((x.w - x.from.w) * 100) / 100)} kg` : `hơn ${fmt(x.r - x.from.r)} ${x.hold ? 'giây' : 'lần'}`);
+  function maxStreak() {
+    const r = activeRange(todayISO()), t = todayISO();
+    let best = 0, cur = 0, real = 0;
+    for (let d = r.start; d <= t && d <= r.end; d = addDays(d, 1)) {
+      const st = dayStatus(d);
+      if (st === 'done') real++;
+      if (st === 'done' || st === 'rest') { cur++; if (real) best = Math.max(best, cur); } else if (d !== t) { cur = 0; real = 0; }
+    }
+    return best;
+  }
+  const challengeWins = () => Object.values(S.challenge).filter(x => x && x.done).length;
+  function winStats() {
+    const ex = Object.values(S.extras).flat().filter(Boolean), done = Object.keys(S.logs).filter(d => S.logs[d] && S.logs[d].done);
+    return {
+      sessions: done.length + ex.length, streak: maxStreak(), records: WIN.records(setRows()).length, quick: ex.filter(x => x.kind === 'quick').length, challenges: challengeWins(),
+      yogaMin: [...new Set([...done, ...Object.keys(S.extras)])].reduce((t, d) => t + yogaMinutesOn(d), 0), volume: Object.keys(S.logs).reduce((t, d) => t + sessionVolume(d).volumeKg, 0),
+    };
+  }
+  const weekCtx = days => ({ place: placeOf(programForDate(todayISO())), planned: days.filter(d => { const s = sessionFor(d); return s && !s.rest; }).length });
+  // Thử thách của tuần này. Chốt lại từ lần mở đầu tiên để dời buổi giữa tuần không làm đổi thử thách
+  function challengeNow() {
+    const mon = mondayOf(todayISO()), days = weekDates(todayISO());
+    let c = S.challenge[mon];
+    if (!c || !WIN.CHALLENGES[c.id]) { c = S.challenge[mon] = { id: WIN.pickChallenge(mon, weekCtx(days)) }; persist(); }
+    const def = WIN.CHALLENGES[c.id], ex = days.flatMap(d => S.extras[d] || []).filter(Boolean);
+    const have = {
+      sessions: () => days.filter(d => S.logs[d] && S.logs[d].done).length,
+      sets: () => days.reduce((t, d) => t + sessionVolume(d).setsDone, 0),
+      quick: () => ex.filter(x => x.kind === 'quick').length,
+      yoga: () => days.reduce((t, d) => t + yogaMinutesOn(d), 0),
+      protein: () => days.filter(d => S.nutrition[d] && S.nutrition[d].protein >= goalsFor(d).protein).length,
+      water: () => days.filter(d => S.nutrition[d] && S.nutrition[d].water >= goalsFor(d).water).length,
+    }[c.id]();
+    return { ...def, id: c.id, mon, done: c.done || 0, have: c.done ? def.need : Math.min(def.need, have) };
+  }
+  function renderChallenge() {
+    const c = challengeNow();
+    return `<div class="chal ${c.done ? 'on' : ''}">
+      <i class="medal">${UI.icon(c.done ? 'check' : 'target')}</i>
+      <div class="chal-t"><span>Thử thách tuần này</span><b>${c.title}</b>
+        <div class="chal-bar" role="img" aria-label="${c.have} trên ${c.need} ${c.unit}"><i style="width:${Math.round(c.have / c.need * 100)}%"></i></div>
+        <span>${c.done ? `Xong rồi, ${esc(buddyName())} được cộng 1 buổi.` : `${fmt(c.have)}/${c.need} ${c.unit}`}</span></div>
+      ${c.done || c.have ? '' : '<button type="button" class="link" data-action="chal-swap">Đổi</button>'}
+    </div>`;
+  }
+  /* Xét xem vừa đạt gì mới. Gọi sau mỗi lần lưu; quiet: nơi gọi tự hiện kết quả nên không bật thông báo. */
+  function checkWins(quiet) {
+    clearTimeout(winTimer);
+    const c = challengeNow(), got = { challenge: null, badges: [] };
+    if (!c.done && c.have >= c.need) { S.challenge[c.mon].done = Date.now(); got.challenge = c; }
+    WIN.badges(winStats(), S.badges).forEach(b => { if (b.on && !S.badges[b.id]) { S.badges[b.id] = Date.now(); got.badges.push(b); } });
+    if (got.challenge || got.badges.length) { persist(); if (ACC) ACC.touch(); }
+    const box = $('#challenge-box');
+    if (box) box.innerHTML = renderChallenge();
+    if (!quiet && (got.challenge || got.badges.length)) {
+      toast([Date.now() - prSay.at < 3000 ? prSay.txt : '', got.challenge ? 'Xong thử thách tuần!' : '', got.badges.length ? `Huy hiệu mới: ${got.badges.map(b => b.name).join(', ')}` : ''].filter(Boolean).join(' '), 4200);
+      if (!iv.on && !TRN.on && !$('#overlay').classList.contains('open')) BUDDY.confetti();
+    }
+    return got;
+  }
+  const medal = b => `<div class="badge-cell ${b.on ? 'on' : ''}"><i class="medal">${UI.icon(b.icon)}</i><b>${b.name}</b><span>${b.on ? 'Đã có' : `${fmt(Math.floor(b.have))}/${fmt(b.need)}`}</span></div>`;
+  // Kỷ lục và phần thưởng vừa đạt, hiện trong bảng chúc mừng
+  function winRows(date, got) {
+    const rows = WIN.records(setRows()).filter(x => x.date === date).map(x => ['trophy', `Kỷ lục ${esc(x.name)}`, `${recText(x)}, ${recGain(x)} so với trước`]);
+    if (got && got.challenge) rows.push(['target', 'Xong thử thách tuần', `${got.challenge.title}. ${esc(buddyName())} được cộng 1 buổi.`]);
+    ((got && got.badges) || []).forEach(b => rows.push([b.icon, 'Huy hiệu mới', b.name]));
+    return rows.length ? `<div class="win-rows">${rows.map(([ic, t, sub]) => `<div><i class="medal">${UI.icon(ic)}</i><p><b>${t}</b><span>${sub}</span></p></div>`).join('')}</div>` : '';
+  }
+  let allBadges = false, prSay = { txt: '', at: 0 };       // kỷ lục vừa báo, để thông báo huy hiệu không che mất
+  function renderWins() {
+    const list = WIN.badges(winStats(), S.badges), on = list.filter(b => b.on).sort((a, b) => b.at - a.at), off = list.filter(b => !b.on).sort((a, b) => b.have / b.need - a.have / a.need);
+    const show = allBadges ? [...on, ...off] : [...on.slice(0, 3), ...off].slice(0, 6), recs = WIN.records(setRows()).slice(-3).reverse();
+    return `<h2>Thành tích</h2><div id="challenge-box">${renderChallenge()}</div>
+      ${recs.length ? `<div class="card win-rows">${recs.map(x => `<div><i class="medal">${UI.icon('trophy')}</i><p><b>${esc(x.name)}</b><span>${recText(x)}, ${recGain(x)} so với trước, ngày ${dm(x.date)}</span></p></div>`).join('')}</div>` : ''}
+      <div class="badge-grid">${show.map(medal).join('')}</div>
+      <div class="ses-links"><button type="button" class="link" data-action="badges-all" aria-expanded="${allBadges}">${allBadges ? 'Thu gọn' : `Xem cả ${list.length} huy hiệu, đã có ${on.length}`}</button></div>`;
   }
 
   // ---------- Trò chuyện với linh thú (câu trả lời nằm ở buddy-chat.js, chạy ngay trong máy) ----------
@@ -2296,7 +2455,8 @@
     }
 
     if (isToday) h += renderMissedBanner(date);
-    h += renderQuickYoga(date);
+    h += renderExtras(date);
+    if (isToday) h += `<div id="challenge-box">${renderChallenge()}</div>`;
     h += `<div id="nutri-section">${renderNutrition(date)}</div>`;
     h += `<div id="habits-section">${renderHabits(date)}</div>`;
     if (!isRestDay) h += `<div id="note-section">${renderSessionNote(date)}</div>`;
@@ -2822,7 +2982,7 @@
       <div class="reason-row">
         <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="busy" aria-pressed="${skipReason === 'busy'}">Bận đột xuất</button>
         <button type="button" class="reason-btn" data-action="skip-reason" data-date="${date}" data-reason="tired" aria-pressed="${skipReason === 'tired'}">Mệt, cần nghỉ</button>
-      </div>`;
+      </div>${isToday && skipReason !== 'tired' ? `<button type="button" class="btn block qt-instead" data-action="qt-open">${UI.icon('bolt')} Có 5 đến 15 phút? Tập nhanh</button>` : ''}`;
     opts.forEach(o => {
       html += `<div class="opt-card ${o.best ? 'best' : ''}">
         <div class="opt-head"><span>${esc(o.title)}</span>${o.badge ? `<span class="badge accent">${esc(o.badge)}</span>` : ''}</div>
@@ -3111,6 +3271,7 @@
     const doneWorkouts = wd.filter(d => S.logs[d] && S.logs[d].done && sessionFor(d) && !sessionFor(d).rest).length;
     const totalVol = Math.round(wd.reduce((sum, d) => sum + sessionVolume(d).volumeKg, 0) * 10) / 10;
     const yogaMin = wd.reduce((sum, d) => sum + yogaMinutesOn(d), 0);
+    const quickMin = wd.flatMap(d => S.extras[d] || []).filter(x => x && x.kind === 'quick').reduce((sum, x) => sum + (x.minutes || 0), 0);
     const inYoga = placeOf(programForDate(t)) === 'yoga';
     const nutriDays = wd.map(d => S.nutrition[d]).filter(n => n && (n.protein > 0 || n.water > 0));
     const avgP = nutriDays.length ? Math.round(nutriDays.reduce((s, n) => s + (n.protein || 0), 0) / nutriDays.length) : 0;
@@ -3123,7 +3284,7 @@
         ${inYoga ? `<div class="weekly-item"><b>${yogaMin} phút</b><span>Thời gian yoga</span></div>` : `<div class="weekly-item"><b>${totalVol ? fmt(totalVol) + ' kg' : '0 kg'}</b><span>Khối lượng tạ</span></div>`}
         <div class="weekly-item"><b>${nutriTxt}</b><span>Đạm / nước mỗi ngày</span></div>
       </div>
-      ${!inYoga && yogaMin ? `<div class="muted small" style="margin-top:10px">Tập yoga thêm ${yogaMin} phút.</div>` : ''}
+      ${(!inYoga && yogaMin) || quickMin ? `<div class="muted small" style="margin-top:10px">Tập thêm ${[quickMin ? `${quickMin} phút tập nhanh` : '', !inYoga && yogaMin ? `${yogaMin} phút yoga` : ''].filter(Boolean).join(' và ')}.</div>` : ''}
     </div>`;
   }
 
@@ -3181,6 +3342,7 @@
         <div class="tile"><div class="v">${Object.keys(S.photos).filter(d => S.photos[d]).length}/${Math.max(1, plannedPhotoDates.length)}</div><div class="k">Lần chụp ảnh</div></div>
       </div>`;
 
+    h += renderWins();
     h += renderWeeklyReview(t);
     h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg', goals.weight, range)}</div>`;
     h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist, range)}</div>`;
@@ -3940,6 +4102,7 @@
   }
 
   function openSummarySheet(date) {
+    const got = checkWins(true);
     const s = sessionFor(date);
     const st = sessionVolume(date);
     const streak = calcStreak(todayISO());
@@ -3959,6 +4122,7 @@
         <div class="summary-tile"><b>${streak} ngày</b><span>Chuỗi không bỏ buổi</span></div>
         <div class="summary-tile"><b>${score}/4</b><span>Điểm ngày</span></div>
       </div>
+      ${winRows(date, got)}
       <div class="actions"><button type="button" class="btn primary" data-action="high-five">Đập tay với ${esc(buddyName())}</button></div>`);
     BUDDY.sync(document.querySelector('.sum-stage'));
   }
@@ -4039,6 +4203,17 @@
         break;
       }
       case 'quick-yoga': openQuickYoga(true); break;
+      case 'qt-open': openQuickTrain(true); break;
+      case 'qt-min': qtSet({ minutes: +el.dataset.val }); break;
+      case 'qt-focus': qtSet({ focus: el.dataset.val }); break;
+      case 'qt-level': qtSet({ level: el.dataset.val }); break;
+      case 'qt-equip': qtSet({ equip: S.quick.equip === 'dumbbell' ? 'none' : 'dumbbell' }); break;
+      case 'qt-quiet': qtSet({ quiet: !S.quick.quiet }); break;
+      case 'qt-preg': qt.pregnant = !qt.pregnant; openQuickTrain(); break;
+      case 'qt-reroll': buzz(10); qt.seed += 137; openQuickTrain(); break;
+      case 'qt-start': startQuickTrain(); break;
+      case 'chal-swap': { const c = challengeNow(); if (c.done) break; S.challenge[c.mon] = { id: WIN.pickChallenge(c.mon, weekCtx(weekDates(todayISO())), c.id) }; save(); checkWins(); break; }
+      case 'badges-all': allBadges = !allBadges; rerender(); break;
       case 'quick-min': quick.minutes = +el.dataset.val; openQuickYoga(); break;
       case 'quick-level': quick.level = el.dataset.val; openQuickYoga(); break;
       case 'quick-goal': quick.goal = el.dataset.val; openQuickYoga(); break;
@@ -4683,11 +4858,17 @@
     updateBlock(date, i);
     updateSessionBar(date);
     const doneCount = entry.sets.filter(x => x.ok).length;
+    // Kỷ lục vừa lập ở đúng hiệp này (hiệp sau cùng mức thì không báo lại)
+    const mine = { date, name: v.name, w: set.w, r: set.r, hold: v.reps_mode === 'hold_sec' }, old = setRows(date).filter(x => x.name === v.name);
+    const others = entry.sets.filter((x, n) => x.ok && n !== k).map(x => ({ ...mine, w: x.w, r: x.r }));
+    const pr = WIN.records([...old, mine])[0], had = WIN.records([...old, ...others]).some(x => x.date === date);
+    const prTxt = pr && pr.date === date && !had ? `Kỷ lục mới: ${recText(pr)}, ${recGain(pr)}!` : '';
+    if (prTxt) { prSay = { txt: prTxt, at: Date.now() }; buzz([60, 60, 60, 60, 200]); setTimeout(() => { const cv = $('#trn-stage [data-buddy]'); if (cv && TRN.on) BUDDY.react(cv, 'cheer'); }, 50); }
     trainAfterSet(i, v, doneCount >= v.sets);
     if (v.superset_with_next) {
       const nx = s.day.blocks[i + 1];
       if (nx && nx[mode]) HLV.saySuperset(nx[mode].name);
-      toast(`Làm liền: ${nx && nx[mode] ? nx[mode].name : 'bài kế'}`);
+      toast(`${prTxt ? `${prTxt} ` : ''}Làm liền: ${nx && nx[mode] ? nx[mode].name : 'bài kế'}`, prTxt ? 4200 : 2600);
     } else if (doneCount < v.sets) {
       startRest(secondsOf(v.rest), `Nghỉ · tiếp theo hiệp ${doneCount + 1}/${v.sets} ${v.name}`, { name: v.name, set: doneCount + 1, sets: v.sets, reps: v.reps_mode === 'reps' ? Number(v.reps_max) || 0 : 0 });
     } else {
@@ -4695,6 +4876,7 @@
       const nextName = nx ? (nx.type === 'exercise' ? nx[mode].name : (nx.type === 'abs' ? 'Bụng' : 'Circuit')) : 'giãn cơ';
       startRest(secondsOf(v.rest), `Xong bài! Tiếp theo: ${nextName}`, { done: true, next: nextName });
     }
+    if (prTxt && !v.superset_with_next) toast(prTxt, 4200);
   }
 
   function onSetLR(el) {
@@ -5112,6 +5294,8 @@
     if (api.enabled) ACC = api;
   }
 
+  // Huy hiệu đủ điều kiện từ trước khi có mục này thì ghi nhận lặng lẽ, khỏi bật thông báo lúc đang bấm việc khác
+  if (!Object.keys(S.badges).length) checkWins(true);
   go('today', todayISO());
   if (ACC) {
     if (ACC.user) ACC.sync();
