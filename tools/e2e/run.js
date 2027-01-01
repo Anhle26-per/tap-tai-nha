@@ -82,7 +82,7 @@ function serve(state) {
       if (o.fresh !== false) {
         await cmd('Page.navigate', { url: 'about:blank' }); await cmd('Storage.clearDataForOrigin', { origin: base, storageTypes: 'all' });
         await cmd('Page.navigate', { url: base + '/manifest.webmanifest' }); await until(`location.origin==='${base}'`, 'mở trang');
-        const raw = o.raw !== undefined ? o.raw : JSON.stringify({ v: 1, theme: o.theme || 'light', profile: { gender: 'male' }, ...(o.state || {}) });
+        const raw = o.raw !== undefined ? o.raw : JSON.stringify({ v: 1, theme: o.theme || 'light', profile: { gender: 'male' }, guide: { hi: 1, today: 1, train: 1, set: 1 }, ...(o.state || {}) });
         await ev(`localStorage.clear();${raw === null ? '' : `localStorage.setItem('tlt_state_v1',${JSON.stringify(raw)})`}`);
       }
       const src = `window.ACCOUNT_CONFIG0=1;{const c=${JSON.stringify({ apiKey: 'k', projectId: 'p', authUrl: FB, tokenUrl: FB, firestoreUrl: FB, circles: !!o.circles })};Object.defineProperty(window,'ACCOUNT_CONFIG',{get:()=>c,set(){}});}

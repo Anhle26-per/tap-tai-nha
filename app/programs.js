@@ -12,8 +12,8 @@
       id: 'tet-2027',
       status: 'active',
       category: 'home',
-      title: 'Tập tại nhà đến Tết 2027',
-      subtitle: '55 ngày · Thân trên, tay, bụng & chân vừa phải',
+      title: 'Tập tại nhà',
+      subtitle: 'Tay không, tạ đơn, tạ đòn hoặc dây. Chọn số ngày và mục tiêu của bạn',
       genders: ['male', 'female'],
       equipmentPool: [
         { id: 'dumbbell', label: '1 quả tạ đơn' },

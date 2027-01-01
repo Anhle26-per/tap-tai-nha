@@ -60,8 +60,8 @@
       ? `RRULE:FREQ=WEEKLY;BYDAY=${[...new Set(opts.byDays.map(Number))].filter(n => n >= 0 && n <= 6).map(n => ICS_DOW[n]).join(',')};UNTIL=${endCompact}T235959`
       : `RRULE:FREQ=DAILY;UNTIL=${endCompact}T235959`;
     const durationMin = Number(opts.minutes) > 0 ? Math.round(Number(opts.minutes)) : 45;
-    const title = escapeICS(opts.title || 'Tập đến Tết 🏋️');
-    const desc = escapeICS(opts.description || 'Mở app Tập đến Tết để xem buổi tập hôm nay, ghi tạ và tích đủ đạm/nước.');
+    const title = escapeICS(opts.title || 'Tập cùng Tin 🏋️');
+    const desc = escapeICS(opts.description || 'Mở app Tập cùng Tin để xem buổi tập hôm nay, ghi tạ và tích đủ đạm/nước.');
     const now = new Date();
     const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
     const dtStart = `${safeStart}T${pad(hh)}${pad(mm)}00`;
@@ -98,7 +98,7 @@
     const file = new File([ics], filename, { type: 'text/calendar;charset=utf-8' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: opts.title || 'Lịch nhắc Tập đến Tết' });
+        await navigator.share({ files: [file], title: opts.title || 'Lịch nhắc Tập cùng Tin' });
         return true;
       }
     } catch (e) {

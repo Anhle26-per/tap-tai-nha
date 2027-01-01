@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 global.window = {};
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
 new Function('window', read('buddy-chat.js'))(window);
-const base = { name: 'Lân', call: '', h: 9, status: 'todo', title: 'Tay', leftItems: 6, canGo: true, next: '', tet: 43, water: 500, waterGoal: 2000, protein: 40, proteinGoal: 100, n: 3, level: 1, left: 1 };
+const base = { name: 'Tin', call: '', h: 9, status: 'todo', title: 'Tay', leftItems: 6, canGo: true, next: '', tet: 43, water: 500, waterGoal: 2000, protein: 40, proteinGoal: 100, n: 3, level: 1, left: 1 };
 let bad = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { bad++; console.log('LỖI:', msg); } };
 // Mọi động tác Lân làm phải có thật
@@ -19,7 +19,7 @@ const T = [
   ['đau ngực quá', /115/], ['muốn chết', /115/], ['mình muốn chết', /115/], ['mệt muốn chết', /nghỉ|Uống|nhẹ/], ['cười muốn chết', /Hí/], ['đau vai', /Đổi bài/], ['tập ở đâu', null], ['hôm nay tập gì?', /buổi Tay/], ['còn mấy ngày nữa tết', /43 ngày/],
   ['cảm ơn nha', /Có gì đâu/], ['mình bị cảm', /nghỉ tập/], ['bạn là ai', /kỳ lân/], ['uống nước', /1500 ml/], ['đói quá', /60 g/], ['có', /Rồi|Ok|Hihi/], ['bạn có biết lái máy bay hông', /hiểu|rành/], ['lộn nhào đi', /hấp/], ['', /hiểu|rành/],
   ['mình không buồn', /ngon lành|yên tâm|phong độ/], ['hết mệt rồi', /ngon lành|yên tâm|phong độ/], ['minh khong dau nua', /ngon lành|yên tâm|phong độ/], ['tui đâu có giận đâu', /ngon lành|yên tâm|phong độ/], ['mình không khoẻ', /Kể mình|Có mình/], ['mình không vui', /Kể mình|Có mình/],
-  ['bạn có buồn không', /ổn hết|Hơi hơi|khỏe re/], ['Lân đói chưa', /ổn hết|Hơi hơi|khỏe re/], ['không ngủ được', /20 phút/], ['không muốn tập', /mục thôi|squat|buổi rồi/], ['không khó thở', /115/],
+  ['bạn có buồn không', /ổn hết|Hơi hơi|khỏe re/], ['Tin đói chưa', /ổn hết|Hơi hơi|khỏe re/], ['Tin là ai', /kỳ lân/], ['nhớ Tin quá', /./], ['Lân đói chưa', /ổn hết|Hơi hơi|khỏe re/], ['không ngủ được', /20 phút/], ['không muốn tập', /mục thôi|squat|buổi rồi/], ['không khó thở', /115/],
   ['<b>xin chào</b>', /buổi sáng/], ['lười quá', /mục thôi|squat|buổi rồi/], ['tên mình là gì', /chưa nói/],
 ];
 T.forEach(([q, re]) => { for (let i = 0; i < 6; i++) { const r = window.BuddyChat.create(() => base).send(q); check(r, q); if (re) ok(re.test(r.text), `"${q}" → ${r.text}`); } });

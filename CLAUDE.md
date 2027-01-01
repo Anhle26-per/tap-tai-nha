@@ -1,4 +1,4 @@
-# CLAUDE.md: Tập đến Tết 2027 (`tap-tai-nha`)
+# CLAUDE.md: Tập cùng Tin (`tap-tai-nha`)
 
 Hãy trả lời người dùng bằng **tiếng Việt**. Tên biến và code dùng tiếng Anh.
 
@@ -13,7 +13,10 @@ Hãy trả lời người dùng bằng **tiếng Việt**. Tên biến và code 
 - **Tập nhanh và thành tích:** `app/quick.js` (xếp buổi 5, 10, 15 phút), `app/wins.js` (kỷ lục, huy hiệu, thử thách tuần), kiểm bằng `node tools/test_quick.js`.
 - **Khởi động có dẫn:** `app/warmup.js` (`WARM.build`), nối ở `warmPlan()` trong `app/app.js`; kiểm bằng `node tools/test_warmup.js`. Huy hiệu là tấm `app/img/badges.webp`, tạo bằng `tools/art/badges.py`, thứ tự phải khớp `BADGES` trong `app/wins.js`.
 - **Món ăn, tổng kết, nhóm bạn:** `app/food.js`, `WINS.nextPlan/gains` cùng `chapterSheet()` trong `app/app.js`, `app/circle.js`; kiểm bằng `node tools/test_social.js`. Nhóm bạn đang ẩn (`circles: false` trong `app/account_config.js`), chỉ bật sau khi đăng `firebase/firestore.rules` mới và `node tools/live_account.js nhom` 0 lỗi.
-- **Kiểm thử e2e:** `node tools/e2e/run.js [man-hinh,tap,lich,theo-doi,tai-khoan]`; sửa giao diện hay luồng nào thì chạy lại tệp của luồng đó, phải 0 hỏng. Thêm tính năng thì thêm ca.
+- **Hướng dẫn người mới:** `app/guide.js` (`TOURS`, `FAQ`), trạng thái `S.guide`. Đổi tên lớp, dời nút hay đổi tính năng thì sửa nơi chỉ và lời trong tệp này.
+- **Lịch đang dùng (`S.programs.activeId`):** `'none'` là chưa chọn lịch (mặc định của người mới, không trang nào được hiện bài tập), `'tet-2027'` là lịch Tết làm sẵn, còn lại là id lịch tự tạo. Hỏi bằng `noPlan()`, `tetOn(date)`, `tetUsed()`, đừng mặc định là lịch Tết.
+- **Linh thú tên Tin** (trước là Lân), người dùng đổi được tên ở Thêm (`buddyName()`).
+- **Kiểm thử e2e:** `node tools/e2e/run.js [man-hinh,huong-dan,tap,lich,theo-doi,tai-khoan]`; sửa giao diện hay luồng nào thì chạy lại tệp của luồng đó, phải 0 hỏng. Thêm tính năng thì thêm ca.
 - Kiến trúc mở rộng cho **Gym (Nam/Nữ)** và **Yoga (Nam/Nữ)** đã đặt sẵn tại `app/programs.js` (`EquipmentResolver`) và `BLOCK_RENDERERS` trong `app/app.js` — xem chi tiết ở [docs/KIEN_TRUC_MO_RONG.md](docs/KIEN_TRUC_MO_RONG.md).
 
 ## Bối cảnh giáo án 55 ngày (14/12/2026 – 06/02/2027)

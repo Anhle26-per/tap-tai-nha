@@ -1,10 +1,24 @@
-# Bàn giao & Lộ trình phát triển — Tập đến Tết 2027 (`tap-tai-nha`)
+# Bàn giao & Lộ trình phát triển: Tập cùng Tin (`tap-tai-nha`)
 
 > File này là **sổ bàn giao sống** dùng chung giữa **Claude**, **Antigravity** và các AI coding agent khác. Trước khi bắt đầu làm việc mới, hãy đọc mục **Nhật ký bàn giao gần nhất**. Trước khi `git push`, hãy cập nhật thêm 1 mục ngắn vào đầu phần nhật ký.
 
 ---
 
 ## Nhật ký bàn giao gần nhất
+
+### 2027-01-02 (khuya, tiếp) — Bỏ lịch Tết mặc định, linh thú tên Tin (Claude, cache v31, CHƯA ĐẨY)
+- **`S.programs.activeId: 'none'`** là chưa chọn lịch, mặc định cho máy mới. Khi đó `getDay`, `sessionFor` trả null, Hôm nay và Lịch mời chọn nơi tập (`renderNoPlan`, `placeWays`), Tiến độ bỏ phần cần có lịch. Đạm nước, thói quen, số đo, tập nhanh vẫn ghi được.
+- **Lịch Tết** chỉ còn là lịch làm sẵn ở Thêm, ẩn sau 6/2/2027 nếu chưa từng dùng. Vào giữa chừng thì `tetRange()` tính từ ngày vào, không báo lỡ các buổi trước đó.
+- **Dữ liệu cũ:** đã ghi bất cứ gì thì giữ nguyên lịch Tết. Bản cũ tự gán lịch Tết mà chưa ghi gì, chưa từng chọn thì `normalizeState()` đổi thành `'none'`. Gộp hai máy: `'none'` không bao giờ đè lên lịch đã chọn (`merge3`).
+- **Xóa lịch đang dùng:** về lịch Tết nếu từng dùng, không thì về `'none'`. Lịch đầu tiên vừa chọn xong thì về thẳng Hôm nay.
+- **Tên:** linh thú mặc định tên Tin, app hiện tên "Tập cùng Tin". `uid` trong tệp `.ics` giữ nguyên để lịch nhắc cũ không bị nhân đôi.
+
+### 2027-01-02 (khuya) — Hướng dẫn cho người mới (Claude, cache v31, CHƯA ĐẨY)
+- **`app/guide.js`:** màn chào hỏi nơi tập (`welcome`), chỉ từng nút trên màn hình thật (`TOURS`: `today`, `train`, `set`), câu hay hỏi (`FAQ`). `app.js` tạo `HELP = GUIDE.create(env)` ở cuối tệp và gọi `maybe()` khi về Hôm nay, `train()` khi mở màn tập hoặc tới bài có ghi hiệp.
+- **Khi nào hiện:** chỉ máy chưa có gì (không nhật ký, số đo, lịch tự tạo, không đăng nhập). Mỗi phần hiện một lần, nhớ ở `S.guide = { hi, today, train, set }`. Bấm Bỏ qua thì tắt hết. Xem lại ở Thêm, hàng Hướng dẫn.
+- **Bước nào không có chỗ để chỉ thì tự bỏ.** Đổi tên lớp hay dời nút thì sửa `at` trong `TOURS`, rồi chạy `node tools/e2e/run.js huong-dan`.
+- **Người mới tạo lịch xong** thì về thẳng Hôm nay thay vì ở lại trang Thêm.
+- **Chưa kiểm được:** iPhone, Android thật và trình đọc màn hình.
 
 ### 2027-01-02 (tối) — Kiểm thử e2e và 9 lỗi tìm được (Claude, cache v30)
 - **Bộ chạy `tools/e2e/`** (xem `README.md` trong đó): bấm app thật trên Edge ẩn, 5 tệp theo luồng. Cả máy tối đa 2 Edge cùng lúc nhờ tệp khóa. Chỉ dùng Firebase giả. Ca hỏng thì mã thoát khác 0 và có ảnh ở `tools/e2e/out/`.

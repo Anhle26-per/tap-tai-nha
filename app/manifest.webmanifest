@@ -1,7 +1,7 @@
 {
-  "name": "Tập đến Tết",
-  "short_name": "Tập đến Tết",
-  "description": "Theo dõi tập tạ tại nhà đến Tết 2027",
+  "name": "Tập cùng Tin",
+  "short_name": "Tập cùng Tin",
+  "description": "Lịch tập riêng cho bạn: tại nhà, phòng gym, yoga. Có video mẫu, giọng nhắc và linh thú tập cùng",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

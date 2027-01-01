@@ -42,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v30';
+  const CACHE_NAME = 'tap-den-tet-v31';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'Toàn thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -135,12 +135,13 @@
       weightKg: null, heightCm: null, level: 'beginner', age: null,
       limitations: [], focus: [], excluded: [], stepsTarget: null,
     },
-    programs: { activeId: 'tet-2027', items: {} },
+    programs: { activeId: 'none', items: {} },   // activeId: 'none' (chưa chọn lịch), 'tet-2027' hoặc id lịch tự tạo
     extras: {},       // date -> [{ kind: 'yoga' | 'quick', minutes, ..., at }]: buổi tập lẻ ngoài lịch
     quick: {},        // lựa chọn lần trước của Tập nhanh: { minutes, focus, equip, level, quiet }
     challenge: {},    // thứ 2 của tuần -> { id, done }: thử thách tuần, done là lúc đạt
     badges: {},       // id huy hiệu -> lúc nhận
     food: {},         // món cần tránh khi gợi ý: { veg, sea, egg, milk }
+    guide: {},        // phần hướng dẫn đã xem: { hi, today, train, set }, xem guide.js
     circle: {},       // nhóm tập: { code, name, cheers: { uid: ngày } }
     buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
     coach: { ...COACH_DEFAULT },     // huấn luyện viên giọng nói (giọng đã chọn lưu riêng từng máy, xem coach.js)
@@ -176,9 +177,13 @@
     out.programs = Object.assign({ activeId: 'tet-2027', items: {} }, (st && st.programs) || {});
     if (out.programs.history) out.programs.history = (Array.isArray(out.programs.history) ? out.programs.history : []).filter(m => m && typeof m.from === 'string' && m.id);
     if (!out.programs.items || typeof out.programs.items !== 'object') out.programs.items = {};
-    if (out.programs.activeId !== 'tet-2027' && !out.programs.items[out.programs.activeId]) {
-      out.programs.activeId = 'tet-2027';
+    const marks = out.programs.history || [], ids = ['tet-2027', 'none'];
+    if (!ids.includes(out.programs.activeId) && !out.programs.items[out.programs.activeId]) {
+      out.programs.activeId = marks.some(m => m.id === 'none') && !marks.some(m => m.id === 'tet-2027') ? 'none' : 'tet-2027';
     }
+    // Bản cũ tự gán lịch Tết cho mọi máy. Máy chưa ghi gì và chưa từng chọn thì coi như chưa có lịch
+    if (out.programs.activeId === 'tet-2027' && !marks.length && !(out.guide || {}).hi && !Object.keys(out.programs.items).length
+      && !['logs', 'habits', 'measures', 'photos', 'notes', 'nutrition', 'moves', 'skipped', 'extras', 'modeByDate'].some(k => Object.keys(out[k]).length)) out.programs.activeId = 'none';
     return out;
   };
   const loadState = () => {
@@ -190,6 +195,7 @@
   };
   let S = loadState();
   let ACC = null;            // chỉ có khi app/account_config.js đã khai báo dự án
+  let HELP = null;           // hướng dẫn cho người mới, tạo ở cuối tệp
   let renderLater = 0;
   // Dữ liệu vừa đổi từ bên ngoài (máy khác, đổi tài khoản): đang gõ hoặc đang chạy đồng hồ thì đợi xong mới vẽ lại
   function renderWhenFree() {
@@ -230,7 +236,7 @@
 
   function activeProgram() {
     const id = S.programs && S.programs.activeId;
-    if (!id || id === 'tet-2027') return null;
+    if (!id || id === 'tet-2027' || id === 'none') return null;
     return (S.programs.items && S.programs.items[id]) || null;
   }
 
@@ -242,11 +248,25 @@
 
   // Mốc đổi lịch { from, id }: ngày trước mốc vẫn thuộc lịch cũ, nên buổi đã tập không bị hiểu nhầm sang lịch mới
   const progMarks = () => (S.programs && Array.isArray(S.programs.history) ? S.programs.history : []);
+  const noPlan = () => !!S.programs && S.programs.activeId === 'none';
+  const tetUsed = () => S.programs.activeId === 'tet-2027' || progMarks().some(m => m.id === 'tet-2027');
+  // Ngày này có thuộc lịch Tết không. Người chưa từng chọn lịch Tết thì không ngày nào thuộc
+  function tetOn(date) {
+    if (date < PLAN_START || date > PLAN_END || programForDate(date)) return false;
+    const marks = progMarks(), last = (marks.length ? marks.filter(m => m.from <= date).map(m => m.id).reverse() : [S.programs.activeId]).find(id => id === 'none' || id === 'tet-2027');
+    return last !== 'none';
+  }
+  // Vào lịch Tết giữa chừng thì tính từ ngày vào, không coi các tuần trước là bỏ buổi
+  function tetRange() {
+    const m = progMarks(), join = m.length && m[0].id === 'none' ? (m.find(x => x.id === 'tet-2027') || {}).from : '';
+    return { start: join > PLAN_START ? join : PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+  }
 
   function programForDate(date) {
     const items = (S.programs && S.programs.items) || {}, marks = progMarks();
     const ids = marks.length ? marks.filter(m => m.from <= date).map(m => m.id).reverse() : [S.programs && S.programs.activeId];
     for (const id of ids) {
+      if (id === 'none') return null;
       if (id === 'tet-2027') { if (date >= PLAN_START && date <= PLAN_END) return null; continue; }
       if (!items[id]) continue;
       const r = programRange(items[id]);
@@ -346,7 +366,7 @@
     if (!date) return null;
     const p = programForDate(date);
     if (p && GEN) return buildDayCached(p, date);
-    return DAY_BY_DATE[date] || null;
+    return (tetOn(date) && DAY_BY_DATE[date]) || null;
   }
 
   // ---------- Đổi lịch đang dùng ----------
@@ -364,7 +384,7 @@
       else from = addDays(t, 1);
     }
     let marks = progMarks();
-    if (!marks.length) marks = [{ from: '0000-00-00', id: before && before.params.startDate <= t ? before.id : 'tet-2027' }];
+    if (!marks.length) marks = [{ from: '0000-00-00', id: before && before.params.startDate <= t ? before.id : (noPlan() ? 'none' : 'tet-2027') }];
     if (move) {
       const start = startAt(from);
       p.params = Object.assign({}, p.params, { startDate: start });
@@ -374,17 +394,18 @@
     }
     marks = marks.filter(m => m.from < from);
     if (!marks.length || marks[marks.length - 1].id !== id) marks.push({ from, id });
+    const wasNone = P.activeId === 'none';
     P.history = marks; P.activeId = id;
     clearDayCache();
     // Buổi đã dời, nghỉ chủ động và nháp chưa tick là của lịch cũ, chỉ dọn từ ngày lịch mới có hiệu lực
     const eff = p && p.params.startDate > from ? p.params.startDate : from;
     [S.moves, S.skipped].forEach(o => Object.keys(o || {}).forEach(d => { if (d >= eff) delete o[d]; }));
     Object.keys(S.logs).forEach(d => { if (d >= eff && !logHasProgress(S.logs[d])) delete S.logs[d]; });
-    if (eff > addDays(t, 1)) return `Lịch này bắt đầu từ ${dm(eff)}. Từ nay tới đó vẫn tập theo lịch cũ.`;
+    if (eff > addDays(t, 1)) return `Lịch này bắt đầu từ ${dm(eff)}.${wasNone ? '' : ' Từ nay tới đó vẫn tập theo lịch cũ.'}`;
     let first = eff;
     for (let k = 0; k < 7 && (d => !d || d.session === 'Nghỉ')(getDay(first)); k++) first = addDays(first, 1);
     const when = first === t ? 'ngay hôm nay' : `${wdLong(first)} ${dm(first)}`;
-    return `${from > t ? 'Giữ buổi bạn đã tập hôm nay.' : 'Đã đổi lịch.'} Buổi đầu của lịch mới: ${when}.`;
+    return `${from > t ? 'Giữ buổi bạn đã tập hôm nay.' : (wasNone ? 'Đã chọn lịch.' : 'Đã đổi lịch.')} Buổi đầu của lịch mới: ${when}.`;
   }
 
   function activeRange(refDate = curDate) {
@@ -393,10 +414,13 @@
       const r = programRange(p), mark = progMarks().find(m => m.id === p.id);
       return mark && mark.from > r.start ? Object.assign(r, { start: mark.from }) : r;   // đổi lịch giữa tuần thì tính từ ngày đổi
     }
-    if (refDate >= PLAN_START && refDate <= PLAN_END) return { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+    if (tetOn(refDate)) return tetRange();
     const ap = activeProgram();
     if (ap) return programRange(ap);
-    return { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+    if (!noPlan()) return tetRange();
+    // Chưa có lịch: tính từ ngày đầu tiên có ghi gì đó, để biểu đồ số đo vẫn có chỗ bắt đầu
+    const t = todayISO(), first = [...Object.keys(S.measures), ...Object.keys(S.extras), ...Object.keys(S.logs)].sort()[0];
+    return { start: first && first < t ? first : t, end: addDays(t, 27), weeks: 4, isTet: false, none: true, prog: null };
   }
 
   function isNoTrainDate(date) {
@@ -783,6 +807,7 @@
     ov.setAttribute('aria-hidden', 'true');
     if (ov.classList.contains('chatting')) endChat();
     HLV.hush('end');
+    if (HELP) HELP.maybe();
   }
   function closeLightbox() {
     const lb = $('#lightbox');
@@ -862,7 +887,7 @@
     if (!st.length) return '<p class="muted small">Hướng dẫn từng bước đang được bổ sung.</p>';
     return st.length === 1 ? `<p class="cue-one">${esc(st[0])}</p>` : `<ol class="cue-steps">${st.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
   };
-  // Bảng màu có Lân làm cùng, đứng vào chỗ của hình khi bài chưa có hình
+  // Bảng màu có Tin làm cùng, đứng vào chỗ của hình khi bài chưa có hình
   const guidePanel = (tone, anim, big, small) => `<div class="guide-panel" data-tone="${tone}">${buddyCanvas(anim, 'gp-buddy')}<div><b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}</div></div>`;
 
   function exerciseStats(name) {
@@ -1561,7 +1586,7 @@
   }
 
   // ===================== Yoga: dẫn cả buổi theo nhịp thở =====================
-  // Dáng của Lân cho từng tư thế. hold: đứng yên ở vị trí này của động tác (0 thấp nhất, 1 cao nhất), nhích nhẹ theo hơi thở.
+  // Dáng của Tin cho từng tư thế. hold: đứng yên ở vị trí này của động tác (0 thấp nhất, 1 cao nhất), nhích nhẹ theo hơi thở.
   const YOGA_ANIMS = [
     [/^em bé$/i, 'stchild'], [/rắn hổ mang|chó ngửa/i, 'stcobra'], [/bồ câu/i, 'stpigeon'], [/plank nghiêng/i, 'sideplank'], [/plank|bốn điểm/i, 'plank'],
     [/ngồi gập|nằm kéo chân/i, 'stham'], [/chó úp|mèo bò/i, 'pike', 1], [/lunge|chiến binh 1/i, 'lunge', .1], [/^ghế|nữ thần/i, 'squat', .12], [/gập người|nâng nửa lưng/i, 'hinge', .1],
@@ -1774,8 +1799,8 @@
     const sum = k => ex.filter(x => x.kind === k).reduce((t, x) => t + (x.minutes || 0), 0), q = sum('quick'), y = sum('yoga');
     const did = [q ? `${q} phút tập nhanh` : '', y ? `${y} phút yoga` : ''].filter(Boolean).join(' và ');
     return `<div class="extra-card">
-      <b>${did ? `Đã tập thêm ${did}` : 'Tập thêm ngoài lịch'}</b>
-      ${did ? '' : '<span>Hôm nào bận, 5 phút cũng tính. Lịch đang dùng giữ nguyên.</span>'}
+      <b>${did ? `Đã tập thêm ${did}` : (noPlan() ? 'Muốn tập thử trước?' : 'Tập thêm ngoài lịch')}</b>
+      ${did ? '' : `<span>${noPlan() ? 'Thử 5 phút cho biết, chưa cần có lịch.' : 'Hôm nào bận, 5 phút cũng tính. Lịch đang dùng giữ nguyên.'}</span>`}
       ${isToday ? `<div class="extra-btns"><button type="button" class="btn" data-action="qt-open">${UI.icon('bolt')} Tập nhanh</button>${YOGA ? `<button type="button" class="btn" data-action="quick-yoga">${UI.icon('lotus')} Yoga</button>` : ''}</div>` : ''}
     </div>`;
   }
@@ -1811,6 +1836,7 @@
     HLV.hush('read');
     render(true);
     window.scrollTo(0, 0);
+    if (HELP) HELP.maybe();
   }
   function render(animate = false) {
     revokeObjectUrls();
@@ -1829,6 +1855,7 @@
     syncThemeColor();
     POSE.sync();
     if (TRN.on) trainSync();
+    if (HELP) HELP.place();
   }
   // Vẽ lại mà giữ nguyên vị trí cuộn
   function rerender() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
@@ -1977,7 +2004,7 @@
     const into = n % LEVEL_SESSIONS;
     return { n, stage, into, level: 1 + Math.floor(n / LEVEL_SESSIONS), left: LEVEL_SESSIONS - into };
   }
-  const buddyName = () => (S.buddy && S.buddy.name) || 'Lân';
+  const buddyName = () => (S.buddy && S.buddy.name) || 'Tin';
   // Linh thú tập cùng, đứng cạnh hình 3D hướng dẫn
   const poseBuddy = name => buddyCanvas(BUDDY.animFor(name, CATALOG), 'pv-buddy');
   const buddyCanvas = (anim, cls, key, stage) => `<canvas class="${cls}" data-buddy="${anim}" data-stage="${stage || buddyStats().stage}"${key ? ` data-key="${key}"` : ''} aria-hidden="true"></canvas>`;
@@ -2176,7 +2203,7 @@
     chatReply(chat.open());
     $('.chat-x').focus({ preventScroll: true });
   }
-  // Lân nói trong bong bóng ở màn chơi, kèm một động tác
+  // Tin nói trong bong bóng ở màn chơi, kèm một động tác
   function petSays(o) {
     const b = $('#chat-bubble'); if (!b) return;
     b.textContent = o.text; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
@@ -2228,7 +2255,7 @@
     h.className = 'pet-heart'; h.style.left = `${x - b.left}px`; h.style.top = `${y - b.top}px`;
     $('#chat-stage').append(h); setTimeout(() => h.remove(), 1000);
   }
-  // Đồ ăn: chạm là tự bay vào miệng, kéo thì Lân há miệng chờ
+  // Đồ ăn: chạm là tự bay vào miệng, kéo thì Tin há miệng chờ
   const mouthPos = () => { const b = $('#chat-buddy').getBoundingClientRect(); return { x: b.left + b.width * .53, y: b.top + b.height * .575, r: b.width * .2 }; };
   function flyFood(btn, x, y, done) {
     const f = btn.querySelector('.food-pic').cloneNode(true);
@@ -2385,12 +2412,25 @@
     window.scrollTo(0, 0);
     document.querySelectorAll('.hs-main, .hs-room').forEach(m => m.classList.add(delta > 0 ? 'from-right' : 'from-left'));
   }
+  // Chưa chọn lịch: chưa hiện bài tập nào, chỉ cho chọn nơi tập. Đạm nước, thói quen vẫn ghi được
+  const placeWays = attr => WIZ_PLACES.map(p => GUIDE.way(attr(p.id), UI.icon(PLACES[p.id].icon), PLACES[p.id].label === 'Tại nhà' ? 'Tập tại nhà' : PLACES[p.id].label, p.sub, UI.icon('chevronRight'))).join('');
+  const noPlanWays = () => `<div class="gd-ways">${placeWays(id => `data-action="open-wizard" data-place="${id}"`)}</div>`;
+  function renderNoPlan(date, isToday) {
+    return `<section class="hero" id="hero">
+        <div class="hs-main"><h1>Bạn muốn tập ở đâu?</h1><div class="hs-meta"><span>Chọn một nơi, trả lời vài câu là có lịch tập của riêng bạn.</span></div></div>
+        <div class="room hs-room solo"><button type="button" class="hs-stage" data-action="buddy-tap" aria-label="${esc(buddyName())}, bạn tập của bạn. Chạm để chào.">${buddyCanvas('wave,idle', 'hs-buddy', 'hero')}</button>
+          <span class="bubble" id="bubble" aria-live="off">Chọn đi rồi mình tập chung nha!</span></div>
+      </section>
+      <div class="np-ways">${noPlanWays()}</div>
+      ${isToday ? renderExtras(date) + (circlesOn ? `<div id="circle-box" data-mini="1">${renderCircle(true)}</div>` : '') + dayRows(date, true, true) : '<div class="ses-links"><button type="button" class="link" data-action="day-today">Về hôm nay</button></div>'}`;
+  }
   function renderToday(date) {
     const s = sessionFor(date);
     const isToday = date === todayISO();
     const cal = getDay(date);
     const range = activeRange(date);
     const progAtDate = programForDate(date);
+    if (!s && !cal && noPlan()) return renderNoPlan(date, isToday);
     if (!s || !cal) {
       const before = date < range.start;
       let h = `<div class="datenav">
@@ -2734,7 +2774,7 @@
     return `<h2 class="trn-name">${t}</h2><div class="trn-sub">${esc(sub)}</div>${body}`;
   }
 
-  // ===================== Màn tập: mỗi lúc một mục, người mẫu và Lân đứng ngay trong phòng =====================
+  // ===================== Màn tập: mỗi lúc một mục, người mẫu và Tin đứng ngay trong phòng =====================
   const TRN = { on: false, date: '', i: 0, pic: '', sel: '', cue: false };
   const trainDay = () => { const s = sessionFor(TRN.date); return s && !s.rest ? s.day : null; };
   const trainDone = i => { const n = blockCount(i, trainDay().blocks[i], modeFor(TRN.date), getLog(TRN.date, false)); return n.done >= n.total; };
@@ -2751,6 +2791,7 @@
     if (start) { keepAwake(true); startMusic('train'); }
     if (!TRN.on) { TRN.on = true; document.body.classList.add('training'); $('#train').hidden = false; pushScreen({ trn: 1 }); }
     trainGo(i); syncMusic(); syncCoachButtons();
+    if (HELP) HELP.train('train');
   }
   function trainClose(fromBack) {
     if (!TRN.on) return;
@@ -2768,6 +2809,7 @@
   const popScreen = () => { selfBack = true; history.back(); };
   window.addEventListener('popstate', () => {
     if (selfBack) { selfBack = false; if (TRN.on) pushScreen({ trn: 1 }); else if (iv.on) pushScreen({ iv: 1 }); return; }
+    if (HELP && HELP.on() === 'tour') { HELP.off(); if (TRN.on) pushScreen({ trn: 1 }); return; }
     if (iv.on) { if (TRN.on) pushScreen({ trn: 1 }); const f = iv.opts.onStop; stopInterval(); if (f) f(); return; }
     trainClose(true);
   });
@@ -2776,6 +2818,7 @@
     if (VOX) VOX.stopFollow();
     trainSync();
     $('#trn-scroll').scrollTop = 0;
+    if (HELP && trainDay().blocks[i].type === 'exercise') HELP.train('set');
   }
   function trainSync() {
     const day = trainDay(), date = TRN.date, mode = modeFor(date), log = getLog(date, false);
@@ -3035,7 +3078,7 @@
     return `<h2>Tập cùng bạn bè</h2><div class="card">
       ${from.length ? `<div class="cir-from">${UI.icon('heart')} ${esc(from.join(', '))} vừa cổ vũ bạn</div>` : ''}
       ${list ? [...list].sort((a, b) => (b.uid === me) - (a.uid === me) || b.days.length - a.days.length).map(m => `<div class="cir-row"><i class="cir-av ${fresh(m) ? 'on' : ''}">${esc([...m.name][0].toUpperCase())}</i>
-        <div><b>${esc(m.name)}${m.uid === me ? ' (bạn)' : ''}</b><span>${fresh(m) ? 'Đã tập hôm nay' : 'Chưa tập hôm nay'}, Lân cấp ${m.level}</span>
+        <div><b>${esc(m.name)}${m.uid === me ? ' (bạn)' : ''}</b><span>${fresh(m) ? 'Đã tập hôm nay' : 'Chưa tập hôm nay'}, linh thú cấp ${m.level}</span>
         <span class="cir-wk" role="img" aria-label="Tuần này đã tập ${wk.filter(d => m.days.includes(d)).length} ngày">${wk.map(d => `<i class="${m.days.includes(d) ? 'on' : ''}"></i>`).join('')}</span></div>
         ${m.uid === me ? '' : (cheers[m.uid] === t ? '<span class="muted small">Đã cổ vũ</span>' : `<button type="button" class="btn sm" data-action="cir-cheer" data-uid="${esc(m.uid)}">Cổ vũ</button>`)}</div>`).join('') : `<p class="cir-p">${cir.err || 'Đang tải nhóm…'}</p>`}
       ${list && list.length < 2 ? '<p class="cir-p">Nhóm mới có mình bạn. Gửi mã cho bạn bè để cùng tập.</p>' : ''}
@@ -3202,13 +3245,15 @@
     let viewProg = null;
     if (calViewProgId === 'tet-2027') viewProg = null;
     else if (calViewProgId && S.programs.items[calViewProgId]) viewProg = S.programs.items[calViewProgId];
-    else if (ap && t >= ap.params.startDate) viewProg = ap;
+    else if (ap && (t >= ap.params.startDate || !tetUsed())) viewProg = ap;
 
-    const range = viewProg ? programRange(viewProg) : { start: PLAN_START, end: PLAN_END, weeks: 8, isTet: true, prog: null };
+    const range = viewProg ? programRange(viewProg) : tetRange();
     const switchHtml = customList.length ? `<div class="chips" style="margin-bottom:6px">
-      <button type="button" class="chip" data-action="cal-prog" data-prog="tet-2027" aria-pressed="${!viewProg}">Lịch Tết</button>
+      ${tetUsed() ? `<button type="button" class="chip" data-action="cal-prog" data-prog="tet-2027" aria-pressed="${!viewProg}">Lịch Tết</button>` : ''}
       ${customList.map(p => `<button type="button" class="chip" data-action="cal-prog" data-prog="${esc(p.id)}" aria-pressed="${!!(viewProg && viewProg.id === p.id)}">${esc(p.name)}</button>`).join('')}
     </div>` : '';
+
+    if (!viewProg && !tetUsed()) return `<h1>Lịch</h1>${switchHtml}<p class="np-note">Chưa có lịch tập. Chọn nơi tập để app xếp lịch cho bạn.</p>${noPlanWays()}`;
 
     let sessions = 0, done = 0;
     for (let d = range.start; d <= range.end; d = addDays(d, 1)) {
@@ -3516,17 +3561,17 @@
           <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'hs-buddy', 'prog')}</button>
           <div class="hs-big"><span>${esc(buddyName())} đang ở</span><strong>Cấp ${b.level}</strong>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp ${b.level + 1}</span></div>
         </div>
-        <div class="span-bar" role="img" aria-label="Đã qua ${pct}% chặng"><i style="width:${pct}%"></i></div>
-        <div class="span-ends"><span>${dm(range.start)}</span><b>${range.isTet ? (daysLeft > 0 ? `${daysLeft} ngày nữa là Tết` : 'Chúc mừng năm mới') : `Còn ${daysLeft} ngày`}</b><span>${dm(range.isTet ? TET : range.end)}</span></div>
+        ${range.none ? '' : `<div class="span-bar" role="img" aria-label="Đã qua ${pct}% chặng"><i style="width:${pct}%"></i></div>
+        <div class="span-ends"><span>${dm(range.start)}</span><b>${range.isTet ? (daysLeft > 0 ? `${daysLeft} ngày nữa là Tết` : 'Chúc mừng năm mới') : `Còn ${daysLeft} ngày`}</b><span>${dm(range.isTet ? TET : range.end)}</span></div>`}
       </section>
-      <div class="tiles">${[[`${doneSessions}/${pastSessions.length}`, 'Buổi đã tập đến hôm nay'],
+      <div class="tiles">${[range.none ? null : [`${doneSessions}/${pastSessions.length}`, 'Buổi đã tập đến hôm nay'],
         streak ? [streak, 'Ngày liên tiếp không bỏ buổi'] : null, avg ? [`${fmt(Math.round(avg * 10) / 10)}/4`, 'Điểm ngày trung bình tuần này'] : null]
         .filter(Boolean).map(([v, k]) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('')}</div>`;
 
-    h += `<button type="button" class="btn block" style="margin-top:12px" data-action="chapter-open">${t > range.end ? 'Xem tổng kết chặng' : 'Xem cả chặng tới hôm nay'}</button>`;
+    if (!range.none) h += `<button type="button" class="btn block" style="margin-top:12px" data-action="chapter-open">${t > range.end ? 'Xem tổng kết chặng' : 'Xem cả chặng tới hôm nay'}</button>`;
     h += renderWins();
     if (circlesOn) h += `<div id="circle-box">${renderCircle(false)}</div>`;
-    h += renderWeeklyReview(t);
+    if (!range.none) h += renderWeeklyReview(t);
     const wPts = measureSeries('weight'), bPts = measureSeries('waist');
     if (wPts.length) h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', wPts, 'kg', goals.weight, range)}</div>`;
     if (bPts.length) h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', bPts, 'cm', goals.waist, range)}</div>`;
@@ -3713,7 +3758,7 @@
   function openWizard(place = null) {
     const prof = S.profile || {};
     const curW = latestMeasuredWeight();
-    const defaultStart = todayISO() > PLAN_END ? GEN.snapToMonday(todayISO()) : '2027-02-08';
+    const defaultStart = todayISO() > PLAN_END || S.programs.activeId !== 'tet-2027' ? GEN.snapToMonday(todayISO()) : '2027-02-08';
     wizDraft = {
       place: null,
       name: '',
@@ -3847,8 +3892,8 @@
           <div class="seg">${[[4, '1 tháng'], [13, '3 tháng'], [26, '6 tháng'], [52, '1 năm']].map(([w, lbl]) => `<button type="button" data-action="wiz-weeks" data-val="${w}" aria-pressed="${d.weeks === w}">${lbl}</button>`).join('')}</div>
         </div>
         <div class="wiz-field"><span>Bắt đầu</span>
-          <div class="seg">${[['now', 'Từ hôm nay'], ['date', todayISO() <= PLAN_END ? 'Sau Tết, chọn ngày' : 'Chọn ngày']].map(([v, lbl]) => `<button type="button" data-action="wiz-when" data-val="${v}" aria-pressed="${d.startWhen === v}">${lbl}</button>`).join('')}</div>
-          <div class="muted small" style="margin-top:6px">${d.startWhen === 'now' ? 'Thay lịch đang dùng từ hôm nay. Nhật ký cũ vẫn còn, đổi về lúc nào cũng được.' : 'Tự chỉnh về thứ Hai kế tiếp. Tới lúc đó vẫn tập theo lịch đang dùng.'}</div>
+          <div class="seg">${[['now', 'Từ hôm nay'], ['date', todayISO() <= PLAN_END && S.programs.activeId === 'tet-2027' ? 'Sau Tết, chọn ngày' : 'Chọn ngày']].map(([v, lbl]) => `<button type="button" data-action="wiz-when" data-val="${v}" aria-pressed="${d.startWhen === v}">${lbl}</button>`).join('')}</div>
+          <div class="muted small" style="margin-top:6px">${d.startWhen === 'now' ? (noPlan() ? 'Bắt đầu từ ngày tập gần nhất bạn chọn.' : 'Thay lịch đang dùng từ hôm nay. Nhật ký cũ vẫn còn, đổi về lúc nào cũng được.') : 'Tự chỉnh về thứ Hai kế tiếp. Tới lúc đó vẫn tập theo lịch đang dùng.'}</div>
         </div>
         ${d.startWhen === 'now' ? '' : `<label class="wiz-field"><span>Ngày bắt đầu</span>
           <input type="date" class="wiz-input" data-wiz="startDate" value="${esc(d.startDate)}">
@@ -4061,7 +4106,7 @@
       ? `Sao lưu gần nhất: <b>${backupDays === 0 ? 'hôm nay' : `${backupDays} ngày trước`}</b> (${dm(iso(new Date(S.lastBackupAt)))})`
       : 'Chưa từng xuất file sao lưu trên máy này.';
     const reminderTime = (S.profile && S.profile.reminderTime) || '18:00';
-    const activeId = (S.programs && S.programs.activeId) || 'tet-2027';
+    const activeId = (S.programs && S.programs.activeId) || 'none';
     const customProgs = Object.values((S.programs && S.programs.items) || {});
     const placeBadge = p => { const k = PLACES[placeOf(p)]; return `<span class="badge place" data-tone="${k.tone}">${UI.icon(k.icon)}${k.label}</span>`; };
     const progLine = p => (placeOf(p) === 'yoga' ? `${goalName('yoga', p.params.goal)} · ` : '');
@@ -4069,25 +4114,9 @@
     const range = activeRange(todayISO());
     const icsDesc = ap
       ? `Nhắc tập vào ${ap.params.trainingDays.map(d => WIZ_DOW_LBL[d]).join(', ')} đến ${dm(ap.endDate)} (báo trước 10 phút).`
-      : `Tạo lịch lặp hằng ngày đến ${dm(TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.`;
+      : `Tạo lịch lặp hằng ngày đến ${dm(noPlan() ? addDays(todayISO(), 55) : TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.`;
 
-    const yes = (on, txt) => (on ? txt : 'Tắt');
-    return `<h1>Thêm</h1>
-      ${renderAccount()}
-      <h2>Lịch của tôi</h2>
-      <div class="card">
-        <button type="button" class="btn primary block" data-action="open-wizard" style="margin-bottom:10px">+ Tạo lịch tập mới</button>
-        <div class="roadmap-list">
-          <div class="prog-card ${activeId === 'tet-2027' ? 'active' : ''}">
-            <div class="prog-card-head">
-              <span>Tập đến Tết 2027</span>
-              ${activeId === 'tet-2027' ? '<span class="badge good">Đang dùng</span>' : ''}
-            </div>
-            <div>${placeBadge(null)}</div>
-            <div class="muted small">55 ngày · ${dm(PLAN_START)}–${dm(PLAN_END)} · lịch gốc</div>
-            ${activeId !== 'tet-2027' ? `<div class="prog-actions"><button type="button" class="btn sm" data-action="prog-activate" data-prog="tet-2027">Dùng lịch này</button></div>` : ''}
-          </div>
-          ${customProgs.map(p => `<div class="prog-card ${activeId === p.id ? 'active' : ''}">
+    const progCard = p => `<div class="prog-card ${activeId === p.id ? 'active' : ''}">
             <div class="prog-card-head">
               <span>${esc(p.name)}</span>
               ${activeId === p.id ? '<span class="badge good">Đang dùng</span>' : ''}
@@ -4103,7 +4132,26 @@
               <button type="button" class="btn sm" data-action="prog-eq-sheet" data-prog="${esc(p.id)}">${{ home: 'Đổi dụng cụ/ưu tiên', gym: 'Đổi máy/ưu tiên', yoga: 'Đổi thời lượng/dụng cụ' }[placeOf(p)]}</button>
               <button type="button" class="btn sm ghost" style="color:var(--miss)" data-action="prog-delete" data-prog="${esc(p.id)}">Xóa</button>
             </div>
-          </div>`).join('')}
+          </div>`;
+    const yes = (on, txt) => (on ? txt : 'Tắt');
+    return `<h1>Thêm</h1>
+      <button type="button" class="help-row" data-action="guide-open">${buddyCanvas('wave,idle', 'help-lan', 'help')}<span><b>Hướng dẫn</b><span>Chỉ lại từng nút, và các câu hay hỏi</span></span>${UI.icon('chevronRight')}</button>
+      ${renderAccount()}
+      <h2>Lịch của tôi</h2>
+      <div class="card">
+        <button type="button" class="btn primary block" data-action="open-wizard" style="margin-bottom:10px">+ Tạo lịch tập mới</button>
+        <div class="roadmap-list">
+          ${noPlan() ? '<p class="np-note">Bạn chưa chọn lịch nào.</p>' : ''}
+          ${customProgs.map(progCard).join('')}
+          ${tetUsed() || todayISO() <= PLAN_END ? `${tetUsed() ? '' : '<h3 class="np-h">Lịch làm sẵn</h3>'}<div class="prog-card ${activeId === 'tet-2027' ? 'active' : ''}" data-row="tet">
+            <div class="prog-card-head">
+              <span>Tập đến Tết 2027</span>
+              ${activeId === 'tet-2027' ? '<span class="badge good">Đang dùng</span>' : ''}
+            </div>
+            <div>${placeBadge(null)}</div>
+            <div class="muted small">Tập tạ ở nhà, nặng về thân trên, tay và bụng. ${dm(PLAN_START)} đến ${dm(PLAN_END)}, vào giữa chừng cũng được.</div>
+            ${activeId !== 'tet-2027' ? `<div class="prog-actions"><button type="button" class="btn sm" data-action="prog-activate" data-prog="tet-2027">Dùng lịch này</button></div>` : ''}
+          </div>` : ''}
         </div>
       </div>
       <h2>Khi tập</h2>
@@ -4147,7 +4195,7 @@
       </div>`)}
         ${optRow('buddy', 'heart', 'Bạn tập', esc(buddyName()), `<div class="card buddy-card">
         <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'bc-buddy', 'more')}</button>
-        <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Lân" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
+        <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Tin" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
       </div>`)}
         ${optRow('backup', 'note', 'Sao lưu dữ liệu', S.lastBackupAt ? (backupDays === 0 ? 'Hôm nay' : `${backupDays} ngày trước`) : (needBackupWarn && !(ACC && ACC.user) ? '<span class="opt-warn">Nên sao lưu</span>' : 'Chưa có'), `<div class="card">
         <div class="muted small">${ACC && ACC.user ? 'Lịch và nhật ký đã có trong tài khoản. File sao lưu giữ thêm cả ảnh tiến độ, vì ảnh chỉ nằm trên máy này.' : 'Dữ liệu chỉ nằm trong trình duyệt của máy này.'} ${backupStatus}</div>
@@ -4181,7 +4229,7 @@
       </div>
       <div style="height:28px"></div>
       <button class="btn block" data-action="reset-all" style="color:var(--miss)">Xóa toàn bộ dữ liệu</button>
-      <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · lịch hiện tại ${dm(range.start)}–${dm(range.end)}</div>`;
+      <div class="muted small" style="margin-top:14px;text-align:center">Tập cùng Tin${range.none ? '' : ` · lịch hiện tại ${dm(range.start)}–${dm(range.end)}`}</div>`;
   }
 
   function currentWeekOf(prog) {
@@ -4485,7 +4533,7 @@
             filename: 'nhac-tap-lich-moi.ics',
           })).then(ok => { if (ok) toast(`Đã tải lịch nhắc ${tStr} theo thứ tập (.ics)`); });
         } else {
-          Promise.resolve(ICS.downloadWorkoutICS({ timeStr: tStr, startDate: todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: TET }))
+          Promise.resolve(ICS.downloadWorkoutICS({ timeStr: tStr, startDate: noPlan() || todayISO() > PLAN_START ? todayISO() : PLAN_START, endDate: noPlan() ? addDays(todayISO(), 55) : TET }))
             .then(ok => { if (ok) toast(`Đã tải lịch nhắc ${tStr} hằng ngày (.ics)`); });
         }
         break;
@@ -4839,9 +4887,9 @@
             overrides: wizPreview.overrides || {},
           });
           savedProg.params = Object.assign({}, savedProg.params, { name: finalName });
-          S.programs = S.programs || { activeId: 'tet-2027', items: {} };
+          S.programs = S.programs || { activeId: 'none', items: {} };
           S.programs.items[id] = savedProg;
-          const startMsg = switchProgram(id, { fresh: true });
+          const first = noPlan(), startMsg = switchProgram(id, { fresh: true });
           const kind = placeOf(savedProg), pp = savedProg.params, prof0 = S.profile || {};
           S.profile = Object.assign(prof0, {
             gender: pp.gender,
@@ -4860,8 +4908,10 @@
           clearDayCache();
           wizStep = 0; wizDraft = null; wizPreview = null; wizEditName = '';
           calViewProgId = null; calMonth = null;
-          save(); render(true); window.scrollTo(0, 0);
-          toast(`Đã tạo lịch. ${startMsg.replace('Đã đổi lịch. ', '')}`);
+          save();
+          // Lịch đầu tiên: về thẳng Hôm nay để thấy buổi tập và được chỉ dẫn
+          if (first || (S.guide.hi && !S.guide.today)) go('today', todayISO()); else { render(true); window.scrollTo(0, 0); }
+          toast(`Đã tạo lịch. ${startMsg.replace(/^Đã (đổi|chọn) lịch\. /, '')}`);
         }
         break;
       case 'cal-other': toast('Bạn đang xem lịch khác. Muốn tập theo lịch này: vào Thêm, bấm Dùng lịch này.'); break;
@@ -4874,9 +4924,11 @@
             <button type="button" class="btn ghost" data-action="close-sheet">Đóng</button></div>`);
           break;
         }
-        const msg = switchProgram(id, { now: el.dataset.when === 'now' });
+        const first = noPlan(), msg = switchProgram(id, { now: el.dataset.when === 'now' });
         calViewProgId = null; calMonth = null;
-        closeSheet(); save(); rerender(); toast(msg);
+        // Người mới vừa chọn lịch đầu tiên thì về Hôm nay để thấy buổi tập và được chỉ dẫn
+        save(); if (first || (S.guide.hi && !S.guide.today)) go('today', todayISO()); else rerender();
+        closeSheet(); toast(msg);
         break;
       }
       case 'prog-rename': {
@@ -4892,8 +4944,9 @@
         if (confirm(`Xóa lịch "${p.name}"? Các log buổi đã tập và ảnh tiến độ vẫn được giữ nguyên.`)) {
           delete S.programs.items[el.dataset.prog];
           if (S.programs.activeId === el.dataset.prog) {
-            S.programs.activeId = 'tet-2027';
-            if (progMarks().length) S.programs.history = [...progMarks().filter(m => m.id !== el.dataset.prog && m.from < todayISO()), { from: todayISO(), id: 'tet-2027' }];
+            const back = tetUsed() ? 'tet-2027' : 'none';
+            S.programs.activeId = back;
+            if (progMarks().length) S.programs.history = [...progMarks().filter(m => m.id !== el.dataset.prog && m.from < todayISO()), { from: todayISO(), id: back }];
           }
           if (calViewProgId === el.dataset.prog) calViewProgId = null;
           clearDayCache(); save(); rerender();
@@ -5012,6 +5065,17 @@
       case 'cal-day': calDaySheet(date); break;
       case 'close-sheet': closeSheet(); break;
       case 'acc-open': { const m = $('#acc-form [name=mail]'); openAccForm(el.dataset.mode, m ? m.value : ''); break; }
+      case 'guide-open': HELP.openHelp(); break;
+      case 'guide-tour': {
+        closeSheet(); go('today', todayISO());
+        if (noPlan()) { HELP.welcome(); break; }
+        if (el.dataset.tour === 'today') { HELP.start('today'); break; }
+        const s = sessionFor(curDate), i = s && !s.rest && s.day && s.day.kind !== 'yoga' ? s.day.blocks.findIndex(b => b.type === 'exercise') : -1;
+        if (i < 0) { toast('Hôm nay không có buổi tập tạ. Mở phần này vào ngày có buổi tập nhé.'); break; }
+        trainOpen(i); HELP.start('set');
+        break;
+      }
+      case 'guide-go': closeSheet(); helpGo(el.dataset.to, el.dataset.row); break;
       case 'acc-privacy': openPrivacy(); break;
       case 'acc-sync': ACC.sync().then(ok => toast(ok ? 'Đã đồng bộ' : accStatus())); break;
       case 'acc-out': {
@@ -5367,7 +5431,7 @@
       // Gọi đồng bộ ngay trong click handler để giữ user activation của Safari iOS
       let p;
       try {
-        p = navigator.share({ files: [pack.file], title: 'Sao lưu Tập đến Tết' });
+        p = navigator.share({ files: [pack.file], title: 'Sao lưu Tập cùng Tin' });
       } catch (e) {
         if (e && e.name === 'AbortError') return false;
         pendingBackup = pack;
@@ -5515,9 +5579,32 @@
     if (api.enabled) ACC = api;
   }
 
+  // ===================== Hướng dẫn cho người mới (guide.js) =====================
+  // Việc mà hướng dẫn nhờ app làm: mở trình tạo lịch, tập nhanh, đăng nhập, hoặc mở đúng hàng ở trang Thêm
+  function helpGo(to, row) {
+    if (to === 'wizard') { go('more'); openWizard(row); return; }
+    if (to === 'quick') { openQuickTrain(true); return; }
+    if (to === 'login') { openAccForm('in', ''); return; }
+    openRows.add(row); go('more');
+    const d = document.querySelector(`#view [data-row="${row}"]`); if (d) d.scrollIntoView({ block: 'start', behavior: 'instant' });
+    window.scrollBy(0, -12);
+  }
+  const installed = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  HELP = GUIDE.create({
+    state: () => S, save, esc, icon: n => UI.icon(n), buddy: (anim, cls) => buddyCanvas(anim, cls, cls), sync: box => BUDDY.sync(box), name: buddyName,
+    clip: () => { const n = 'Bước nâng gối tại chỗ', m = getMedia(n); return m ? clipHtml(m, n) : ''; },
+    hasAccount: !!ACC, places: () => placeWays(id => `data-guide="wizard" data-place="${id}"`),
+    idle: () => !noPlan() && tab === 'today' && curDate === todayISO() && !TRN.on && !iv.on && !wizStep && !$('#overlay').classList.contains('open') && !$('#lightbox').classList.contains('open'),
+    training: kind => TRN.on && !iv.on && !$('#overlay').classList.contains('open') && (kind !== 'set' || trainDay().blocks[TRN.i].type === 'exercise'),
+    sheet: openSheet, toast, act: helpGo, can: (to, row) => (row === 'install' ? !installed() : row !== 'tet' || todayISO() <= PLAN_END),
+  });
+  // Chỉ chào máy chưa chọn lịch và chưa ghi gì; đã đăng nhập thì thôi
+  const isNew = !S.guide.hi && noPlan() && !(ACC && ACC.user) && !Object.values(S.logs).some(logHasProgress) && !Object.keys(S.measures).length && !Object.keys(S.programs.items).length;
+
   // Huy hiệu đủ điều kiện từ trước khi có mục này thì ghi nhận lặng lẽ, khỏi bật thông báo lúc đang bấm việc khác
   if (!Object.keys(S.badges).length) checkWins(true);
   go('today', todayISO());
+  if (isNew && !/^#nhom=/.test(location.hash)) HELP.welcome();
   cirInvite();
   window.addEventListener('hashchange', cirInvite);
   if (ACC) {

@@ -201,6 +201,8 @@ cases['3b xóa tài khoản: cảnh báo, sạch máy chủ'] = withServer(async
 cases['4a mất mạng vẫn ghi buổi tập, có mạng lại tự đồng bộ'] = withServer(async (t, fb, open) => {
   await open();
   await enter(t, 'up', 'mat-mang@example.com', false);
+  t.eq((await t.state()).programs.activeId, 'none', 'tài khoản mới để trống thì chưa có lịch');
+  await t.click('#view [data-action="prog-activate"][data-prog="tet-2027"]');
   await t.tab('today');
   await t.offline(true);
   await t.click('#view [data-action="finish"]');

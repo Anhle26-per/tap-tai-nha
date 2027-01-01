@@ -961,7 +961,7 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
 .has-buddy .pose-tools, .has-buddy .pose-scrub { min-width: 0; }
 .has-buddy .pose-ctrl { flex-wrap: wrap; }
 .has-buddy .pose-ctrl .spacer { display: none; }
-.pose-foot.has-buddy:has(.pose-tools[hidden]) { padding-top: 24px; }     /* ảnh tĩnh: chừa chỗ để sừng Lân không che chú thích */
+.pose-foot.has-buddy:has(.pose-tools[hidden]) { padding-top: 24px; }     /* ảnh tĩnh: chừa chỗ để sừng Tin không che chú thích */
 .pose-viewer[data-pose-mode="static"] .pose-anim-stage,
 .pose-viewer[data-pose-mode="static"] .pose-scrub-wrap,
 .pose-viewer[data-pose-mode="static"] .pose-play-btn,
@@ -1242,7 +1242,7 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .coach-toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer; color: #1b1424; }
 .coach-toggle .ico-svg { width: 22px; height: 22px; }
 .coach-toggle[aria-pressed="false"] { opacity: .72; }
-/* Ló lên mép trên thanh đồng hồ như Lân, để chữ và nút không bị chen */
+/* Ló lên mép trên thanh đồng hồ như Tin, để chữ và nút không bị chen */
 .timerbar .coach-toggle { position: absolute; right: 14px; top: -34px; padding: 0; border-radius: 50%; color: #16141a; background: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, .22); opacity: 1; }
 .timerbar .coach-toggle[aria-pressed="false"] { color: #63596f; background: #e1dcec; }
 .interval .coach-toggle { position: fixed; z-index: 2; right: 14px; top: calc(10px + var(--safe-t)); border: 0; background: rgba(22, 20, 26, .09); }
@@ -1358,3 +1358,47 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .invite p { flex: 1; min-width: 0; margin: 0; } .invite b { display: block; font-size: 16px; font-weight: 800; } .invite span { display: block; font-size: 14px; line-height: 1.35; color: var(--text-2); }
 .invite .btn { flex: none; }
 #day-rows .chal { margin: 0; padding: 6px 0 0; } #day-rows .extra-card { margin: 0; padding: 0; }
+
+/* ---------- Hướng dẫn cho người mới ---------- */
+.guide { position: fixed; inset: 0; z-index: 55; }
+.guide[hidden] { display: none; }
+.guiding { overflow: hidden; }
+.guide.hi { z-index: 28; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+.gd-page { min-height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; }
+.gd-room { flex: 1 1 auto; min-height: clamp(190px, 31vh, 420px); }
+.gd-room .room-clip { position: absolute; left: -22%; bottom: 0; width: 120%; height: min(100%, 72vw); max-width: 620px; }
+.gd-hi { position: absolute; z-index: 1; right: 4px; bottom: 2px; width: min(190px, 46vw); height: min(190px, 46vw); }
+.gd-body { flex: none; padding: 20px 16px calc(14px + var(--safe-b)); }
+.gd-body h1 { margin: 0 0 8px; font-size: clamp(28px, 8.4vw, 38px); font-weight: 900; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; outline: none; }
+.gd-body p { margin: 0; font-size: 16px; color: var(--text-2); text-wrap: pretty; }
+.gd-body h2 { margin: 20px 0 10px; font-size: 17px; }
+.gd-ways { display: grid; gap: 8px; }
+.gd-way { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 0; border-radius: 18px; background: var(--surface); text-align: left; cursor: pointer; transition: transform .16s var(--ease-out); }
+.gd-way:active { transform: scale(.98); }
+.gd-ic { flex: none; width: 26px; display: grid; place-items: center; color: var(--leaf); } .gd-ic .ico-svg { width: 24px; height: 24px; }
+.gd-wt { flex: 1; min-width: 0; } .gd-wt b { display: block; font-size: 17px; font-weight: 800; line-height: 1.25; } .gd-wt span { display: block; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.gd-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; }
+.gd-links .link { min-height: 44px; }
+
+.gd-hole { position: fixed; border-radius: 18px; box-shadow: 0 0 0 3px #fff, 0 0 0 200vmax rgba(10, 9, 12, .72); cursor: pointer; transition: left .28s var(--ease-smooth), top .28s var(--ease-smooth), width .28s var(--ease-smooth), height .28s var(--ease-smooth); }
+.gd-tip { position: fixed; left: 50%; width: min(420px, calc(100% - 24px)); transform: translateX(-50%); display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 4px 10px; padding: 14px 14px 12px; border-radius: 22px; background: var(--surface); }
+.gd-lan { display: block; width: 84px; height: 84px; }
+.gd-say b { display: block; font-size: 18px; font-weight: 800; line-height: 1.25; }
+.gd-say p { margin: 4px 0 0; font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+.gd-nav { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.gd-nav span { flex: 1; padding-left: 6px; font-size: 14px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.gd-nav .btn { min-height: 46px; } .gd-nav .btn[hidden] { display: none; }
+
+.np-ways { margin: 14px 0 12px; } .np-note { margin: 0 0 12px; font-size: 16px; color: var(--text-2); } .np-h { margin: 14px 0 0; font-size: 15px; }
+.help-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 0; border-radius: var(--radius); background: var(--surface); text-align: left; cursor: pointer; }
+.help-row > span { flex: 1; min-width: 0; } .help-row b { display: block; font-size: 17px; font-weight: 800; } .help-row span span { display: block; font-size: 14px; color: var(--text-2); }
+.help-lan { flex: none; width: 64px; height: 64px; }
+.gd-again { display: grid; gap: 8px; margin-top: 12px; }
+.gd-help h2 { margin: 22px 0 4px; }
+.gd-q { border-top: 1px solid var(--line); } .gd-q:first-of-type { border-top: 0; }
+.gd-q > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; list-style: none; cursor: pointer; }
+.gd-q > summary::-webkit-details-marker { display: none; }
+.gd-q > summary b { flex: 1; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.gd-q > summary .ico-svg { color: var(--text-2); transition: transform .2s var(--ease-out); } .gd-q[open] > summary .ico-svg { transform: rotate(180deg); }
+.gd-q p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; } .gd-q .btn { margin-bottom: 14px; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .gd-hole, .gd-way { transition: none; } }

@@ -508,7 +508,7 @@
 
     // ===================== Đếm giúp trọn một hiệp =====================
     /* o: { name, reps (0 = làm tới khi sắp hết sức), min, perSide, set, sets, weighted, onState(st), onBeep(kind), onEnd(why) }
-       onState: { phase: prep|rep|swap|done, n, total, word, side, left, frac, to } to: Lân đang đi tới 0 thấp nhất hay 1 cao nhất */
+       onState: { phase: prep|rep|swap|done, n, total, word, side, left, frac, to } to: Tin đang đi tới 0 thấp nhất hay 1 cao nhất */
     let guiding = null;
     const cycleOf = (m, both) => REP_MS[m.kind === 'loop' ? (both ? 'loopBoth' : 'loop') : (both ? 'both' : 'reps')][Math.max(0, PACES.indexOf(prefs().pace))];
     function guide(o) {

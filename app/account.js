@@ -46,6 +46,8 @@
     if (local === undefined) return clone(remote);
     if (remote === undefined) return clone(local);
     const pick = () => clone(prefer === 'local' ? local : remote);
+    // Máy chưa chọn lịch không được đè lên lịch mà máy kia đang dùng
+    if (path[0] === 'programs' && path[1] === 'activeId' && (local === 'none' || remote === 'none')) return local === 'none' ? remote : local;
     if (path[0] === 'programs' && path[1] === 'items' && path.length === 3) {
       const l = +local.updatedAt || 0, r = +remote.updatedAt || 0;
       return l === r ? pick() : clone(l > r ? local : remote);

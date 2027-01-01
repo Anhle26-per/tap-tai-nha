@@ -1,5 +1,5 @@
 // Phần trò chuyện của linh thú: hiểu câu người dùng gõ bằng từ khóa, chạy ngay trong máy, không gửi gì lên mạng.
-// Dùng: const chat = BuddyChat.create(getCtx); chat.open() / chat.send('chào Lân') trả về { text, anim, ms, chips, set }.
+// Dùng: const chat = BuddyChat.create(getCtx); chat.open() / chat.send('chào Tin') trả về { text, anim, ms, chips, set }.
 //   anim: động tác linh thú làm khi nói, ms: làm bao lâu (chỉ cần cho động tác tập),
 //   chips: nút trả lời nhanh { t: chữ trên nút, v: câu gửi đi, act: việc app phải làm }, set: điều cần nhớ ({ call }).
 window.BuddyChat = (() => {
@@ -192,7 +192,7 @@ window.BuddyChat = (() => {
         ['buồn ngủ|ngủ|mất ngủ|không ngủ được|ngủ không được|khó ngủ|ngủ ngon|đi ngủ|thức khuya', () => say(x.h >= 20 || x.h < 5 ? `Khuya rồi, cất điện thoại đi ${you} ơi. Ngủ ngon nha, mai gặp.` : 'Buồn ngủ thì chợp mắt 20 phút thôi, ngủ lâu quá tối khó ngủ lắm.', x.h >= 20 || x.h < 5 ? 'sleep' : 'yawn', null, { ms: 6000 })],
         ['khỏe không|khỏe hông|sao rồi|ổn không|đang làm gì|làm gì đó|làm gì vậy', () => say(pick('how', ['Mình khỏe re, vừa tập đuôi xong. Còn bạn sao rồi?', 'Đang ngồi chờ bạn nói chuyện nè. Hôm nay bạn sao?', 'Mình đang đếm vảy, tới cái thứ 48 thì bạn gọi. Bạn ổn hông?']), 'curious', FEEL())],
         ['bệnh|bị bệnh|bị ốm|ốm rồi|sốt|bị cảm|cảm cúm|cảm lạnh|cúm|đau đầu|đau bụng', () => say('Bệnh thì nghỉ tập hẳn nha, uống nước ấm rồi ngủ. Khỏe lại mình tập tiếp, lịch dời được mà. Sốt cao hay lâu hết thì đi khám.', 'look', [c('Mình nghỉ hôm nay'), c('Kể chuyện cười')])],
-        ['(?:bạn|lân|mày|em) (?:có |đang )?(?:buồn|mệt|chán|đói|khát|lười|cô đơn|giận|đau)(?: \\S+){0,2} (?:không|hông|hả|chưa|ko)', () => say(pick('self', ['Có bạn ở đây thì mình ổn hết.', 'Hơi hơi, mà bạn chơi với mình là hết liền.', 'Hông sao, mình khỏe re. Còn bạn?']), 'wink', FEEL())],
+        ['(?:bạn|lân|tin|mày|em) (?:có |đang )?(?:buồn|mệt|chán|đói|khát|lười|cô đơn|giận|đau)(?: \\S+){0,2} (?:không|hông|hả|chưa|ko)', () => say(pick('self', ['Có bạn ở đây thì mình ổn hết.', 'Hơi hơi, mà bạn chơi với mình là hết liền.', 'Hông sao, mình khỏe re. Còn bạn?']), 'wink', FEEL())],
         ['(?:hết|không|hông|ko|chẳng|đâu có|chưa)(?: (?:còn|có|bị|thấy|hề|phải|quá|hơi)){0,2} (?:buồn|mệt|đau|nhức|chán|stress|căng thẳng|lo|giận|bực|đói|khát|lười|nản)(?: \\S+)*', () => say(pick('fine', ['Vậy là ngon lành rồi!', 'Nghe vậy mình yên tâm.', 'Tốt quá, giữ phong độ nha.']), 'highfive')],
         ['(?:không|hông|ko|chẳng|chưa) (?:được )?(?:khỏe|ổn|vui)', () => say(pick('notok', ['Vậy hả... Kể mình nghe được hông? Hay ngồi chơi chút cho khuây.', 'Có mình đây. Uống miếng nước, thở chậm vài hơi, rồi mình làm trò cho coi.']), 'look', [c('Mình mệt'), c('Mình buồn'), c('Làm trò đi'), c('Ngồi chung thôi')])],
         ['đau|nhức|chấn thương|trật|bong gân|đau (?:lưng|vai|gối|cổ tay|cổ|tay|chân)', () => say('Đau nhói thì dừng bài đó liền, đừng ráng. Trong buổi tập có nút "Đổi bài" để chọn bài khác. Đau quá vài ngày thì đi khám nha.', 'look', [...(x.canGo ? [c('Vào buổi tập', '', 'go')] : []), c('Mình nghỉ hôm nay'), c('Kể chuyện cười')])],
@@ -212,12 +212,12 @@ window.BuddyChat = (() => {
         ['cấp mấy|cấp|lên cấp|level|bao nhiêu buổi|mấy buổi', () => say(`Mình đang cấp ${x.level}, bạn đã tập ${x.n} buổi. Thêm ${x.left} buổi nữa là mình lên cấp.`, 'flex')],
 
         ...TRICKS.map(([p, a, t]) => [p, () => say(t, a, [c('Trò khác'), c('Nhảy đi'), c('Lộn nhào'), c('Xoay vòng'), c('Đập tay')], { ms: 5200 })]),
-        ['thương|yêu|iu|thích bạn|cưng|dễ thương|đáng yêu|cute|nhớ (?:bạn|lân|mày)', () => say(pick('love', ['Ngại quá à, đuôi mình bốc lửa luôn rồi nè.', `Mình cũng thương ${you} nhiều!`, 'Nói vậy là mình đi theo bạn tới Tết luôn đó.']), 'wink')],
+        ['thương|yêu|iu|thích bạn|cưng|dễ thương|đáng yêu|cute|nhớ (?:bạn|lân|tin|mày)', () => say(pick('love', ['Ngại quá à, đuôi mình bốc lửa luôn rồi nè.', `Mình cũng thương ${you} nhiều!`, 'Nói vậy là mình đi theo bạn tới Tết luôn đó.']), 'wink')],
         ['giỏi|giỏi quá|hay quá|đỉnh|xịn|ngầu', () => say('Hehe, có bạn khen là mình khỏe gấp đôi.', 'flex')],
         ['cảm ơn|cám ơn|thank|thanks|tks', () => say('Có gì đâu, bạn tập với mình là mình vui rồi.', 'highfive')],
         ['xin lỗi|sorry', () => say('Hông sao hết trơn, đập tay làm hòa nha.', 'highfive')],
         ['tạm biệt|bye|bai|bái bai|đi đây|hẹn gặp lại', () => say(`Bái bai ${you}! Nhớ quay lại chơi với mình nha.`, 'wave')],
-        ['(?:bạn|mày|em|lân|ngươi) (?:là|tên)(?: là)? (?:ai|gì|con gì).*|tên gì|là ai|con gì vậy', () => say(`Mình là ${x.name}, kỳ lân nhỏ ở trong app này. Mình tập chung với bạn, rảnh thì làm trò cho bạn cười.`, 'wave')],
+        ['(?:bạn|mày|em|lân|tin|ngươi) (?:là|tên)(?: là)? (?:ai|gì|con gì).*|tên gì|là ai|con gì vậy', () => say(`Mình là ${x.name}, kỳ lân nhỏ ở trong app này. Mình tập chung với bạn, rảnh thì làm trò cho bạn cười.`, 'wave')],
         ['trí tuệ nhân tạo|chatgpt|robot|bot|người thật|người máy', () => say('Mình là linh thú sống trong điện thoại của bạn. Mình trả lời được những chuyện quen thôi, bù lại không cần mạng và chuyện tụi mình không gửi đi đâu hết.', 'curious')],
         ['làm được gì|biết làm gì|giúp gì|giúp', () => say('Mình biết làm trò, kể chuyện cười, chơi oẳn tù tì, đố vui, đoán số, nhắc nước với đạm, và nói hôm nay tập gì.', 'hop')],
         ['chào|hello|hi|hey|alo|ê|lô|chào buổi (?:sáng|trưa|chiều|tối)', () => greet(x)],

@@ -1,4 +1,4 @@
-// Ghi chép, tiến độ, cài đặt: đạm nước, thói quen, ghi chú, số đo, ảnh, huy hiệu, sao lưu, dữ liệu cũ, thư viện, Lân.
+// Ghi chép, tiến độ, cài đặt: đạm nước, thói quen, ghi chú, số đo, ảnh, huy hiệu, sao lưu, dữ liệu cũ, thư viện, Tin.
 // Mọi số đo trong tệp là số bịa.
 const cases = {};
 const DAY = '2027-01-04';        // thứ 2, ngày đo và chụp ảnh của lịch Tết
@@ -278,7 +278,7 @@ cases['cài đặt: giao diện sáng tối lưu lại'] = async t => {
   await t.click('[data-action="theme"][data-theme="auto"]');
   t.eq(await t.ev(`document.documentElement.dataset.theme||null`), null, 'theo máy');
 };
-cases['cài đặt: giọng, nhạc, mục tiêu đạm nước, dụng cụ, tên Lân'] = async t => {
+cases['cài đặt: giọng, nhạc, mục tiêu đạm nước, dụng cụ, tên Tin'] = async t => {
   await t.open({ day: DAY });
   await t.tab('more');
   await openRow(t, 'coach'); await t.click('[data-action="coach-set"][data-key="on"][data-val="false"]');
@@ -375,12 +375,13 @@ cases['sao lưu: tệp đúng vỏ nhưng có mục null không làm hỏng app'
 // ---------- 8. Dữ liệu cũ, hỏng, trống ----------
 const tour = async t => { for (const tab of ['progress', 'calendar', 'library', 'more', 'today']) { await t.tab(tab); t.ok((await t.text()).length > 30, `trang ${tab} có nội dung`); } };
 cases['dữ liệu: localStorage trống'] = async t => {
-  await t.open({ day: DAY, raw: null });
+  await t.open({ day: DAY, raw: null }); await t.click('[data-guide="skip"]');
   await tour(t);
   t.eq((await t.state())?.v ?? 1, 1, 'phiên bản');
 };
 cases['dữ liệu: chuỗi hỏng, app vẫn mở'] = async t => {
   for (const raw of ['{"v":1,"logs":', 'null', '[]', '"chữ"']) { await t.open({ day: DAY, raw }); t.ok(await t.count('#day-rows'), `mở được với ${raw}`); }
+  await t.click('[data-guide="skip"]');
   await tour(t);
 };
 cases['dữ liệu: bản cũ thiếu trường, giữ nguyên nhật ký'] = async t => {
@@ -402,7 +403,7 @@ for (const [name, extra] of [['measures null', { measures: null }], ['habits và
   };
 }
 
-// ---------- 9. Thư viện và Lân ----------
+// ---------- 9. Thư viện và Tin ----------
 const libNames = t => t.ev(`[...document.querySelectorAll('#lib-results .lc-name')].map(x=>x.firstChild.textContent.trim())`);
 cases['thư viện: tìm có dấu và không dấu, lọc, thẻ có video'] = async t => {
   await t.open({ day: DAY });
@@ -444,7 +445,7 @@ cases['thư viện: gym và yoga, thẻ có video'] = async t => {
   t.ok(a.length > 0, 'tìm được chiến binh');
   t.eq(await libNames(t), a, 'yoga: không dấu ra như có dấu');
 };
-cases['Lân: mở, nhắn một câu, đóng'] = async t => {
+cases['Tin: mở, nhắn một câu, đóng'] = async t => {
   await t.open({ day: DAY });
   await t.click('[data-action="buddy-chat"]');
   await t.until(`document.querySelector('#overlay.open #chat')`, 'mở bảng chơi');
