@@ -12,3 +12,6 @@ Thumbs.db
 
 # Ảnh và video gốc tải từ Google Flow (nặng, chưa nén)
 assets/flow_in/
+
+# ảnh chụp kiểm thử e2e
+tools/e2e/out/
