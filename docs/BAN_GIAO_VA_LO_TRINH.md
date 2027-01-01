@@ -13,7 +13,8 @@
 - **`coach.js`** nhận `env.rec`. Có giọng thu thì không phiên âm ("squat" giữ nguyên chữ) và chỉ chọn câu đã thu; `pulse()` hô theo nhịp trong circuit, giữ dáng, giãn cơ, yoga. Máy không có Web Audio thì vẫn dùng giọng máy như v27.
 - **Nhịp video:** `data/video_beats.json` đo bằng `tools/voice/beats.py`. Video bắt đầu ngược chiều với lời thì ghi vào `FLIP`, mốc sửa tay ở `BEATS_FIX`, tư thế yoga vào thế khi thở ra ở `OUT_FIRST` (đều trong `tools/voice/texts.py`).
 - **Video nam bài tại nhà:** 49 video hết ở giữa động tác nên nhảy hình khi lặp; đã cắt nối thành đi rồi về bằng `assets/flow_prompts/loop_home_male.py`.
-- **Sửa lời hoặc thêm bài thì làm theo thứ tự:** sửa `data/coach*.json`, chạy `build_data.py`; `beats.py` nếu có video mới; `record.py vi|en m|f <thư mục wav>` (chỉ thu câu còn thiếu, khoảng 2 giây một câu); `pack.py <thư mục wav>`; `node tools/test_voice.js`. Tệp wav gốc không commit; mất thì thu lại được.
+- **Sửa lời hoặc thêm bài thì làm theo thứ tự:** sửa `data/coach*.json`, chạy `build_data.py`; `beats.py` nếu có video mới; `record.py vi|en m|f <thư mục wav>` (chỉ thu câu còn thiếu hoặc lệch cao độ, khoảng 2 giây một câu); `pack.py <thư mục wav>`; `node tools/test_voice.js`. Tệp wav gốc không commit; mất thì thu lại được.
+- **Cao độ:** bộ đọc hay đẩy câu ngắn cao hoặc thấp hơn giọng thường cả chục nửa cung ("Hít vào, hạ xuống" từng cao hơn 9 nửa cung), nghe không giống người Việt nói. `tools/voice/pitch.py` đo cao độ từng câu so với giọng đọc câu dài, có bù theo thanh điệu; `record.py` thu một câu nhiều lượt rồi giữ lượt gần giọng thường nhất, chỉ thu lại câu lệch quá 1,3 nửa cung. Đừng cắt câu ngắn ra từ một câu dài: chữ "hít" có khoảng ngắt ở giữa nên hay bị đứt.
 - **iPhone:** `navigator.audioSession.type = 'playback'` để vẫn nghe khi gạt nút im lặng; đổi lại nhạc nền có thể tạm dừng.
 
 ### 2026-12-31 — Người mẫu nữ cho bài tại nhà, huấn luyện viên giọng nói (Claude, cache v27)
