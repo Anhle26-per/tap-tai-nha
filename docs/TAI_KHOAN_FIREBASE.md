@@ -37,4 +37,5 @@ Hai mã này nằm trong app nên ai cũng xem được, và được phép như
 - Đổi cấu trúc dữ liệu theo cách bản cũ không hiểu được thì tăng `v` ở cả `account.js` và luật.
 - Kiểm thử: `node tools/test_account.js`. `tools/fake_firebase.js` là Firebase giả, chạy được thành máy chủ để thử trên trình duyệt (khai báo thêm `authUrl, tokenUrl, firestoreUrl` trong cấu hình). Firebase giả **không** kiểm được file luật.
 - Sửa `firebase/firestore.rules` thì phải tự dán và **Publish** lại trong Firebase, đẩy code không tự cập nhật luật. Xong chạy `node tools/live_account.js` để kiểm với Firebase thật (tạo hai tài khoản thử rồi tự xóa).
+- Nhóm tập: `circles/{mã}` chỉ có `at`; `circles/{mã}/members/{uid}` có `name, days, level, cheers, at`. Trước khi đổi `circles: true` trong `app/account_config.js` phải đăng luật mới rồi chạy `node tools/live_account.js nhom` (để lại một nhóm rỗng, không có tên ai).
 - Mức miễn phí mỗi ngày: 50.000 lượt đọc, 20.000 lượt ghi; tổng 1 GiB lưu trữ.

@@ -161,6 +161,14 @@
       body: data ? JSON.stringify(data) : undefined,
     }, 'fs');
 
+    // Gọi một tài liệu khác ngoài dữ liệu của mình (nhóm tập, xem circle.js)
+    const rest = async (method, path, query, data) => {
+      if (!ses || ses.expired) throw new AccountError('EXPIRED');
+      return call(`${FS}/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/${path}${query ? `?${query}` : ''}`, {
+        method, headers: Object.assign({ Authorization: `Bearer ${await token()}` }, data ? { 'Content-Type': 'application/json' } : {}), body: data ? JSON.stringify(data) : undefined,
+      }, 'fs');
+    };
+
     // Trả { updateTime, state } hoặc null khi tài khoản chưa có dữ liệu. known trùng thì khỏi tải thân
     async function pull(known) {
       try {
@@ -298,7 +306,7 @@
     return {
       enabled, state: st, MSG,
       get user() { return ses ? { uid: ses.uid, email: ses.email } : null; },
-      dirty, sync, touch: schedule,
+      dirty, sync, touch: schedule, rest,
       async signUp(mail, pw, keepGuest) {
         mail = email(mail); checkForm(mail, pw, true);
         const r = await auth('signUp', { email: mail, password: pw, returnSecureToken: true });
@@ -323,6 +331,7 @@
         if (running) await running;                       // để lần gửi dở không tạo lại dữ liệu vừa xóa
         gen++; clearTimeout(timer); timer = 0; running = null; again = false;
         Object.assign(ses, { idToken: r.idToken, refreshToken: r.refreshToken, exp: now() + (+r.expiresIn) * 1000 }); delete ses.expired; saveSes();
+        if (host.beforeDelete) await host.beforeDelete();        // rút khỏi nhóm tập trước, để không còn tên nằm lại
         try { await fs('DELETE'); } catch (e) { if (e.status !== 404) throw e; }
         ses.updateTime = null; write(K.base, null); saveSes();
         await auth('delete', { idToken: r.idToken });

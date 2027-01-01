@@ -1303,3 +1303,31 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .win-rows span { display: block; font-size: 14px; line-height: 1.35; color: var(--text-2); }
 .qt-chips { margin-top: 12px; }
 .qt-instead { margin: 12px 0 4px; }
+
+/* Gợi ý món ăn, tổng kết chặng, nhóm tập */
+.nutri-item > .link { margin-top: 8px; }
+.food-sets { display: grid; gap: 8px; margin: 14px 0 0; }
+.food-set { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 16px; background: var(--surface-2); }
+.food-set p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 1px; }
+.food-set b { font-size: 16px; line-height: 1.3; } .food-set b:not(:first-child) { margin-top: 6px; }
+.food-set span, .food-list span { font-size: 14px; color: var(--text-2); }
+.food-set .btn { flex: none; display: grid; line-height: 1.25; padding: 8px 16px; } .food-set small { font-size: 13px; color: var(--leaf); }
+.food-list button { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 10px 2px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.food-list button:first-child { border-top: 0; }
+.food-list b { font-size: 15px; } .food-list span { grid-column: 1; } .food-list i { grid-area: 1 / 2 / 3; align-self: center; font-style: normal; font-weight: 700; color: var(--leaf); }
+.next-plan { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: var(--cta-soft); text-align: left; }
+.next-plan b { display: block; font-size: 16px; } .next-plan span { display: block; margin-top: 2px; }
+.next-plan ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.cir-p { margin: 0 0 12px; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.cir-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .cir-row:first-child { border-top: 0; padding-top: 0; }
+.cir-row > div { flex: 1; min-width: 0; } .cir-row b { display: block; overflow-wrap: anywhere; } .cir-row div > span { display: block; font-size: 14px; color: var(--text-2); }
+.cir-av { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--surface-2); color: var(--text-2); font-style: normal; font-weight: 800; }
+.cir-av.on { background: var(--cta); color: var(--cta-ink); }
+.cir-row div > .cir-wk { display: flex; gap: 4px; margin-top: 6px; } .cir-wk i { width: 16px; height: 6px; border-radius: 3px; background: var(--surface-2); } .cir-wk i.on { background: var(--cta); }
+.cir-from { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; color: var(--leaf); }
+.cir-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; } .cir-foot b { white-space: nowrap; }
+.cir-mini { display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0 0; padding: 12px 16px; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.cir-mini > span:nth-child(2) { flex: 1; min-width: 0; } .cir-mini b { display: block; font-size: 15px; } .cir-mini span > span { font-size: 14px; color: var(--text-2); }
+.cir-avs { display: flex; } .cir-avs .cir-av { width: 34px; height: 34px; font-size: 14px; border: 2px solid var(--surface); } .cir-avs .cir-av + .cir-av { margin-left: -10px; }
+.cir-field { display: block; margin: 14px 0; } .cir-field span { display: block; margin-bottom: 6px; font-weight: 700; }
+.cir-field input { width: 100%; min-height: 50px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; }

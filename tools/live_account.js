@@ -71,6 +71,23 @@ const mail = x => `thu-${id}-${x}@example.com`;
     const { savedAt, ...miss } = good(); await deny('thiếu trường', 'PATCH', `users/${ub}`, tb, miss);
     await deny('quá lớn', 'PATCH', `users/${ub}`, tb, { ...good(), data: { stringValue: 'x'.repeat(1000001) } });
     ok(await raw('PATCH', `users/${ub}`, tb, good()) === 200 && ta !== tb, 'ghi dữ liệu của chính mình');
+
+    // Nhóm tập: node tools/live_account.js nhom (chỉ chạy được khi đã đăng luật mới). Để lại một nhóm rỗng, không có tên ai.
+    if (process.argv[2] === 'nhom') {
+      const C = require('../app/circle.js'), mk = d => C.create({ rest: d.acc.rest, uid: () => d.acc.user.uid, rand: x => crypto.randomFillSync(x) }), ca = mk(a), cb = mk(b), card = { name: 'Thử', days: [], level: 1, cheers: {} }, f = C.pack(card, Date.now()).fields;
+      const code = await ca.make(card), at = { at: f.at };
+      await deny('chưa vào nhóm mà xem', 'GET', `circles/${code}/members`, tb);
+      await cb.join(code, card); ok((await cb.list(code)).length === 2, 'vào nhóm thì thấy nhau');
+      await deny('sửa thẻ người khác', 'PATCH', `circles/${code}/members/${ua}`, tb, f);
+      await deny('xóa thẻ người khác', 'DELETE', `circles/${code}/members/${ua}`, tb);
+      await deny('thẻ thừa trường', 'PATCH', `circles/${code}/members/${ub}`, tb, { ...f, weight: { stringValue: '1' } });
+      await deny('tên quá dài', 'PATCH', `circles/${code}/members/${ub}`, tb, { ...f, name: { stringValue: 'x'.repeat(41) } });
+      await deny('liệt kê các nhóm', 'GET', 'circles', tb);
+      await deny('chưa đăng nhập mà xem nhóm', 'GET', `circles/${code}`);
+      await deny('tạo nhóm mã ngắn', 'PATCH', 'circles/ABC', tb, at);
+      await deny('xóa nhóm', 'DELETE', `circles/${code}`, tb);
+      await ca.leave(code); await cb.leave(code); await deny('rời nhóm rồi mà xem', 'GET', `circles/${code}/members`, tb);
+    }
   } catch (e) { ok(false, `dừng giữa chừng: ${e.code || ''} ${e.message}`); }
   finally {
     for (const [d, x] of [[a, 'a'], [b, 'b']]) {

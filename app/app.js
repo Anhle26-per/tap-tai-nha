@@ -42,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v29';
+  const CACHE_NAME = 'tap-den-tet-v30';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -140,6 +140,8 @@
     quick: {},        // lựa chọn lần trước của Tập nhanh: { minutes, focus, equip, level, quiet }
     challenge: {},    // thứ 2 của tuần -> { id, done }: thử thách tuần, done là lúc đạt
     badges: {},       // id huy hiệu -> lúc nhận
+    food: {},         // món cần tránh khi gợi ý: { veg, sea, egg, milk }
+    circle: {},       // nhóm tập: { code, name, cheers: { uid: ngày } }
     buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
     coach: { ...COACH_DEFAULT },     // huấn luyện viên giọng nói (giọng đã chọn lưu riêng từng máy, xem coach.js)
     music: { ...MUSIC_DEFAULT },     // nhạc nền, xem music.js
@@ -174,7 +176,7 @@
     out.skipped = Object.assign({}, (st && st.skipped) || {});
     out.nutrition = Object.assign({}, (st && st.nutrition) || {});
     out.notes = Object.assign({}, (st && st.notes) || {});
-    ['extras', 'quick', 'challenge', 'badges'].forEach(k => { out[k] = Object.assign({}, (st && st[k]) || {}); });
+    ['extras', 'quick', 'challenge', 'badges', 'food', 'circle'].forEach(k => { out[k] = Object.assign({}, (st && st[k]) || {}); });
     return out;
   };
   const loadState = () => {
@@ -1817,6 +1819,7 @@
       void view.offsetWidth;
       view.classList.add('view-enter');
     }
+    if (tab === 'today' || tab === 'progress') cirLoad();
     BUDDY.sync(view);
     syncThemeColor();
     POSE.sync();
@@ -2042,6 +2045,7 @@
     if (!c.done && c.have >= c.need) { S.challenge[c.mon].done = Date.now(); got.challenge = c; }
     WIN.badges(winStats(), S.badges).forEach(b => { if (b.on && !S.badges[b.id]) { S.badges[b.id] = Date.now(); got.badges.push(b); } });
     if (got.challenge || got.badges.length) { persist(); if (ACC) ACC.touch(); }
+    cirPublish();
     const box = $('#challenge-box');
     if (box) box.innerHTML = renderChallenge();
     if (!quiet && (got.challenge || got.badges.length)) {
@@ -2378,7 +2382,7 @@
       h += `<div class="card"><h1>${before ? 'Chưa đến lịch mới' : 'Đã hết giáo án'}</h1>
         <p class="muted">${before ? `Lịch bắt đầu từ Thứ 2 ${dm(range.start)}.` : (date >= '2027-02-07' ? 'Chúc mừng năm mới! Bạn đã sẵn sàng cho lịch tập tiếp theo.' : 'Ngày này chưa nằm trong lịch tập nào.')}</p>
         <div style="display:grid;gap:8px;margin-top:10px">
-          <button class="btn primary" data-action="open-wizard">Tạo lịch tiếp theo</button>
+          ${before ? '' : '<button class="btn primary" data-action="chapter-open">Xem tổng kết chặng</button>'}<button class="btn ${before ? 'primary' : ''}" data-action="open-wizard">Tạo lịch tiếp theo</button>
           <button class="btn" data-action="goto-date" data-date="${before ? range.start : range.end}">Xem ngày ${dm(before ? range.start : range.end)}</button>
         </div></div>`;
       return h;
@@ -2420,8 +2424,8 @@
     });
     if (isToday && date >= '2027-02-07' && !activeProgram()) {
       h += `<div class="missed-banner"><div class="mb-title">Sẵn sàng cho lịch tập tiếp theo?</div>
-        <div class="mb-sub">Tạo lịch 1 / 3 / 6 / 12 tháng cá nhân hóa theo cân nặng, chiều cao và dụng cụ của bạn.</div>
-        <div class="mb-actions"><button type="button" class="btn primary sm" data-action="open-wizard">Tạo lịch tiếp theo</button></div></div>`;
+        <div class="mb-sub">Xem lại 8 tuần vừa rồi, app gợi ý lịch kế tiếp theo kết quả của bạn.</div>
+        <div class="mb-actions"><button type="button" class="btn primary sm" data-action="chapter-open">Xem tổng kết</button><button type="button" class="btn primary sm" data-action="open-wizard">Tạo lịch tiếp theo</button></div></div>`;
     }
     // Ghi chú
     const notes = [];
@@ -2456,6 +2460,7 @@
 
     if (isToday) h += renderMissedBanner(date);
     h += renderExtras(date);
+    if (isToday && circlesOn) h += `<div id="circle-box" data-mini="1">${renderCircle(true)}</div>`;
     if (isToday) h += `<div id="challenge-box">${renderChallenge()}</div>`;
     h += `<div id="nutri-section">${renderNutrition(date)}</div>`;
     h += `<div id="habits-section">${renderHabits(date)}</div>`;
@@ -2894,6 +2899,7 @@
           <div class="nutri-head"><span>Đạm ${pDone ? UI.icon('check') : ''}</span><span class="nv">${n.protein} / ${goalP} g</span></div>
           <div class="pbar pro ${pDone ? 'ok' : ''}"><i style="width:${pctP}%"></i></div>
           <div class="quick-adds">${PROTEIN_PRESETS.map(x => `<button type="button" class="qa-btn" data-action="nutri-add" data-date="${date}" data-p="${x.p}" data-w="0" data-lbl="${esc(x.lbl)}">${esc(x.lbl)}</button>`).join('')}</div>
+          ${!pDone && date === todayISO() ? `<button type="button" class="link" data-action="food-open">Còn thiếu ${goalP - n.protein} g, ăn gì cho đủ?</button>` : ''}
         </div>
         <div class="nutri-item">
           <div class="nutri-head"><span>Nước ${wDone ? UI.icon('check') : ''}</span><span class="nv">${n.water} / ${goalW} ml</span></div>
@@ -2903,6 +2909,148 @@
       </div>
       ${n.log && n.log.length ? `<div class="nutri-foot"><button type="button" class="link small" data-action="nutri-undo" data-date="${date}">↩ Hoàn tác (${esc(n.log[n.log.length - 1].lbl)})</button><span class="spacer"></span><button type="button" class="link small" data-action="nutri-reset" data-date="${date}">Đặt lại</button></div>` : ''}
     </div>`;
+  }
+
+  // ---------- Gợi ý món ăn đủ đạm (danh sách món ở food.js) ----------
+  let foodSeed = 1;
+  const eaten = (p, lbl) => `data-action="food-eat" data-date="${todayISO()}" data-p="${p}" data-w="0" data-lbl="${esc(lbl)}"`;
+  function foodSheet(fresh) {
+    const date = todayISO(), n = S.nutrition[date] || { protein: 0 }, gap = goalsFor(date).protein - n.protein, top = $('#sheet').scrollTop;
+    if (fresh) foodSeed = 1;
+    const sg = FOOD.suggest(gap, new Date().getHours(), S.food, foodSeed), list = FOOD.allowed(S.food);
+    const part = x => `${x.n > 1 || /quả|ly|hũ|chén|muỗng/.test(x.food.serve) ? x.food.serve.replace(/^1 /, `${x.n} `) : x.food.serve}`;
+    openSheet(`<h3>${gap > 0 ? `Còn thiếu ${gap} g đạm` : 'Hôm nay đủ đạm rồi'}</h3>
+      <div class="muted small">${gap > 0 ? (sg.split ? `Nhiều quá thì chia ra. Bữa này (${sg.label}) khoảng ${sg.aim} g là vừa.` : `Gợi ý cho ${sg.label}, chọn một trong ba.`) : 'Ăn thêm cũng được, nhưng không cần cố.'}</div>
+      ${sg.sets.length ? `<div class="food-sets">${sg.sets.map(s => `<div class="food-set"><p>${s.items.map(x => `<b>${x.food.name}</b><span>${part(x)}</span>`).join('')}</p><button type="button" class="btn" ${eaten(s.p, s.items.map(x => x.food.name).join(', '))}>Đã ăn<small>+${s.p} g</small></button></div>`).join('')}</div>
+      <div class="ses-links"><button type="button" class="link" data-action="food-more">Gợi ý khác</button></div>` : (gap > 0 ? '<div class="warn-box">Không còn món nào hợp với lựa chọn bên dưới.</div>' : '')}
+      <div class="wiz-field"><span>Cần tránh</span><div class="chip-wrap">${Object.entries(FOOD.AVOID).map(([k, a]) => `<button type="button" class="chip" data-action="food-avoid" data-val="${k}" aria-pressed="${!!S.food[k]}">${a.label}</button>`).join('')}</div></div>
+      <div class="wiz-field"><span>Ghi nhanh một món</span><div class="food-list">${list.map(f => `<button type="button" ${eaten(f.p, f.name)}><b>${f.name}</b><span>${f.serve}</span><i>+${f.p} g</i></button>`).join('')}</div></div>
+      <div class="muted small">Số gam đạm là ước tính. Có bệnh thận hoặc đang ăn theo chỉ định thì hỏi bác sĩ trước khi ăn nhiều đạm.</div>
+      <div class="actions"><button type="button" class="btn ghost" data-action="close-sheet">Đóng</button></div>`);
+    $('#sheet').scrollTop = fresh ? 0 : top;
+  }
+
+  // ---------- Tổng kết chặng và gợi ý lịch kế tiếp ----------
+  function chapterStats(r = activeRange(todayISO())) {
+    const t = todayISO(), end = t < r.end ? t : r.end, days = [];
+    for (let d = r.start; d <= end; d = addDays(d, 1)) days.push(d);
+    const plan = days.filter(d => { const s = sessionFor(d); return s && !s.rest || (S.logs[d] && S.logs[d].done); }), done = days.filter(d => S.logs[d] && S.logs[d].done);
+    const inR = d => d >= r.start && d <= end, rows = setRows().filter(x => inR(x.date)), vol = days.reduce((a, d) => { const v = sessionVolume(d); return { kg: a.kg + v.volumeKg, sets: a.sets + v.setsDone }; }, { kg: 0, sets: 0 });
+    const span = k => { const p = measureSeries(k).filter(x => inR(x.d)); return p.length > 1 ? { from: p[0].y, to: p[p.length - 1].y } : null; };
+    const felt = done.map(d => (S.notes[d] || {}).feel).filter(Boolean), extra = days.flatMap(d => S.extras[d] || []).filter(Boolean);
+    return { range: r, over: t > r.end, weeks: Math.max(1, days.length / 7), planned: plan.length, done: done.length, vol, rows, weight: span('weight'), waist: span('waist'), streak: maxStreak(), extraMin: extra.reduce((a, x) => a + (x.minutes || 0), 0), hard: felt.length ? felt.filter(f => f === 'hard').length / felt.length : 0, protein: days.filter(d => S.nutrition[d] && S.nutrition[d].protein >= goalsFor(d).protein).length };
+  }
+  const chapterPlan = c => WIN.nextPlan({ planned: c.planned, done: c.done, weeks: c.weeks, hard: c.hard, level: (S.profile && S.profile.level) || 'beginner', minutes: (c.range.prog && c.range.prog.params.minutes) || 45 });
+  const LEVEL_TXT = { beginner: 'Mới tập', novice: 'Đã tập vài tháng', intermediate: 'Tập trên 1 năm' };
+  function chapterSheet() {
+    const c = chapterStats(), yoga = placeOf(c.range.prog) === 'yoga', up = WIN.gains(c.rows).slice(0, 4), diff = (x, u) => { const v = Math.round((x.to - x.from) * 10) / 10; return v ? `${v > 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(v))} ${u}` : 'giữ nguyên'; };
+    const tiles = [[`${c.done}/${c.planned}`, 'Buổi đã tập'], [`${c.streak} ngày`, 'Chuỗi dài nhất']];
+    if (!yoga) tiles.push([fmt(c.vol.sets), 'Hiệp đã xong'], [c.vol.kg >= 1000 ? `${fmt(Math.round(c.vol.kg / 100) / 10)} tấn` : `${fmt(Math.round(c.vol.kg))} kg`, 'Tổng tạ đã nâng']);
+    if (c.extraMin) tiles.push([`${c.extraMin} phút`, 'Tập thêm ngoài lịch']);
+    if (c.protein) tiles.push([`${c.protein} ngày`, 'Ăn đủ đạm']);
+    const p = c.done >= 3 && !yoga ? chapterPlan(c) : null;
+    openSheet(`<div class="sum-stage" data-tone="full">${buddyCanvas(c.over ? 'cheer,dance,laugh' : 'idle,cheer', 'sum-buddy')}</div>
+      <h3 class="sum-title">${c.over ? 'Tổng kết chặng vừa qua' : 'Chặng này tới hôm nay'}</h3>
+      <div class="muted sum-sub">${dm(c.range.start)} đến ${dm(c.over ? c.range.end : todayISO())}</div>
+      <div class="summary-grid">${tiles.map(([v, k]) => `<div class="summary-tile"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      ${up.length || c.weight || c.waist ? `<div class="win-rows">${c.weight ? `<div><i class="medal">${UI.icon('scale')}</i><p><b>Cân nặng ${diff(c.weight, 'kg')}</b><span>${fmt(c.weight.from)} kg, nay ${fmt(c.weight.to)} kg</span></p></div>` : ''}${c.waist ? `<div><i class="medal">${UI.icon('scale')}</i><p><b>Vòng bụng ${diff(c.waist, 'cm')}</b><span>${fmt(c.waist.from)} cm, nay ${fmt(c.waist.to)} cm</span></p></div>` : ''}${up.map(x => { const t = y => (x.kind === 'w' ? `${fmt(y.w)} kg` : `${fmt(y.r)} ${x.hold ? 'giây' : 'lần'}`); return `<div><i class="medal">${UI.icon('trophy')}</i><p><b>${esc(x.name)}</b><span>${t(x.from)}, nay ${t(x.to)}</span></p></div>`; }).join('')}</div>` : ''}
+      ${Object.values(S.photos).filter(Boolean).length > 1 ? '<div class="ses-links"><button type="button" class="link" data-action="chapter-photos">So ảnh trước và sau</button></div>' : ''}
+      ${p ? `<div class="next-plan"><b>Gợi ý lịch kế tiếp</b><span>${p.days} buổi một tuần, ${p.minutes} phút, mức ${LEVEL_TXT[p.level].toLowerCase()}</span><ul>${p.why.map(w => `<li>${w}</li>`).join('')}</ul></div>` : (yoga ? '' : '<div class="muted small" style="margin-top:12px">Tập thêm vài buổi nữa là app có đủ số liệu để gợi ý lịch kế tiếp.</div>')}
+      <div class="actions">${c.over ? `<button type="button" class="btn primary" data-action="chapter-next">${p ? 'Tạo lịch theo gợi ý' : 'Tạo lịch tiếp theo'}</button>` : ''}
+        <button type="button" class="btn ${c.over ? 'ghost' : 'primary'}" data-action="close-sheet">Đóng</button></div>`);
+    BUDDY.sync($('.sum-stage')); if (c.over) BUDDY.confetti();
+  }
+  // Mở trình tạo lịch, điền sẵn theo gợi ý; người dùng vẫn sửa được ở từng bước
+  function chapterNext() {
+    const c = chapterStats(), place = placeOf(c.range.prog), p = c.done >= 3 && place !== 'yoga' ? chapterPlan(c) : null;
+    closeSheet(); openWizard(place);
+    if (!p || !wizDraft) return;
+    Object.assign(wizDraft, { level: p.level, daysPerWeek: p.days, minutes: p.minutes, trainingDays: defaultDaysFor(p.days) });
+    render(true); toast('Đã điền sẵn theo gợi ý', 2200);
+  }
+
+  // ---------- Nhóm tập cùng bạn bè (circle.js) ----------
+  const CIR = window.CIRCLE, circlesOn = !!(window.ACCOUNT_CONFIG && window.ACCOUNT_CONFIG.circles && CIR);
+  const cir = { uid: '', code: '', list: null, at: 0, err: '', busy: false, sent: '' };
+  let cirApi = null;
+  const cirNet = () => cirApi || (cirApi = CIR.create({ rest: ACC.rest, uid: () => ACC.user.uid }));
+  const cirReady = () => !!(circlesOn && ACC && ACC.user && ACC.state.status !== 'expired' && S.circle.code);
+  const trainedOn = d => !!((S.logs[d] && S.logs[d].done) || (S.extras[d] || []).length);
+  const cirCard = () => { const t = todayISO(), ch = S.circle.cheers || {}; return { name: S.circle.name, days: [0, 1, 2, 3, 4, 5, 6].map(k => addDays(t, -k)).filter(trainedOn), level: buddyStats().level, cheers: Object.fromEntries(Object.entries(ch).filter(([, d]) => d >= addDays(t, -1))) }; };
+  async function cirPublish() {
+    if (!cirReady()) return;
+    const card = cirCard(), key = `${ACC.user.uid}|${S.circle.code}|${JSON.stringify(card)}`;
+    if (key === cir.sent) return;
+    try { await cirNet().publish(S.circle.code, card); cir.sent = key; } catch (e) { /* mất mạng: lần lưu sau gửi lại */ }
+  }
+  function cirDraw() { const b = $('#circle-box'); if (b) b.innerHTML = renderCircle(b.dataset.mini === '1'); }
+  async function cirLoad(force) {
+    if (!cirReady()) return;
+    const { uid } = ACC.user, { code } = S.circle;
+    if (cir.uid !== uid || cir.code !== code) Object.assign(cir, { uid, code, list: null, at: 0, err: '' });
+    if (cir.busy || (!force && Date.now() - cir.at < 120000)) return;
+    cir.busy = true;
+    try { await cirPublish(); const l = await cirNet().list(code); if (S.circle.code === code) { cir.list = l; cir.err = ''; } }
+    catch (e) { cir.err = e.code === 'OFFLINE' ? 'Không có mạng nên chưa xem được nhóm.' : 'Chưa tải được nhóm. Thử lại sau ít phút.'; }
+    cir.at = Date.now(); cir.busy = false; cirDraw();
+  }
+  const CIR_PRIVACY = 'Bạn trong nhóm chỉ thấy tên bạn đặt, ngày nào bạn đã tập và cấp của linh thú. Không ai thấy cân nặng, số đo, ảnh, email hay bài tập của bạn.';
+  function renderCircle(mini) {
+    if (!circlesOn || !ACC) return '';
+    const t = todayISO(), me = ACC.user && ACC.user.uid;
+    if (!S.circle.code || !me) return mini ? '' : `<h2>Tập cùng bạn bè</h2><div class="card">
+      <p class="cir-p">Lập nhóm để thấy nhau đã tập hôm nay chưa và cổ vũ nhau.</p>
+      <div class="acc-row">${me ? '<button type="button" class="btn primary" data-action="cir-open" data-mode="make">Tạo nhóm</button><button type="button" class="btn" data-action="cir-open" data-mode="join">Nhập mã</button>' : '<button type="button" class="btn primary" data-action="acc-open" data-mode="up">Đăng ký</button><button type="button" class="btn" data-action="acc-open" data-mode="in">Đăng nhập</button>'}</div>
+      ${me ? '' : '<div class="muted small" style="margin-top:10px">Cần có tài khoản để vào nhóm.</div>'}</div>`;
+    const list = cir.uid === me && cir.code === S.circle.code ? cir.list : null, fresh = m => m.days.includes(t), from = (list || []).filter(m => m.uid !== me && m.cheers[me] === t).map(m => m.name);
+    if (mini) return !list || list.length < 2 ? '' : `<button type="button" class="cir-mini" data-action="cir-go"><span class="cir-avs">${list.slice(0, 4).map(m => `<i class="cir-av ${fresh(m) ? 'on' : ''}">${esc([...m.name][0].toUpperCase())}</i>`).join('')}</span><span><b>${list.filter(fresh).length}/${list.length} bạn đã tập hôm nay</b>${from.length ? `<span>${esc(from.slice(0, 2).join(', '))} vừa cổ vũ bạn</span>` : ''}</span>${UI.icon('chevronRight')}</button>`;
+    const wk = weekDates(t), cheers = S.circle.cheers || {};
+    return `<h2>Tập cùng bạn bè</h2><div class="card">
+      ${from.length ? `<div class="cir-from">${UI.icon('heart')} ${esc(from.join(', '))} vừa cổ vũ bạn</div>` : ''}
+      ${list ? [...list].sort((a, b) => (b.uid === me) - (a.uid === me) || b.days.length - a.days.length).map(m => `<div class="cir-row"><i class="cir-av ${fresh(m) ? 'on' : ''}">${esc([...m.name][0].toUpperCase())}</i>
+        <div><b>${esc(m.name)}${m.uid === me ? ' (bạn)' : ''}</b><span>${fresh(m) ? 'Đã tập hôm nay' : 'Chưa tập hôm nay'}, Lân cấp ${m.level}</span>
+        <span class="cir-wk" role="img" aria-label="Tuần này đã tập ${wk.filter(d => m.days.includes(d)).length} ngày">${wk.map(d => `<i class="${m.days.includes(d) ? 'on' : ''}"></i>`).join('')}</span></div>
+        ${m.uid === me ? '' : (cheers[m.uid] === t ? '<span class="muted small">Đã cổ vũ</span>' : `<button type="button" class="btn sm" data-action="cir-cheer" data-uid="${esc(m.uid)}">Cổ vũ</button>`)}</div>`).join('') : `<p class="cir-p">${cir.err || 'Đang tải nhóm…'}</p>`}
+      ${list && list.length < 2 ? '<p class="cir-p">Nhóm mới có mình bạn. Gửi mã cho bạn bè để cùng tập.</p>' : ''}
+      <div class="cir-foot"><span>Mã nhóm <b>${CIR.showCode(S.circle.code)}</b></span><button type="button" class="btn sm primary" data-action="cir-share">Mời bạn</button></div>
+      <div class="ses-links"><button type="button" class="link" data-action="cir-refresh">Tải lại</button><button type="button" class="link quiet" data-action="cir-leave">Rời nhóm</button></div></div>`;
+  }
+  function cirSheet(mode, code = '') {
+    const join = mode === 'join';
+    openSheet(`<h3>${join ? 'Vào nhóm của bạn bè' : 'Tạo nhóm tập'}</h3>
+      <label class="cir-field"><span>Tên hiện trong nhóm</span><input id="cir-name" maxlength="${CIR.MAX}" autocomplete="off" placeholder="Biệt danh cũng được" value="${esc(S.circle.name || '')}"></label>
+      ${join ? `<label class="cir-field"><span>Mã nhóm</span><input id="cir-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" value="${esc(code)}"></label>` : ''}
+      <div class="muted small">${CIR_PRIVACY} Ai có mã đều vào được, nên chỉ gửi cho người quen.</div>
+      <div class="warn-box" id="cir-err" role="alert" hidden></div>
+      <div class="actions"><button type="button" class="btn primary" data-action="cir-do" data-mode="${mode}">${join ? 'Vào nhóm' : 'Tạo nhóm'}</button><button type="button" class="btn ghost" data-action="close-sheet">Để sau</button></div>`);
+  }
+  async function cirDo(mode, btn) {
+    const name = CIR.cleanName($('#cir-name').value), fail = m => { const e = $('#cir-err'); if (e) { e.textContent = m; e.hidden = false; } btn.disabled = false; };
+    if (!name) return fail('Bạn chưa đặt tên.');
+    btn.disabled = true;
+    const who = ACC.user.uid, card = { ...cirCard(), name, cheers: {} };
+    try {
+      const code = mode === 'join' ? await cirNet().join($('#cir-code').value, card) : await cirNet().make(card);
+      if (!ACC.user || ACC.user.uid !== who) return;
+      S.circle = { code, name, cheers: {} }; save(); closeSheet(); cir.at = 0; rerender(); cirLoad(true);
+      if (mode !== 'join') toast('Đã tạo nhóm. Bấm Mời bạn để gửi mã.', 3600);
+    } catch (e) { fail(e.user || e.code === 'OFFLINE' ? e.message : 'Chưa vào được nhóm. Thử lại sau ít phút.'); }
+  }
+  async function cirShare() {
+    const url = `${location.origin}${location.pathname}#nhom=${S.circle.code}`, text = `Tập cùng mình nha! Mã nhóm: ${CIR.showCode(S.circle.code)}`;
+    try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Đã chép lời mời, dán vào tin nhắn là gửi được'); } catch (e) { toast(`Mã nhóm: ${CIR.showCode(S.circle.code)}`, 6000); }
+  }
+  // Mở app từ lời mời: chỉ điền sẵn mã, người dùng tự bấm vào nhóm
+  function cirInvite() {
+    const m = /^#nhom=([A-Za-z0-9-]{1,20})$/.exec(location.hash);
+    if (!m || !circlesOn || !ACC) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const code = CIR.cleanCode(m[1]);
+    if (!CIR.validCode(code) || S.circle.code === code) return;
+    if (S.circle.code) { toast('Bạn đang ở một nhóm khác. Rời nhóm đó trước rồi mở lại lời mời.', 5000); return; }
+    if (ACC.user) cirSheet('join', CIR.showCode(code));
+    else toast(`Đăng nhập rồi nhập mã ${CIR.showCode(code)} ở tab Tiến độ để vào nhóm`, 7000);
   }
 
   function renderHabits(date) {
@@ -3342,7 +3490,9 @@
         <div class="tile"><div class="v">${Object.keys(S.photos).filter(d => S.photos[d]).length}/${Math.max(1, plannedPhotoDates.length)}</div><div class="k">Lần chụp ảnh</div></div>
       </div>`;
 
+    h += `<button type="button" class="btn block" style="margin-top:12px" data-action="chapter-open">${t > range.end ? 'Xem tổng kết chặng' : 'Xem cả chặng tới hôm nay'}</button>`;
     h += renderWins();
+    if (circlesOn) h += `<div id="circle-box">${renderCircle(false)}</div>`;
     h += renderWeeklyReview(t);
     h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg', goals.weight, range)}</div>`;
     h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist, range)}</div>`;
@@ -4203,6 +4353,20 @@
         break;
       }
       case 'quick-yoga': openQuickYoga(true); break;
+      case 'food-open': foodSheet(true); break;
+      case 'food-more': buzz(10); foodSeed++; foodSheet(); break;
+      case 'food-avoid': buzz(10); S.food[el.dataset.val] = !S.food[el.dataset.val]; save(); foodSheet(); break;
+      case 'chapter-open': chapterSheet(); break;
+      case 'chapter-next': chapterNext(); break;
+      case 'chapter-photos': closeSheet(); go('progress'); setTimeout(() => { const b = $('#ba-container'); if (b) b.scrollIntoView({ block: 'center' }); }, 300); break;
+      case 'cir-open': cirSheet(el.dataset.mode); break;
+      case 'cir-do': cirDo(el.dataset.mode, el); break;
+      case 'cir-go': go('progress'); setTimeout(() => { const b = $('#circle-box'); if (b) b.scrollIntoView({ block: 'start' }); }, 200); break;
+      case 'cir-share': cirShare(); break;
+      case 'cir-refresh': cirLoad(true).then(() => toast(cir.err || 'Đã tải lại')); break;
+      case 'cir-cheer': buzz([20, 40, 20]); S.circle.cheers = Object.assign({}, S.circle.cheers, { [el.dataset.uid]: todayISO() }); save(); cirDraw(); toast('Đã gửi lời cổ vũ'); break;
+      case 'cir-leave': openSheet('<h3>Rời nhóm này?</h3><div class="muted small">Tên và ngày tập của bạn sẽ được xóa khỏi nhóm. Muốn vào lại thì cần mã nhóm.</div><div class="actions"><button type="button" class="btn danger" data-action="cir-leave-do">Rời nhóm</button><button type="button" class="btn ghost" data-action="close-sheet">Ở lại</button></div>'); break;
+      case 'cir-leave-do': el.disabled = true; cirNet().leave(S.circle.code).then(() => { S.circle = { name: S.circle.name }; cir.list = null; cir.sent = ''; save(); closeSheet(); rerender(); toast('Đã rời nhóm'); }, () => { el.disabled = false; toast('Chưa rời được nhóm. Kiểm tra mạng rồi thử lại.'); }); break;
       case 'qt-open': openQuickTrain(true); break;
       case 'qt-min': qtSet({ minutes: +el.dataset.val }); break;
       case 'qt-focus': qtSet({ focus: el.dataset.val }); break;
@@ -4435,6 +4599,7 @@
       case 'chat-chip': chatChip(el); break;
       case 'chat-close': closeSheet(); break;
       case 'undone': { const log = getLog(date, false); if (log) { log.done = false; save(); } closeSheet(); rerender(); break; }
+      case 'food-eat':
       case 'nutri-add': {
         const dp = +el.dataset.p || 0, dw = +el.dataset.w || 0;
         const n = S.nutrition[date] || (S.nutrition[date] = { protein: 0, water: 0, log: [] });
@@ -4450,6 +4615,7 @@
         save();
         updateNutriSection(date);
         updateHabitsSection(date);
+        if (el.dataset.action === 'food-eat') { buzz(15); foodSheet(); if (n.protein < goalP || prevP >= goalP) toast(`Đã ghi ${el.dataset.lbl}, +${dp} g đạm`); }
         break;
       }
       case 'nutri-undo': {
@@ -5289,6 +5455,7 @@
         if (p && ACC.user && ACC.state.status !== 'expired') p.textContent = accStatus();
         else if (tab === 'more' && !wizStep) renderWhenFree();
       },
+      beforeDelete: async () => { if (S.circle.code && CIR) { await cirNet().leave(S.circle.code); S.circle = {}; } },
       movePhotos: (from, to) => movePhotos(from, to).catch(() => toast('Chưa chuyển được ảnh tiến độ vào tài khoản. Ảnh vẫn còn trên máy, đăng xuất là thấy.', 6000)),
     });
     if (api.enabled) ACC = api;
@@ -5297,6 +5464,8 @@
   // Huy hiệu đủ điều kiện từ trước khi có mục này thì ghi nhận lặng lẽ, khỏi bật thông báo lúc đang bấm việc khác
   if (!Object.keys(S.badges).length) checkWins(true);
   go('today', todayISO());
+  cirInvite();
+  window.addEventListener('hashchange', cirInvite);
   if (ACC) {
     if (ACC.user) ACC.sync();
     window.addEventListener('online', () => ACC.sync());

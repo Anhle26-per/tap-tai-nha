@@ -66,6 +66,28 @@
     const n = ids.length, i = ((weekNo(monday) % n) + n) % n;
     return skip ? ids[(ids.indexOf(skip) + 1) % n] : ids[i];
   }
-  const API = { records, badges, BADGES, CHALLENGES, pickChallenge };
+  /* Gợi ý lịch kế tiếp từ chặng vừa qua.
+   * x: { planned, done, weeks, hard, level, minutes } (hard: tỉ lệ buổi người tập ghi là Nặng) */
+  function nextPlan(x) {
+    const rate = x.planned ? x.done / x.planned : 0, per = x.weeks ? x.done / x.weeks : 0, want = x.weeks ? x.planned / x.weeks : 4, why = [];
+    const clamp = n => Math.max(3, Math.min(5, Math.round(n)));
+    let days = clamp(want), minutes = x.minutes || 45, level = x.level || 'beginner';
+    if (rate >= .8) why.push(`Bạn giữ được ${Math.round(rate * 100)}% số buổi, nên giữ nhịp ${days} buổi một tuần.`);
+    else { days = clamp(per); why.push(`Thực tế bạn tập khoảng ${String(Math.round(per * 10) / 10).replace('.', ',')} buổi một tuần, nên lịch mới xếp ${days} buổi cho dễ theo.`); }
+    if (rate < .5) { minutes = 30; why.push('Mỗi buổi rút còn 30 phút để dễ bắt đầu lại.'); }
+    const up = { beginner: 'novice', novice: 'intermediate' }[level];
+    if (up && x.done >= 20 && rate >= .7 && (x.hard || 0) < .5) { level = up; why.push('Đã tập đều hơn 20 buổi, có thể lên một mức.'); }
+    else if ((x.hard || 0) >= .5) why.push('Nhiều buổi bạn ghi là nặng, nên giữ nguyên mức.');
+    return { days, minutes, level, why, rate };
+  }
+  // Bài nào tăng nhiều nhất từ lần đầu tới nay
+  function gains(rows) {
+    const by = dayBests(rows);
+    return Object.keys(by).map(name => {
+      const d = Object.keys(by[name]).sort(), a = by[name][d[0]], b = d.map(k => by[name][k]).reduce((m, c) => (better(c, m) ? c : m), null);
+      return { name, hold: a.hold, from: a, to: b, kind: b.w > a.w ? 'w' : 'r', pct: a.w ? (b.w - a.w) / a.w : 0, more: b.r - a.r };
+    }).filter(x => x.pct > 0 || (x.to.w === x.from.w && x.more > 0)).sort((p, q) => q.pct - p.pct || q.more - p.more);
+  }
+  const API = { nextPlan, gains, records, badges, BADGES, CHALLENGES, pickChallenge };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.WINS = API;
 })(typeof window !== 'undefined' ? window : globalThis);

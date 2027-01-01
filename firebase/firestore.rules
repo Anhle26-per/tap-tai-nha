@@ -1,5 +1,7 @@
 rules_version = '2';
-// Mỗi người chỉ đọc, ghi, xóa được đúng tài liệu mang mã tài khoản của mình. Mọi chỗ khác đều khóa.
+// users: mỗi người chỉ đọc, ghi, xóa được đúng tài liệu mang mã tài khoản của mình.
+// circles: nhóm tập. Có mã nhóm (10 ký tự ngẫu nhiên) mới vào được, vào rồi mới thấy thành viên; không ai liệt kê được các nhóm.
+// Mọi chỗ khác đều khóa.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
@@ -12,6 +14,27 @@ service cloud.firestore {
         && request.resource.data.data is string
         && request.resource.data.data.size() < 1000000
         && request.resource.data.savedAt is timestamp;
+    }
+    match /circles/{code} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && code.matches('^[A-HJ-NP-Z2-9]{10}$')
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at is timestamp;
+      match /members/{uid} {
+        allow read: if request.auth != null
+          && exists(/databases/$(database)/documents/circles/$(code)/members/$(request.auth.uid));
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/circles/$(code))
+          && request.resource.data.keys().hasOnly(['name', 'days', 'level', 'cheers', 'at'])
+          && request.resource.data.keys().hasAll(['name', 'days', 'level', 'cheers', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && request.resource.data.days is string && request.resource.data.days.size() <= 80
+          && request.resource.data.level is int
+          && request.resource.data.cheers is string && request.resource.data.cheers.size() <= 3000
+          && request.resource.data.at is timestamp;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
   }
 }

@@ -11,6 +11,7 @@ Hãy trả lời người dùng bằng **tiếng Việt**. Tên biến và code 
 - **Giao diện (v29):** tập ở màn `#train` (mỗi lúc một bài, `TRN`, `trainSync()`), trang Hôm nay chỉ là danh sách. Một màu nhấn `--cta`; video, ảnh được nhân màu lên nền `--room`, ảnh nhỏ bọc trong `<i class="pic">`. Đừng quay lại kiểu mỗi buổi một màu.
 - **Nhạc nền:** `app/music.js`, `app/audio/music/` (CC0), cài đặt ở `S.music`, kiểm bằng `node tools/test_music.js`.
 - **Tập nhanh và thành tích:** `app/quick.js` (xếp buổi 5, 10, 15 phút), `app/wins.js` (kỷ lục, huy hiệu, thử thách tuần), kiểm bằng `node tools/test_quick.js`.
+- **Món ăn, tổng kết, nhóm bạn:** `app/food.js`, `WINS.nextPlan/gains` cùng `chapterSheet()` trong `app/app.js`, `app/circle.js`; kiểm bằng `node tools/test_social.js`. Nhóm bạn đang ẩn (`circles: false` trong `app/account_config.js`), chỉ bật sau khi đăng `firebase/firestore.rules` mới và `node tools/live_account.js nhom` 0 lỗi.
 - Kiến trúc mở rộng cho **Gym (Nam/Nữ)** và **Yoga (Nam/Nữ)** đã đặt sẵn tại `app/programs.js` (`EquipmentResolver`) và `BLOCK_RENDERERS` trong `app/app.js` — xem chi tiết ở [docs/KIEN_TRUC_MO_RONG.md](docs/KIEN_TRUC_MO_RONG.md).
 
 ## Bối cảnh giáo án 55 ngày (14/12/2026 – 06/02/2027)

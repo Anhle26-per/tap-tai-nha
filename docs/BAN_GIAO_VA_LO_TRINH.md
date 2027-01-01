@@ -6,6 +6,13 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2027-01-01 (khuya, tiếp) — Món ăn, tổng kết chặng, nhóm bạn (Claude, cache v30)
+- **Món ăn (`app/food.js`, thuần hàm):** `FOOD.suggest(số gam thiếu, giờ, S.food, seed)` trả tối đa ba lựa chọn cho bữa sắp ăn, mỗi bữa nhắm tối đa 40 g, một bữa tối đa một ly uống. Số gam đạm là ước tính làm tròn theo bảng dinh dưỡng phổ biến, không phải số đo từng món; giữ câu nhắc người bệnh thận hỏi bác sĩ.
+- **Tổng kết (`chapterStats`, `chapterSheet`, `chapterNext` trong `app.js`):** mở từ Tiến độ bất cứ lúc nào, tự mời ở Hôm nay khi hết lịch. `WINS.nextPlan()` gợi ý số buổi, phút, mức; chỉ điền sẵn vào trình tạo lịch, không tự tạo lịch. Yoga chỉ có tổng kết, chưa gợi ý lịch.
+- **Nhóm bạn (`app/circle.js`): ĐANG ẨN** bằng `circles: false`. Luật mới đã viết trong `firebase/firestore.rules` nhưng **chưa đăng** lên Firebase. Để bật: đăng luật, chạy `node tools/live_account.js nhom` tới 0 lỗi, đổi thành `true`, nâng cache. Link mời `#nhom=MÃ` chỉ điền sẵn mã, người dùng tự bấm vào nhóm. Xóa tài khoản thì rút tên khỏi nhóm trước.
+- **Trạng thái mới:** `S.food` (món cần tránh), `S.circle = { code, name, cheers }`.
+- **Kiểm thử:** `node tools/test_social.js`; 11 bộ đều 0 lỗi. Edge ẩn 390 và 320px, sáng và tối, với Firebase giả. Chưa thử máy thật, chưa thử luật trên Firebase thật.
+
 ### 2027-01-01 (khuya) — Tập nhanh, kỷ lục, huy hiệu, thử thách tuần (Claude, cache v29)
 - **Tập nhanh (`app/quick.js`, thuần hàm):** `QUICK.build(tuỳ chọn, catalog)` trả về động tác và chuỗi bước cho `startGuidedSequence`. Mỗi động tác chiếm đúng 60 giây, nên 5, 10, 15 phút luôn khớp. Bài một bên thì chia hai nửa, trừ các bài trong `ALTERNATE` (đổi bên liên tục). Chỉ dùng tay không hoặc 1 quả tạ, không cần ghế. Lựa chọn lần trước ở `S.quick`, buổi đã tập ở `S.extras[date]` với `kind: 'quick'`.
 - **Kỷ lục, huy hiệu, thử thách (`app/wins.js`, thuần hàm):** đều tính lại từ nhật ký. Kỷ lục là vượt mức tốt nhất của những ngày trước; buổi đầu của một bài chỉ làm mốc.

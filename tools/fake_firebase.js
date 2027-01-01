@@ -5,7 +5,7 @@
 function create() {
   const users = {}, docs = {}, tokens = {}, mails = [], log = [];
   let n = 0, tick = 0;
-  const fb = { users, docs, mails, log, offline: false, beforePatch: null };
+  const fb = { circles: {}, users, docs, mails, log, offline: false, beforePatch: null };
   const bad = (status, error) => ({ status, body: { error } });
   const issue = uid => { const id = `id-${uid}-${++n}`, rf = `rf-${uid}-${n}`; tokens[id] = uid; tokens[rf] = uid; return { idToken: id, refreshToken: rf, expiresIn: '3600' }; };
   fb.revoke = uid => Object.keys(tokens).forEach(k => { if (tokens[k] === uid) delete tokens[k]; });
@@ -34,6 +34,24 @@ function create() {
       const uid = tokens[new URLSearchParams(body).get('refresh_token')];
       if (!uid) return bad(400, { code: 400, message: 'TOKEN_EXPIRED' });
       const t = issue(uid); return { status: 200, body: { id_token: t.idToken, refresh_token: t.refreshToken, expires_in: '3600' } };
+    }
+    // Nhóm tập: theo đúng firebase/firestore.rules
+    const c = u.pathname.match(/\/documents\/circles\/([^/]+)(\/members(?:\/([^/]+))?)?$/);
+    if (c) {
+      const uid = tokens[(h.authorization || '').replace('Bearer ', '')], F = (s, st) => bad(s, { code: s, status: st, message: st }), C = fb.circles, [, code, mem, who] = c;
+      const inside = C[code] && C[code].members[uid], doc = (k, f) => ({ name: `projects/x/databases/(default)/documents/circles/${code}/members/${k}`, fields: f });
+      if (!uid) return F(401, 'UNAUTHENTICATED');
+      if (!mem) {
+        if (method === 'GET') return C[code] ? { status: 200, body: {} } : F(404, 'NOT_FOUND');
+        if (method !== 'PATCH' || C[code] || !/^[A-HJ-NP-Z2-9]{10}$/.test(code)) return F(403, 'PERMISSION_DENIED');
+        C[code] = { members: {} }; return { status: 200, body: {} };
+      }
+      if (method === 'GET') { if (!inside) return F(403, 'PERMISSION_DENIED'); return { status: 200, body: who ? doc(who, C[code].members[who]) : { documents: Object.entries(C[code].members).map(x => doc(...x)) } }; }
+      if (who !== uid) return F(403, 'PERMISSION_DENIED');
+      if (method === 'DELETE') { if (C[code]) delete C[code].members[uid]; return { status: 200, body: {} }; }
+      const f = JSON.parse(body).fields;
+      if (!C[code] || Object.keys(f).sort().join() !== 'at,cheers,days,level,name' || !f.name.stringValue || f.name.stringValue.length > 40 || f.days.stringValue.length > 80 || f.cheers.stringValue.length > 3000) return F(403, 'PERMISSION_DENIED');
+      C[code].members[uid] = f; return { status: 200, body: doc(uid, f) };
     }
     const m = u.pathname.match(/\/documents\/users\/([^/]+)$/);
     if (m) {
