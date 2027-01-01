@@ -36,11 +36,15 @@
     <button type="button" data-action="coach-pace" id="timer-pace" aria-label="Đổi nhịp đếm" hidden>Nhịp<br><span data-pace-lbl>Vừa</span></button>
     <button type="button" data-action="timer-stop" id="timer-stop">Bỏ qua</button>
     <button type="button" class="coach-toggle" data-action="coach-toggle" aria-label="Tắt giọng huấn luyện viên"></button>
+    <button type="button" class="music-toggle" data-action="music-toggle" aria-label="Tắt nhạc nền"></button>
     <div class="bar"><i id="timer-bar"></i></div>
   </div>
 
+  <button type="button" class="music-chip" id="music-chip" data-action="music-open" aria-label="Chỉnh nhạc nền" hidden></button>
+
   <div class="interval" id="interval" hidden>
     <button type="button" class="coach-toggle" data-action="coach-toggle" aria-label="Tắt giọng huấn luyện viên"></button>
+    <button type="button" class="music-toggle" data-action="music-toggle" aria-label="Tắt nhạc nền"></button>
     <div class="phase" id="iv-phase">TẬP</div>
     <div class="exname" id="iv-ex"></div>
     <div class="iv-demo" id="iv-demo" hidden></div>
@@ -101,6 +105,7 @@
   <script src="coach_data_en.js"></script>
   <script src="voice_data.js"></script>
   <script src="voice.js"></script>
+  <script src="music.js"></script>
   <script src="coach.js"></script>
   <script src="app.js"></script>
 </body>

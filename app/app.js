@@ -42,7 +42,7 @@
   const TET = '2027-02-06';
   const NO_TRAIN_DATES = new Set(['2027-02-05', '2027-02-06']);
   const STORE_KEY = 'tlt_state_v1';
-  const CACHE_NAME = 'tap-den-tet-v28';
+  const CACHE_NAME = 'tap-den-tet-v29';
   const MODES = { one_dumbbell: '1 quả tạ', full_kit: 'Đủ dụng cụ' };
   const SHORT = { 'Đẩy': 'Đẩy', 'Chân': 'Chân', 'Kéo': 'Kéo', 'Cardio': 'Cardio', 'Tay': 'Tay', 'Toàn thân': 'T.thân', 'Nghỉ': 'Nghỉ' };
   const SESSION_PRIORITY = { 'Đẩy': 6, 'Kéo': 5, 'Tay': 4, 'Chân': 3, 'Toàn thân': 2, 'Cardio': 1, 'Nghỉ': 0 };
@@ -113,6 +113,8 @@
   // ===================== Trạng thái (lưu offline) =====================
   const COACH_DEFAULT = { on: true, level: 'mid', rate: 'normal', pace: 'mid', lang: 'vi' };
   const COACH_OPTS = { level: ['low', 'mid', 'high'], rate: ['slow', 'normal', 'fast'], pace: ['slow', 'mid', 'fast'], lang: ['vi', 'en'] };
+  const MUSIC_DEFAULT = { calm: true, train: true, style: 'drive', vol: 'mid' };
+  const MUSIC_OPTS = { style: ['drive', 'soft'], vol: ['low', 'mid', 'high'] };
   const defaultState = () => ({
     v: 1,
     theme: 'auto',    // 'auto' | 'light' | 'dark'
@@ -137,6 +139,7 @@
     extras: {},       // date -> [{ kind: 'yoga', minutes, poses, goal, at }]: buổi tập lẻ ngoài lịch
     buddy: { name: '', call: '' },   // tên linh thú bạn tập, tên linh thú gọi người dùng
     coach: { ...COACH_DEFAULT },     // huấn luyện viên giọng nói (giọng đã chọn lưu riêng từng máy, xem coach.js)
+    music: { ...MUSIC_DEFAULT },     // nhạc nền, xem music.js
   });
   const normalizeState = st => {
     const base = defaultState();
@@ -156,6 +159,9 @@
     const co = (st && st.coach) || {};
     out.coach = Object.assign({}, COACH_DEFAULT, co, { on: co.on !== false });
     Object.keys(COACH_OPTS).forEach(k => { if (!COACH_OPTS[k].includes(out.coach[k])) out.coach[k] = COACH_DEFAULT[k]; });
+    const mu = (st && st.music) || {};
+    out.music = Object.assign({}, MUSIC_DEFAULT, mu, { calm: mu.calm !== false, train: mu.train !== false });
+    Object.keys(MUSIC_OPTS).forEach(k => { if (!MUSIC_OPTS[k].includes(out.music[k])) out.music[k] = MUSIC_DEFAULT[k]; });
     out.programs = Object.assign({ activeId: 'tet-2027', items: {} }, (st && st.programs) || {});
     if (out.programs.history) out.programs.history = (Array.isArray(out.programs.history) ? out.programs.history : []).filter(m => m && typeof m.from === 'string' && m.id);
     if (!out.programs.items || typeof out.programs.items !== 'object') out.programs.items = {};
@@ -1095,7 +1101,56 @@
   // Giọng thu sẵn chạy theo nhịp video (voice.js). Máy không phát được thì dùng giọng đọc có sẵn trên máy.
   const VOX = window.VOICE && window.VOICE_DATA && AC && window.fetch ? window.VOICE.create({
     data: window.VOICE_DATA, lang: () => S.coach.lang, who: () => (S.profile && S.profile.gender === 'female' ? 'f' : 'm'), ctx: () => audioCtx, busy: () => HLV.busy(),
+    onVoice: ms => { if (BGM) BGM.duck(ms); }, keepSession: () => !!BGM && BGM.playing(),
   }) : null;
+  // ===================== Nhạc nền (music.js) =====================
+  const BGM = window.MUSIC && AC && window.fetch ? window.MUSIC.create({
+    ctx: () => audioCtx, prefs: () => S.music, coach: () => S.coach.on, onChange: () => syncMusic(),
+    onFail: () => toast('Chưa tải được nhạc, kiểm tra mạng rồi bật lại nhé.', 3200),
+  }) : null;
+  const busyNow = () => iv.on || timer.running;
+  let musicAt = 0;                                     // lần cuối người tập chạm vào app
+  // Nhạc tập chạy suốt buổi, kể cả giữa hai hiệp. Bỏ máy 8 phút không đụng tới thì tự tắt.
+  function startMusic(kind) { musicAt = Date.now(); if (BGM) BGM.play(kind); }
+  setInterval(() => { if (BGM && BGM.playing() && !busyNow() && Date.now() - musicAt > (BGM.trial() ? 40000 : 480000)) BGM.stop(4); }, 5000);
+  const musicKind = () => (iv.on ? (iv.opts.yoga || iv.opts.calm ? 'calm' : 'train') : (BGM && BGM.kind()) || 'train');
+  function syncMusic() {
+    const on = !!BGM && !!BGM.kind();
+    document.querySelectorAll('.music-toggle').forEach(b => { b.hidden = !BGM; b.innerHTML = UI.icon(on ? 'music' : 'musicoff'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Tắt nhạc nền' : 'Bật nhạc nền'); });
+    $('#music-chip').innerHTML = UI.icon('music'); $('#music-chip').hidden = !on || busyNow() || BGM.trial();
+    const box = $('#music-sheet'); if (box) { if (on) box.innerHTML = musicSheet(); else closeSheet(); }
+    document.querySelectorAll('[data-action="music-test"]').forEach(b => { const me = on && BGM.trial() && BGM.kind() === b.dataset.key; b.setAttribute('aria-pressed', me); b.innerHTML = testLabel(b.dataset.key, me); });
+  }
+  const testLabel = (k, on) => `${UI.icon(on ? 'stop' : 'music')} ${on ? 'Dừng' : (k === 'calm' ? 'Nghe nhạc yoga' : 'Nghe nhạc tập')}`;
+  const segOf = (action, key, cur, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-action="${action}" data-key="${key}" data-val="${v}" aria-pressed="${String(cur) === v}">${l}</button>`).join('')}</div>`;
+  const volSeg = () => `<div class="wiz-field"><span>Âm lượng</span>${segOf('music-set', 'vol', S.music.vol, [['low', 'Nhỏ'], ['mid', 'Vừa'], ['high', 'Lớn']], 'Âm lượng nhạc')}</div>`;
+  const trainSeg = () => `<div class="wiz-field"><span>Lúc tập</span>${segOf('music-set', 'train', S.music.train ? S.music.style : 'off', [['drive', 'Sôi động'], ['soft', 'Nhẹ nhàng'], ['off', 'Tắt']], 'Nhạc lúc tập')}</div>`;
+  const calmSeg = () => `<div class="wiz-field"><span>Yoga và giãn cơ</span>${segOf('music-set', 'calm', S.music.calm, [['true', 'Nhạc thiền'], ['false', 'Tắt']], 'Nhạc yoga và giãn cơ')}</div>`;
+  function musicCard() {
+    if (!BGM) return '<div class="muted small">Trình duyệt này không phát được nhạc nền.</div>';
+    const test = k => `<button type="button" class="btn" data-action="music-test" data-key="${k}" aria-pressed="false">${testLabel(k, false)}</button>`;
+    return `${calmSeg()}${trainSeg()}${volSeg()}
+      ${S.music.calm || S.music.train ? `<div class="music-tests">${S.music.calm ? test('calm') : ''}${S.music.train ? test('train') : ''}</div>` : ''}
+      <div class="muted small coach-note">Nhạc tự nhỏ lại khi huấn luyện viên nói. Muốn nghe nhạc từ app khác thì chọn Tắt. Nhạc của HoliznaCC0.</div>`;
+  }
+  const musicSheet = () => `<h3>Nhạc nền</h3>${BGM.kind() === 'calm' ? '' : trainSeg()}${volSeg()}
+    <div class="actions"><button type="button" class="btn" data-action="music-next">Đổi bài</button><button type="button" class="btn primary" data-action="music-stop">Dừng nhạc</button></div>`;
+  function setMusic(key, val) {
+    if (key === 'train') { S.music.train = val !== 'off'; if (val !== 'off') S.music.style = val; }
+    else S.music[key] = key === 'calm' ? val === 'true' : val;
+    save();
+    if (BGM) BGM.apply();
+    const card = $('#music-card'); if (card) card.innerHTML = musicCard();
+    syncMusic();
+  }
+  // Nút nốt nhạc trên đồng hồ: tắt hay bật đúng loại nhạc của buổi đang tập
+  function toggleMusic() {
+    if (!BGM) return;
+    const k = musicKind(), on = !!BGM.kind();
+    S.music[k] = !on; save();
+    if (on) BGM.stop(.6); else { unlockAudio(); startMusic(k); }
+    syncMusic();
+  }
   const videoOf = slug => [...document.querySelectorAll('.pose-viewer video, .pose-photo video')].find(v => window.VOICE.fileOf(v.currentSrc || v.src).replace(/^.*\//, '') === `${slug}.mp4`);
   // Mở xem một động tác: giọng chạy cùng video. Đang có đồng hồ tập thì thôi, để khỏi hai người cùng nói.
   function startFollow(name, isPose) {
@@ -1171,6 +1226,7 @@
 
   document.addEventListener('visibilitychange', () => {
     HLV.setHidden(document.visibilityState !== 'visible');
+    if (BGM) BGM.setHidden(document.visibilityState !== 'visible');
     if (VOX && document.visibilityState !== 'visible') VOX.stopFollow();
     if (document.visibilityState === 'visible') {
       if (wantWake) keepAwake(true);
@@ -1211,6 +1267,7 @@
     $('#timer').classList.remove('over');
     timerBuddy('rest');
     HLV.restStart({ secs: seconds, ...say });
+    startMusic('train');
     timer.iv = setInterval(tickTimer, 250);
     tickTimer();
   }
@@ -1233,6 +1290,7 @@
     $('#timer').hidden = false;
     timerBuddy(timer.anim);
     timerButtons('tempo');
+    startMusic('train');
     $('#timer').classList.remove('over');
     tickTempo();
     timer.iv = setInterval(tickTempo, 1000);
@@ -1266,6 +1324,7 @@
     timer.running = false;
     dropTimer();
     $('#timer').hidden = true;
+    syncMusic();
   }
 
   // Mục tiêu của hiệp đang tập trong một thẻ bài: số lần đã gõ, không thì số trên của khoảng lần
@@ -1290,6 +1349,7 @@
     $('#timer').classList.remove('over');
     timerBuddy(timer.anim);
     timerButtons('set');
+    startMusic('train');
     keepAwake(true);
     if (VOX) VOX.stopFollow();
     const slug = (getInfo(t.name) || {}).slug, clip = VOX && slug ? videoOf(slug) : null;      // video trên thẻ bài chạy đúng nhịp đếm
@@ -1309,7 +1369,7 @@
       onEnd: why => {
         timer.guide = null;
         if (clip) VOX.relax(clip);
-        if (why === 'done' || why === 'hidden') { timer.running = false; $('#timer').hidden = true; if (why === 'done') buzz([200, 100, 200]); else toast('Đã dừng đếm vì bạn rời khỏi app'); }
+        if (why === 'done' || why === 'hidden') { timer.running = false; $('#timer').hidden = true; syncMusic(); if (why === 'done') buzz([200, 100, 200]); else toast('Đã dừng đếm vì bạn rời khỏi app'); }
       },
     });
   }
@@ -1352,6 +1412,8 @@
     HLV.seqStart({ yoga: !!opts.yoga, calm: !!opts.calm });
     HLV.seqStep(iv.plan[0], iv.plan[1]);
     syncCoachButtons();
+    startMusic(opts.yoga || opts.calm ? 'calm' : 'train');
+    syncMusic();
     iv.timer = setInterval(tickInterval, 100);
     tickInterval();
   }
@@ -1403,6 +1465,7 @@
   function skipIntervalStep() {
     if (!iv.on) return;
     iv.paused = false; iv.skip = true;
+    if (BGM) BGM.hold(false);
     $('#iv-pause').textContent = 'Tạm dừng';
     iv.phaseEnd = Date.now();
     tickInterval();
@@ -1415,6 +1478,8 @@
     const demo = $('#iv-demo'); demo.innerHTML = ''; demo.hidden = true; delete demo.dataset.name;
     $('#iv-cue').hidden = true;
     if (iv.opts.yoga) keepAwake(false);
+    if (BGM) { BGM.hold(false); if (BGM.kind() === 'calm') BGM.stop(5); }
+    syncMusic();
   }
   // Hình 3D của bài đang tập (lúc nghỉ thì chiếu trước bài kế tiếp). Bài không có hình thì linh thú đứng to hơn.
   function showDemo(ph) {
@@ -3688,6 +3753,9 @@
       <h2>Giọng huấn luyện viên</h2>
       <div class="card" id="coach-card">${coachCard()}</div>
 
+      <h2>Nhạc nền</h2>
+      <div class="card" id="music-card">${musicCard()}</div>
+
       <h2>Nhắc giờ tập trên điện thoại</h2>
       <div class="card">
         <div class="muted small">${esc(icsDesc)}</div>
@@ -4087,7 +4155,18 @@
       case 'tempo': unlockAudio(); startTempo(+bi); break;
       case 'coach-set-start': unlockAudio(); startGuide(+bi); break;
       case 'coach-pace': buzz(10); cyclePace(); break;
-      case 'coach-toggle': toggleCoach(); break;
+      case 'coach-toggle': toggleCoach(); if (BGM) BGM.apply(); break;
+      case 'music-toggle': buzz(10); toggleMusic(); break;
+      case 'music-open': openSheet(`<div id="music-sheet">${musicSheet()}</div>`); break;
+      case 'music-next': BGM.next(); break;
+      case 'music-stop': BGM.stop(.8); closeSheet(); break;
+      case 'music-set': setMusic(el.dataset.key, el.dataset.val); break;
+      case 'music-test': {
+        const k = el.dataset.key, me = BGM.trial() && BGM.kind() === k;
+        if (me) { BGM.stop(.4); break; }
+        unlockAudio(); musicAt = Date.now(); BGM.play(k, { trial: true });
+        break;
+      }
       case 'coach-read': {
         unlockAudio();
         if (HLV.status() === 'novoice') { closeLightbox(); openVoiceHelp(); break; }
@@ -4168,8 +4247,8 @@
         break;
       }
       case 'iv-pause':
-        if (iv.paused) { iv.paused = false; iv.phaseEnd = Date.now() + iv.pausedLeft; el.textContent = 'Tạm dừng'; }
-        else { iv.paused = true; iv.pausedLeft = iv.phaseEnd - Date.now(); HLV.hush('seq'); el.textContent = 'Tiếp tục'; }
+        if (iv.paused) { iv.paused = false; iv.phaseEnd = Date.now() + iv.pausedLeft; el.textContent = 'Tạm dừng'; if (BGM) BGM.hold(false); }
+        else { iv.paused = true; iv.pausedLeft = iv.phaseEnd - Date.now(); HLV.hush('seq'); el.textContent = 'Tiếp tục'; if (BGM) BGM.hold(true); }
         break;
       case 'iv-skip': skipIntervalStep(); break;
       case 'iv-stop': { const f = iv.opts.onStop; stopInterval(); if (f) f(); break; }
@@ -4189,6 +4268,7 @@
         const log = getLog(date, true);
         log.done = true;
         save(); closeSheet(); stopRest(); keepAwake(false);
+        if (BGM) BGM.stop(4);
         rerender();
         if (tab === 'today') {
           openSummarySheet(date);

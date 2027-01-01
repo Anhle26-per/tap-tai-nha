@@ -22,6 +22,8 @@
     skip: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
     food: '<path d="M12 7c-2-2.4-7-2-7 3.5C5 15.5 8 21 10 21c1 0 1.2-.6 2-.6s1 .6 2 .6c2 0 5-5.5 5-10.5C19 5 14 4.6 12 7z"/><path d="M12 7c0-2 1-4 3-4.5"/>',
     sound: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    musicoff: '<path d="M9 18V9M9 5l12-2v13M3 3l18 18"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     spark: '<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.7L12 21l-2.2-6.3L3.5 12l6.3-2.7z"/>',

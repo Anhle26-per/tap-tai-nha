@@ -88,7 +88,8 @@
       const s = root.navigator && root.navigator.audioSession;
       if (!s) return;
       clearTimeout(calm);
-      try { if (on) s.type = 'playback'; else calm = setTimeout(() => { try { s.type = 'auto'; } catch (e) { /* bỏ qua */ } }, 8000); } catch (e) { /* bỏ qua */ }
+      if (!on && env.keepSession && env.keepSession()) return;         // nhạc nền còn đang phát
+      try { if (on) s.type = 'playback'; else calm = setTimeout(() => { if (env.keepSession && env.keepSession()) return; try { s.type = 'auto'; } catch (e) { /* bỏ qua */ } }, 8000); } catch (e) { /* bỏ qua */ }
     }
     /* Phát ngay các tiếng đã tải xong. Trả { stop(), ms } */
     async function play(clips, alive = () => true) {
@@ -108,6 +109,7 @@
         return n;
       });
       const total = (t - t0) * 1000 - JOIN;
+      if (env.onVoice) env.onVoice(total);                              // nhạc nền nhỏ lại
       setTimeout(() => { gain.disconnect(); session(false); }, total + 300);
       return { ms: total, stop() {
         try { gain.gain.setValueAtTime(1, ctx.currentTime); gain.gain.linearRampToValueAtTime(0, ctx.currentTime + .05); nodes.forEach(n => n.stop(ctx.currentTime + .06)); } catch (e) { /* đã dứt */ }

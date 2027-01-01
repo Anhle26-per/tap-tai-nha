@@ -1339,3 +1339,13 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .coach-test { margin-top: 14px; }
 #coach-card .seg button { min-height: 44px; }
 .interval.yoga .iv-cue.full { -webkit-line-clamp: none; }      /* tư thế có lời cảnh báo thì phải đọc được trọn */
+
+/* ===== Nhạc nền ===== */
+.music-toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer; color: #1b1424; }
+.music-toggle[hidden], .music-chip[hidden] { display: none; }
+.music-toggle .ico-svg, .music-chip .ico-svg { width: 22px; height: 22px; }
+.timerbar .music-toggle { position: absolute; right: 64px; top: -34px; padding: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, .22); }
+.timerbar .music-toggle[aria-pressed="false"] { color: #63596f; background: #e1dcec; }
+.interval .music-toggle { position: fixed; z-index: 2; right: 66px; top: calc(12px + var(--safe-t)); border: 2px solid currentColor; background: rgba(255, 255, 255, .45); }
+.music-chip { position: fixed; z-index: 21; right: 14px; bottom: calc(var(--tabbar-h) + var(--safe-b) + 14px); width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--cta); color: var(--cta-ink); box-shadow: 0 6px 18px rgba(0, 0, 0, .28); cursor: pointer; }
+.music-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 14px; }
