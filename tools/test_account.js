@@ -35,6 +35,15 @@ const M = 'a@example.com', P = 'matkhau-thu-1';
   const L = (src, k) => ({ logs: { d: { src, ex: { [k]: { sets: [1] } } } } });
   ok(Object.keys(m({}, L('a', 0), L('b', 1)).logs.d.ex).length === 1, 'không trộn hai buổi khác nhau');
   ok(Object.keys(m({}, L('a', 0), L('a', 1)).logs.d.ex).length === 2, 'cùng buổi thì gộp bài');
+  // Ba thói quen và các hiệp của một bài gộp theo từng vị trí
+  const H = (...x) => ({ habits: { d: x } });
+  ok(A.canon(m(H(false, false, true), H(false, true, true), H(true, false, true)).habits.d) === A.canon([true, true, true]), 'hai máy tích hai thói quen khác nhau');
+  ok(A.canon(m(H(true, false), H(false, false), H(true, true)).habits.d) === A.canon([false, true]), 'bỏ tích ở máy này, tích thêm ở máy kia');
+  ok(A.canon(m({}, H(true, false, false), H(false, false, true)).habits.d) === A.canon([true, false, false]), 'chưa có bản gốc thì theo bên thắng');
+  const E = (name, ...sets) => ({ logs: { d: { src: 'a', ex: { 1: { name, sets } } } } }), hs = (w, r) => ({ w, r, ok: !!w }), z = hs('', '');
+  ok(A.canon(m(E('A', z, z), E('A', hs('10', '8'), z), E('A', z, hs('12', '6'))).logs.d.ex[1].sets) === A.canon([hs('10', '8'), hs('12', '6')]), 'hai máy ghi hai hiệp khác nhau');
+  ok(A.canon(m(E('A', z), E('A', hs('10', '8')), E('A', hs('12', '6'))).logs.d.ex[1].sets) === A.canon([hs('10', '8')]), 'cùng một hiệp thì số ký đi cùng số lần');
+  ok(A.canon(m(E('A', z, z), E('A', hs('10', '8'), z), E('B', z, hs('12', '6'))).logs.d.ex[1]) === A.canon(E('A', hs('10', '8'), z).logs.d.ex[1]), 'khác tên bài thì không trộn hiệp');
   // Ngẫu nhiên: máy không sửa gì thì kết quả đúng bằng máy kia; hai máy như nhau thì không đổi
   let seed = 7; const rnd = k => (seed = (seed * 16807) % 2147483647) % k;
   const tree = (d = 0) => { const o = {}; for (let i = 0; i < 4; i++) if (rnd(3)) o['k' + i] = d < 2 && rnd(2) ? tree(d + 1) : rnd(5); return o; };

@@ -148,7 +148,13 @@
   });
   const normalizeState = st => {
     const base = defaultState();
-    const out = Object.assign(base, st);
+    const out = Object.assign(base, st), blank = defaultState(), isMap = o => !!o && typeof o === 'object' && !Array.isArray(o);
+    // Mục bị hỏng (null, sai kiểu) thì coi như trống, phần còn lại vẫn giữ
+    Object.keys(blank).forEach(k => { if (isMap(blank[k]) && !isMap(out[k])) out[k] = blank[k]; });
+    ['modeByDate', 'moves', 'logs', 'habits', 'measures', 'photos', 'notes', 'skipped', 'nutrition', 'extras'].forEach(k => {
+      if (Object.values(out[k]).some(x => x === null)) out[k] = Object.fromEntries(Object.entries(out[k]).filter(([, x]) => x !== null));
+    });
+    Object.values(out.logs).forEach(l => ['ex', 'rounds', 'chk'].forEach(k => { if (!isMap(l[k])) l[k] = {}; }));
     out.theme = (st && (st.theme === 'light' || st.theme === 'dark')) ? st.theme : 'auto';
     out.lastBackupAt = (st && st.lastBackupAt) || null;
     out.goals = Object.assign({ protein: 100, water: 2000, weight: null, waist: null }, (st && st.goals) || {});
@@ -173,10 +179,6 @@
     if (out.programs.activeId !== 'tet-2027' && !out.programs.items[out.programs.activeId]) {
       out.programs.activeId = 'tet-2027';
     }
-    out.skipped = Object.assign({}, (st && st.skipped) || {});
-    out.nutrition = Object.assign({}, (st && st.nutrition) || {});
-    out.notes = Object.assign({}, (st && st.notes) || {});
-    ['extras', 'quick', 'challenge', 'badges', 'food', 'circle'].forEach(k => { out[k] = Object.assign({}, (st && st[k]) || {}); });
     return out;
   };
   const loadState = () => {
@@ -1339,8 +1341,7 @@
   function setTarget(i) {
     const s = sessionFor(curDate), b = s && s.day && s.day.blocks[i];
     if (!b || b.type !== 'exercise') return null;
-    const v = ER.resolveExerciseVariant(b, { mode: modeFor(curDate), availableEquipment: ER.mapModeToEquipment(modeFor(curDate)), gender: (S.profile && S.profile.gender) || 'male' });
-    const log = getLog(curDate, false), entry = log && log.ex[i], name = (entry && entry.name) || v.name;
+    const log = getLog(curDate, false), v = exView(i, b, modeFor(curDate), log).v, entry = log && log.ex[i], name = (entry && entry.name) || v.name;
     const sets = (entry && entry.sets) || [];
     let k = 0; while (k < v.sets - 1 && sets[k] && sets[k].ok) k++;
     const typed = sets[k] && !sets[k].ok ? parseNum(sets[k].r) : null, c = CATALOG[name] || {};
@@ -1410,6 +1411,7 @@
     iv.doneMsg = doneMsg;
     iv.opts = opts; iv.skip = false; iv.posed = '';
     $('#interval').classList.toggle('yoga', !!opts.yoga);
+    if (!TRN.on && !iv.on && !(history.state && history.state.iv)) pushScreen({ iv: 1 });
     iv.on = true; iv.paused = false; iv.idx = 0;
     iv.phaseEnd = Date.now() + iv.plan[0].secs * 1000;
     $('#interval').hidden = false;
@@ -1429,7 +1431,7 @@
     const listMatch = (block.cue || '').match(/bài:\s*([^.]+)\./);
     return listMatch ? listMatch[1].split('→').map(s => s.trim()) : [];
   }
-  function startInterval(block) {
+  function startInterval(block, opts) {
     const m = block.text.match(/(\d+)\s*\/\s*(\d+)\s*×\s*(\d+)\s*bài\s*×\s*(\d+)\s*vòng/);
     if (!m) return;
     const [work, rest, nEx, rounds] = m.slice(1).map(Number);
@@ -1445,7 +1447,7 @@
         }
       }
     }
-    startGuidedSequence(steps, 'Xong circuit! 💪');
+    startGuidedSequence(steps, 'Xong circuit! 💪', opts);
   }
   function startAbsHoldTimer(label, secs, perSide) {
     const steps = [{ kind: 'prep', secs: 5, name: perSide ? `${label} (bên trái)` : label, meta: perSide ? 'Lượt 1/2' : `${secs} giây` }];
@@ -1459,7 +1461,7 @@
     startGuidedSequence(steps, `Xong ${label}! 💪`);
   }
   // Độ dài theo số phút ghi trên thẻ: 5 phút như cũ, 6-8 phút giữ lâu hơn, từ 9 phút làm 2 lượt
-  function startCooldownTimer(minutes = 5) {
+  function startCooldownTimer(minutes = 5, opts = {}) {
     const n = STRETCH_STEPS.length, rounds = minutes >= 9 ? 2 : 1, total = n * rounds;
     const hold = minutes > 5 ? Math.max(30, Math.round((minutes * 60 - 5 * total) / total)) : 35;
     const lbl = k => `${rounds > 1 ? `Lượt ${Math.floor(k / n) + 1}/${rounds} · ` : ''}Tư thế ${k % n + 1}/${n}`;
@@ -1468,7 +1470,7 @@
       steps.push({ kind: 'work', secs: hold, name: STRETCH_STEPS[k % n], meta: `${lbl(k)} · Thở sâu` });
       if (k < total - 1) steps.push({ kind: 'rest', secs: 5, name: STRETCH_STEPS[(k + 1) % n], meta: `Đổi tư thế · ${lbl(k + 1)}` });
     }
-    startGuidedSequence(steps, 'Xong giãn cơ! 🧘', { calm: true });
+    startGuidedSequence(steps, 'Xong giãn cơ! 🧘', { calm: true, ...opts });
   }
   function skipIntervalStep() {
     if (!iv.on) return;
@@ -1480,6 +1482,7 @@
   }
   function stopInterval() {
     iv.on = false;
+    if (!TRN.on && history.state && history.state.iv) popScreen();
     clearInterval(iv.timer);
     HLV.seqStop();
     $('#interval').hidden = true;
@@ -2746,7 +2749,7 @@
     if (start) { const first = trainList().find(x => !trainDone(x)); i = first === undefined ? trainList()[0] : first; }
     unlockAudio();
     if (start) { keepAwake(true); startMusic('train'); }
-    if (!TRN.on) { TRN.on = true; document.body.classList.add('training'); $('#train').hidden = false; try { history.pushState({ trn: 1 }, ''); } catch (e) { /* trình duyệt chặn */ } }
+    if (!TRN.on) { TRN.on = true; document.body.classList.add('training'); $('#train').hidden = false; pushScreen({ trn: 1 }); }
     trainGo(i); syncMusic(); syncCoachButtons();
   }
   function trainClose(fromBack) {
@@ -2756,10 +2759,18 @@
     if (VOX) VOX.stopFollow();
     HLV.hush('read');
     $('#train').hidden = true; $('#trn-stage').innerHTML = '';
-    if (!fromBack && history.state && history.state.trn) history.back();
+    if (!fromBack && history.state && history.state.trn) popScreen();
     syncMusic();
   }
-  window.addEventListener('popstate', () => trainClose(true));
+  // Nút Back: đang chạy đồng hồ dẫn thì chỉ tắt đồng hồ, không thì đóng màn tập. Lần lùi do chính app gọi (selfBack) thì bỏ qua
+  let selfBack = false;
+  const pushScreen = st => { try { history.pushState(st, ''); } catch (e) { /* trình duyệt chặn */ } };
+  const popScreen = () => { selfBack = true; history.back(); };
+  window.addEventListener('popstate', () => {
+    if (selfBack) { selfBack = false; if (TRN.on) pushScreen({ trn: 1 }); else if (iv.on) pushScreen({ iv: 1 }); return; }
+    if (iv.on) { if (TRN.on) pushScreen({ trn: 1 }); const f = iv.opts.onStop; stopInterval(); if (f) f(); return; }
+    trainClose(true);
+  });
   function trainGo(i) {
     TRN.i = i; TRN.sel = ''; TRN.cue = false;
     if (VOX) VOX.stopFollow();
@@ -2829,6 +2840,8 @@
     else if (prev && prev.type === 'exercise' && variantOf(prev, modeFor(TRN.date)).superset_with_next && !trainDone(i - 1)) trainAdvance(i, i - 1);
     else if (full) trainAdvance(i);
   }
+  // Dẫn hết một mục trong màn tập thì mục đó tự được ghi xong
+  const doneBlock = i => ({ onDone: () => { if (TRN.on && TRN.i === i) onChk(i, true); } });
   function onChk(i, on) {
     buzz(15);
     getLog(curDate, true).chk[i] = on;
@@ -3370,10 +3383,12 @@
   }
 
   // ===================== Màn Tiến độ =====================
+  const MEASURE_OK = { weight: [20, 300, 'Cân nặng', 'kg'], waist: [30, 250, 'Vòng bụng', 'cm'] };
+  const measureOk = (key, val) => { const n = parseNum(val), m = MEASURE_OK[key]; return n !== null && n >= m[0] && n <= m[1]; };
   function measureSeries(key) {
     return Object.keys(S.measures).sort()
       .map(d => ({ d, y: parseNum(S.measures[d][key]) }))
-      .filter(p => p.y !== null);
+      .filter(p => measureOk(key, p.y));
   }
   function lineChart(id, pts, unit, target = null, range = null) {
     const r = range || activeRange(todayISO());
@@ -4438,7 +4453,7 @@
       case 'set-lr': onSetLR(el); break;
       case 'measure-today': {
         const d = todayISO();
-        extraMeasureDates.add(d);
+        extraMeasureDates.add(d); openRows.add('p-list');
         rerender();
         const inp = document.querySelector(`input[data-measure="weight"][data-date="${d}"]`);
         if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
@@ -4448,7 +4463,7 @@
         const pick = document.getElementById('adhoc-measure-date');
         const d = pick && pick.value;
         if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('Vui lòng chọn ngày hợp lệ'); break; }
-        extraMeasureDates.add(d);
+        extraMeasureDates.add(d); openRows.add('p-list');
         rerender();
         const inp = document.querySelector(`input[data-measure="weight"][data-date="${d}"]`);
         if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
@@ -4539,8 +4554,8 @@
       case 'coach-help': openVoiceHelp(); break;
       case 'coach-recheck': HLV.loadVoices(); $('#coach-card').innerHTML = coachCard(); toast(HLV.voices().length ? `Đã có giọng ${voiceWord()}` : `Chưa thấy giọng ${voiceWord()}. Đóng hẳn app rồi mở lại nhé.`); break;
       case 'abs-timer': unlockAudio(); startAbsHoldTimer(el.dataset.label, +el.dataset.secs, el.dataset.side === '1'); break;
-      case 'warm-timer': { unlockAudio(); const wi = +bi; startGuidedSequence(warmPlan(trainDay().blocks[wi]).steps, 'Người ấm rồi, vào bài thôi!', { onDone: () => { if (TRN.on && TRN.i === wi) onChk(wi, true); } }); break; }
-      case 'cooldown-timer': unlockAudio(); startCooldownTimer(+el.dataset.min || 5); break;
+      case 'warm-timer': { unlockAudio(); const wi = +bi; startGuidedSequence(warmPlan(trainDay().blocks[wi]).steps, 'Người ấm rồi, vào bài thôi!', doneBlock(wi)); break; }
+      case 'cooldown-timer': unlockAudio(); startCooldownTimer(+el.dataset.min || 5, doneBlock(TRN.i)); break;
       case 'rpe': {
         const n = S.notes[date] || (S.notes[date] = { feel: '', text: '' });
         n.feel = n.feel === el.dataset.feel ? '' : el.dataset.feel;
@@ -4567,7 +4582,7 @@
       case 'interval': {
         unlockAudio();
         const b = sessionFor(curDate).day.blocks[bi];
-        startInterval(b);
+        startInterval(b, doneBlock(+bi));
         break;
       }
       case 'iv-pause':
@@ -4583,6 +4598,7 @@
         const k = +el.dataset.k;
         const hv = S.habits[date] || (S.habits[date] = [false, false, false]);
         hv[k] = el.checked;
+        if (k === 0 && S.nutrition[date]) S.nutrition[date].auto = false;
         save();
         updateHabitsSection(date);
         break;
@@ -4634,7 +4650,7 @@
         const goalP = goalsFor(date).protein;
         if (dp > 0 && prevP < goalP && n.protein >= goalP) {
           const hv = S.habits[date] || (S.habits[date] = [false, false, false]);
-          if (!hv[0]) { hv[0] = true; toast('Đạt mục tiêu đạm! Đã tự tick Đủ đạm 💪'); }
+          if (!hv[0]) { hv[0] = true; n.auto = true; toast('Đạt mục tiêu đạm! Đã tự tick Đủ đạm 💪'); }
         }
         save();
         updateNutriSection(date);
@@ -4649,8 +4665,8 @@
         n.protein = Math.max(0, n.protein - (last.dp || 0));
         n.water = Math.max(0, n.water - (last.dw || 0));
         const goalP = goalsFor(date).protein;
-        if ((last.dp || 0) > 0 && n.protein < goalP && S.habits[date] && S.habits[date][0]) {
-          S.habits[date][0] = false;
+        if ((last.dp || 0) > 0 && n.protein < goalP && n.auto && S.habits[date] && S.habits[date][0]) {
+          S.habits[date][0] = false; n.auto = false;
         }
         if (!n.protein && !n.water && !n.log.length) delete S.nutrition[date];
         save();
@@ -4659,8 +4675,9 @@
         break;
       }
       case 'nutri-reset': {
+        // Chỉ gỡ tick Đủ đạm do app tự bật, tick người dùng tự bấm thì giữ
+        if ((S.nutrition[date] || {}).auto && S.habits[date]) S.habits[date][0] = false;
         delete S.nutrition[date];
-        if (S.habits[date] && S.habits[date][0]) S.habits[date][0] = false;
         save();
         updateNutriSection(date);
         updateHabitsSection(date);
@@ -4729,6 +4746,15 @@
         render(true); window.scrollTo(0, 0);
         break;
       case 'wiz-next':
+        if (wizStep === 2 && wizDraft) {
+          const bad = [['weightKg', 'Cân nặng', 30, 200, 'kg'], ['heightCm', 'Chiều cao', 120, 230, 'cm'], ['age', 'Tuổi', 12, 95, 'tuổi']]
+            .find(([k, , lo, hi]) => { const x = wizDraft[k]; return x === '' || x === null || x === undefined ? k !== 'age' : !(x >= lo && x <= hi); });
+          if (bad) {
+            toast(wizDraft[bad[0]] === '' ? `Bạn chưa nhập ${bad[1].toLowerCase()}` : `${bad[1]} cần từ ${bad[2]} đến ${bad[3]} ${bad[4]}`);
+            const inp = document.querySelector(`[data-wiz="${bad[0]}"]`); if (inp) inp.focus();
+            break;
+          }
+        }
         if (wizStep === 4 && (!wizDraft || wizDraft.trainingDays.length !== wizDraft.daysPerWeek)) {
           toast(`Vui lòng chọn đúng ${wizDraft.daysPerWeek} ngày tập`);
           break;
@@ -5024,8 +5050,7 @@
     const s = sessionFor(date);
     const b = s.day.blocks[i];
     const mode = modeFor(date);
-    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
-    const log = getLog(date, true);
+    const log = getLog(date, true), v = exView(i, b, mode, log).v;
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
     entry.name = v.name;
     entry.reps_min = v.reps_min;
@@ -5078,8 +5103,7 @@
     const s = sessionFor(date);
     const b = s.day.blocks[i];
     const mode = modeFor(date);
-    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
-    const log = getLog(date, true);
+    const log = getLog(date, true), v = exView(i, b, mode, log).v;
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
     entry.name = v.name;
     entry.reps_min = v.reps_min;
@@ -5108,8 +5132,7 @@
     const s = sessionFor(date);
     const b = s.day.blocks[i];
     const mode = modeFor(date);
-    const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
-    const log = getLog(date, true);
+    const log = getLog(date, true), v = exView(i, b, mode, log).v;
     const entry = log.ex[i] || (log.ex[i] = { sets: [] });
     entry.name = v.name;
     entry.reps_min = v.reps_min;
@@ -5134,8 +5157,7 @@
     if (el.dataset.field) {
       const i = +el.dataset.block, k = +el.dataset.set;
       const s = sessionFor(curDate);
-      const v = s.day.blocks[i][modeFor(curDate)];
-      const log = getLog(curDate, true);
+      const log = getLog(curDate, true), v = exView(i, s.day.blocks[i], modeFor(curDate), log).v;
       const entry = log.ex[i] || (log.ex[i] = { sets: [] });
       entry.name = v.name;
       entry.reps_min = v.reps_min;
@@ -5167,9 +5189,10 @@
       }
       save();
     } else if (el.dataset.measure) {
-      const d = el.dataset.date;
+      const d = el.dataset.date, raw = el.value.trim();
+      if (raw && !measureOk(el.dataset.measure, raw)) return;      // đang gõ dở hoặc số vô lý: chưa lưu, gõ xong mới báo
       const m = S.measures[d] || (S.measures[d] = {});
-      m[el.dataset.measure] = el.value.trim();
+      m[el.dataset.measure] = raw;
       if (!m.weight && !m.waist) delete S.measures[d];
       if (el.dataset.measure === 'weight') {
         const wNum = parseNum(el.value);
@@ -5187,6 +5210,7 @@
       const k = el.dataset.wiz;
       if (k === 'startDate') wizDraft.startDate = el.value || '2027-02-08';
       else if (k === 'age') wizDraft.age = el.value.trim() === '' ? '' : Number(el.value);
+      else if (k === 'weightKg' || k === 'heightCm') wizDraft[k] = el.value.trim() === '' ? '' : Number(el.value);
       else wizDraft[k] = parseNum(el.value) || wizDraft[k];
     } else if (el.dataset.wizName) {
       wizEditName = el.value;
@@ -5242,6 +5266,12 @@
   document.addEventListener('change', ev => {
     if (ev.target.dataset.accShow) { $('#acc-form [name=pw]').type = ev.target.checked ? 'text' : 'password'; return; }
     const el = ev.target;
+    if (el.dataset.measure && el.value.trim() && !measureOk(el.dataset.measure, el.value)) {
+      const [lo, hi, name, unit] = MEASURE_OK[el.dataset.measure];
+      el.value = (S.measures[el.dataset.date] || {})[el.dataset.measure] || '';
+      toast(`${name} cần từ ${lo} đến ${hi} ${unit}, số vừa gõ chưa được lưu`);
+      return;
+    }
     if (el.dataset.wizEq && wizDraft) {
       el.dataset.wizEq.split(',').filter(id => id !== 'bodyweight').forEach(id => {
         wizDraft.equipment = wizDraft.equipment.filter(x => x !== id);

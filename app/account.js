@@ -32,7 +32,10 @@
   // Những chỗ phải đi nguyên khối, trộn nửa này nửa kia sẽ sai nghĩa
   const isWhole = path => (path[0] === 'programs' && path[1] === 'items' && path.length === 3)
     || (path[0] === 'nutrition' && path.length === 2)
-    || (path[0] === 'measures' && path.length === 3);
+    || (path[0] === 'measures' && path.length === 3)
+    || (path[0] === 'logs' && path[4] === 'sets' && path.length === 6);   // một hiệp: số ký đi cùng số lần
+  // Danh sách mà mỗi vị trí là một việc riêng: ba thói quen trong ngày, các hiệp của một bài
+  const bySlot = path => (path[0] === 'habits' && path.length === 2) || (path[0] === 'logs' && path[4] === 'sets' && path.length === 5);
 
   /* Gộp 3 chiều. base: bản khớp lần cuối; prefer: bên thắng khi cả hai cùng sửa một chỗ. */
   function merge3(base, local, remote, prefer = 'local', path = []) {
@@ -47,9 +50,15 @@
       const l = +local.updatedAt || 0, r = +remote.updatedAt || 0;
       return l === r ? pick() : clone(l > r ? local : remote);
     }
+    if (Array.isArray(local) && Array.isArray(remote) && bySlot(path)) {
+      const b = Array.isArray(base) ? base : [];
+      return Array.from({ length: Math.max(local.length, remote.length) }, (_, k) => merge3(b[k], local[k], remote[k], prefer, [...path, k]));
+    }
     if (!isObj(local) || !isObj(remote) || isWhole(path)) return pick();
     // Nhật ký một ngày mà hai máy tập hai buổi khác nhau thì không trộn hiệp của buổi này sang buổi kia
     if (path[0] === 'logs' && path.length === 2 && local.src !== remote.src) return pick();
+    // Cùng một ô mà hai máy tập hai bài khác tên (đổi dụng cụ, đổi bài) cũng vậy
+    if (path[0] === 'logs' && path[2] === 'ex' && path.length === 4 && local.name !== remote.name) return pick();
     const b = isObj(base) ? base : {}, out = {};
     new Set([...Object.keys(remote), ...Object.keys(local)]).forEach(k => {
       const v = merge3(b[k], local[k], remote[k], prefer, [...path, k]);

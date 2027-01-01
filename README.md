@@ -61,6 +61,7 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
   - **Tập nhanh 5, 10, 15 phút**, **kỷ lục**, **12 huy hiệu** và **thử thách tuần**.
   - **Gợi ý món ăn đủ đạm**, **tổng kết chặng** kèm gợi ý lịch kế tiếp. Phần **tập cùng bạn bè** đã làm xong nhưng còn ẩn, chờ đăng luật mới trên Firebase.
   - **Khởi động có dẫn** thay cho danh sách chữ. Trang Hôm nay còn khoảng 2 màn hình (trước là 3,6): đạm nước, thói quen, ghi chú, thử thách, tập thêm gom thành hàng chạm để mở. Lịch mở sẵn tuần này, các tuần khác gọn một hàng. Tiến độ ẩn những ô chưa có số liệu.
+  - Sửa 9 lỗi tìm được khi kiểm thử e2e: đổi dụng cụ giữa bài, nút Back lúc đang dẫn, số đo vô lý, gộp dữ liệu hai máy và vài chỗ nhỏ.
   - Nâng cache lên **`tap-den-tet-v30`**. Dữ liệu đã nhập giữ nguyên.
 - **Bản gắn tag mới nhất, `v3.0.3`**: hoàn thiện bất biến lịch sử khi đổi dụng cụ và đổi/loại bài:
   - **Đổi dụng cụ giữ nguyên tuần đã qua (`blockRevisions`)**: thêm `Generator.effectiveBlockForWeek()` và `Generator.rebuildProgramFromWeek()` lưu khối dựng lại theo `fromWeek` (kèm sửa lỗi ranh giới tuần 8 `Math.floor((fromWeek - 1) / 8)`), không sửa đè các tuần trước đó.
@@ -137,6 +138,7 @@ Không đăng nhập thì dữ liệu chỉ nằm trong trình duyệt của đi
 | `docs/KIEN_TRUC_MO_RONG.md` | Hướng dẫn thêm chương trình Gym (Nam/Nữ) và Yoga (Nam/Nữ). |
 | `data/` | Nguồn dữ liệu gốc: giáo án (`plan.json`), bài tập (`exercises.json`), bảng ghép tạ (`weights.json`), metadata 3D (`media.json`), hình cho circuit và giãn cơ (`demos.json`), thẻ phân loại (`catalog.json`), luật tạo lịch (`program_rules.json`), lời huấn luyện viên (`coach.json`, `coach_en.json`). |
 | `tools/build_data.py` | Gộp `data/*.json` thành `app/data.js`, tự tính `ready` / `ready_f` và kiểm tra khớp khóa catalog/media. |
+| `tools/e2e/` | Kiểm thử e2e: bấm app thật trên Edge ẩn theo từng luồng. Chạy `node tools/e2e/run.js`, cách dùng ở `tools/e2e/README.md`. |
 | `tools/test_generator.js` | Bộ kiểm thử tự động (784 tổ hợp lịch + các bất biến mục 9) cho `app/generator.js`. |
 | `tools/test_gym.js`, `tools/test_yoga.js` | Kiểm thử lịch gym (1.621 lịch) và buổi yoga (24.280 buổi). |
 | `tools/test_account.js`, `tools/live_account.js` | Kiểm thử tài khoản: bản đầu chạy với Firebase giả, bản sau chạy với Firebase thật và kiểm cả luật bảo vệ (tự xóa tài khoản thử). |
