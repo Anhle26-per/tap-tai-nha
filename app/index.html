@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tập đến Tết</title>
-  <meta name="theme-color" content="#ff7a33">
+  <meta name="theme-color" content="#f5f5f7">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -41,6 +41,25 @@
   </div>
 
   <button type="button" class="music-chip" id="music-chip" data-action="music-open" aria-label="Chỉnh nhạc nền" hidden></button>
+
+  <section class="train" id="train" role="dialog" aria-modal="true" aria-label="Đang tập" hidden>
+    <header class="trn-top">
+      <button type="button" class="trn-ic" data-action="train-close" aria-label="Thu màn tập xuống"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+      <div class="trn-segs" id="trn-segs"></div>
+      <span class="trn-count" id="trn-count"></span>
+      <button type="button" class="trn-ic" id="trn-music" data-action="music-btn" aria-label="Bật nhạc nền"></button>
+      <button type="button" class="trn-ic coach-toggle" data-action="coach-toggle" aria-label="Tắt giọng huấn luyện viên"></button>
+    </header>
+    <div class="trn-scroll" id="trn-scroll">
+      <div class="trn-room">
+        <div class="room trn-stage" id="trn-stage"></div>
+        <button type="button" class="trn-nav l" id="trn-prev" data-action="train-step" data-dir="-1" aria-label="Mục trước"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button type="button" class="trn-nav r" id="trn-next" data-action="train-step" data-dir="1" aria-label="Mục sau"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+      <div class="trn-body" id="trn-body"></div>
+    </div>
+    <footer class="trn-foot" id="trn-foot"></footer>
+  </section>
 
   <div class="interval" id="interval" hidden>
     <button type="button" class="coach-toggle" data-action="coach-toggle" aria-label="Tắt giọng huấn luyện viên"></button>

@@ -195,8 +195,7 @@
   function syncThemeColor() {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
-    const hero = document.querySelector('#view .hero');
-    meta.setAttribute('content', getComputedStyle(hero || document.body).backgroundColor);
+    meta.setAttribute('content', getComputedStyle(document.body).backgroundColor);
   }
   function applyTheme(theme) {
     const root = document.documentElement;
@@ -1117,7 +1116,8 @@
   function syncMusic() {
     const on = !!BGM && !!BGM.kind();
     document.querySelectorAll('.music-toggle').forEach(b => { b.hidden = !BGM; b.innerHTML = UI.icon(on ? 'music' : 'musicoff'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Tắt nhạc nền' : 'Bật nhạc nền'); });
-    $('#music-chip').innerHTML = UI.icon('music'); $('#music-chip').hidden = !on || busyNow() || BGM.trial();
+    $('#music-chip').innerHTML = UI.icon('music'); $('#music-chip').hidden = !on || busyNow() || BGM.trial() || TRN.on;
+    $('#trn-music').hidden = !BGM; $('#trn-music').innerHTML = UI.icon(on ? 'music' : 'musicoff'); $('#trn-music').setAttribute('aria-label', on ? 'Chỉnh nhạc nền' : 'Bật nhạc nền');
     const box = $('#music-sheet'); if (box) { if (on) box.innerHTML = musicSheet(); else closeSheet(); }
     document.querySelectorAll('[data-action="music-test"]').forEach(b => { const me = on && BGM.trial() && BGM.kind() === b.dataset.key; b.setAttribute('aria-pressed', me); b.innerHTML = testLabel(b.dataset.key, me); });
   }
@@ -1151,12 +1151,12 @@
     if (on) BGM.stop(.6); else { unlockAudio(); startMusic(k); }
     syncMusic();
   }
-  const videoOf = slug => [...document.querySelectorAll('.pose-viewer video, .pose-photo video')].find(v => window.VOICE.fileOf(v.currentSrc || v.src).replace(/^.*\//, '') === `${slug}.mp4`);
+  const videoOf = slug => [...document.querySelectorAll('#trn-stage video, .pose-viewer video, .pose-photo video')].find(v => window.VOICE.fileOf(v.currentSrc || v.src).replace(/^.*\//, '') === `${slug}.mp4`);
   // Mở xem một động tác: giọng chạy cùng video. Đang có đồng hồ tập thì thôi, để khỏi hai người cùng nói.
   function startFollow(name, isPose) {
     if (!VOX || !S.coach.on) return;
-    const info = isPose ? POSES[name] : getInfo(name), video = $('#lightbox video');
-    if (info && video) VOX.follow({ video, slug: info.slug, pose: isPose, level: HLV.level(), onChange: syncListen, onFail: () => { if ($('#lightbox').classList.contains('open')) toast('Chưa tải được giọng, kiểm tra mạng rồi bấm nghe lại nhé.', 3200); } });
+    const info = isPose ? POSES[name] : getInfo(name), video = $('#lightbox.open video') || $('#trn-stage video');
+    if (info && video) VOX.follow({ video, slug: info.slug, pose: isPose, level: HLV.level(), onChange: syncListen, onFail: () => { if ($('#lightbox').classList.contains('open') || TRN.on) toast('Chưa tải được giọng, kiểm tra mạng rồi bấm nghe lại nhé.', 3200); } });
   }
   const autoFollow = (name, isPose) => { if (!iv.on && !(timer.running && timer.mode !== 'rest')) startFollow(name, isPose); };
   const HLV = window.COACH.create({
@@ -1360,7 +1360,7 @@
       onState: st => {
         const side = st.side ? ` · Bên ${st.side}/2` : '';
         $('#timer-time').textContent = st.phase === 'rep' || st.phase === 'done' ? (st.total ? `${st.n}/${st.total}` : String(st.n)) : String(st.left);
-        $('#timer-lbl').textContent = st.phase === 'prep' ? `Chuẩn bị · ${t.name}` : (st.phase === 'swap' ? 'Đổi bên' : (st.phase === 'done' ? 'Xong hiệp! Tick ô bên phải để ghi lại.' : `${st.word || 'Theo nhịp đếm'}${side}`));
+        $('#timer-lbl').textContent = st.phase === 'prep' ? `Chuẩn bị · ${t.name}` : (st.phase === 'swap' ? 'Đổi bên' : (st.phase === 'done' ? 'Xong hiệp, ghi lại nhé!' : `${st.word || 'Theo nhịp đếm'}${side}`));
         $('#timer-bar').style.width = `${Math.min(100, 100 * st.frac)}%`;
         $('#timer').classList.toggle('over', st.phase === 'done');
         if (st.to !== undefined && timer.pos !== st.to) { timer.pos = st.to; BUDDY.pose($('#timer-buddy'), timer.anim, st.to); }
@@ -1369,7 +1369,7 @@
       onEnd: why => {
         timer.guide = null;
         if (clip) VOX.relax(clip);
-        if (why === 'done' || why === 'hidden') { timer.running = false; $('#timer').hidden = true; syncMusic(); if (why === 'done') buzz([200, 100, 200]); else toast('Đã dừng đếm vì bạn rời khỏi app'); }
+        if (why === 'done' || why === 'hidden') { timer.running = false; $('#timer').hidden = true; syncMusic(); if (why === 'done') { buzz([200, 100, 200]); const r = $(`#trn-body .set.now[data-block="${i}"] input[data-field="r"]`); if (r && !r.value && t.reps) { r.value = t.reps; r.dispatchEvent(new Event('input', { bubbles: true })); } } else toast('Đã dừng đếm vì bạn rời khỏi app'); }
       },
     });
   }
@@ -1673,7 +1673,7 @@
       <div class="wiz-field"><span>Mức độ</span><div class="chip-wrap">${YOGA_LEVELS.map(([id, lbl]) => `<button type="button" class="chip" data-action="quick-level" data-val="${id}" aria-pressed="${quick.level === id}">${lbl}</button>`).join('')}</div>${yogaLevelNote(quick.level) ? `<div class="muted small">${yogaLevelNote(quick.level)}</div>` : ''}</div>
       ${S.profile && S.profile.gender === 'female' ? `<div class="chip-wrap"><button type="button" class="chip" data-action="quick-preg" aria-pressed="${quick.pregnant}">Mình đang mang thai</button></div>` : ''}
       ${quick.pregnant ? `<div class="warn-box">${PREGNANT_NOTE}</div>` : `
-      <div class="quick-strip" aria-label="Các tư thế trong buổi">${rows.map(r => `<button type="button" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span>${esc(r.pose)}</span></button>`).join('')}</div>
+      <div class="quick-strip" aria-label="Các tư thế trong buổi">${rows.map(r => `<button type="button" data-action="open-pose" data-pose="${esc(r.pose)}"><i class="pic">${poseThumb(r.pose)}</i><span>${esc(r.pose)}</span></button>`).join('')}</div>
       <div class="muted small">${rows.length} tư thế, khoảng ${quick.day ? quick.day.estimatedMinutes : 0} phút.</div>`}
       <div class="actions">
         ${quick.pregnant ? '' : `<button type="button" class="btn primary" data-action="quick-start" ${rows.length ? '' : 'disabled'}>Bắt đầu</button>
@@ -1721,6 +1721,7 @@
   let libEquip = 'Tất cả';
   let libLevel = 'Tất cả';
   let libQuery = '';
+  let libMore = false;       // đang mở phần lọc thêm
   let baAngle = 'front';
   let baBefore = '';
   let baAfter = '';
@@ -1730,10 +1731,10 @@
   let wizDraft = null;       // thông số đang chỉnh trong wizard
   let wizPreview = null;     // kết quả Generator.createProgram() đang xem trước
   let wizEditName = '';
-  const expandedDoneBlocks = new Set();
   const extraMeasureDates = new Set();
 
   function go(t, date) {
+    trainClose();
     tab = t;
     if (t !== 'more') wizStep = 0;
     if (date) curDate = date;
@@ -1759,6 +1760,7 @@
     BUDDY.sync(view);
     syncThemeColor();
     POSE.sync();
+    if (TRN.on) trainSync();
   }
   // Vẽ lại mà giữ nguyên vị trí cuộn
   function rerender() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
@@ -1775,45 +1777,31 @@
   }
 
   function sessionProgress(date, day, mode, log) {
-    let done = 0, total = 0, anyDoneEx = false, anyExpanded = false;
+    let done = 0, total = 0;
     day.blocks.forEach((b, i) => {
-      if (b.type === 'exercise') {
-        const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
-        const entry = log && log.ex[i];
-        const okCount = entry ? entry.sets.filter(x => x.ok).length : 0;
-        total += v.sets;
-        done += Math.min(v.sets, okCount);
-        if (okCount >= v.sets) {
-          anyDoneEx = true;
-          if (expandedDoneBlocks.has(`${date}_${i}`)) anyExpanded = true;
-        }
-      } else if (b.type === 'circuit') {
-        const d = (log && log.rounds[i]) || 0;
-        total += b.rounds;
-        done += Math.min(b.rounds, d);
-      } else if (b.type !== 'rest') {
-        total += 1;
-        if (log && log.chk[i]) done += 1;
-      }
+      if (b.type === 'rest') return;
+      const n = blockCount(i, b, mode, log);
+      total += n.total; done += n.done;
     });
-    return { done, total, pct: total ? Math.round((done / total) * 100) : 0, anyDoneEx, anyExpanded };
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+  const variantOf = (b, mode) => ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+  // Đã làm mấy phần trên tổng số phần của một mục trong buổi
+  function blockCount(i, b, mode, log) {
+    if (b.type === 'exercise') {
+      const e = log && log.ex[i], total = variantOf(b, mode).sets;
+      return { total, done: e ? Math.min(total, e.sets.filter(x => x.ok).length) : 0 };
+    }
+    if (b.type === 'circuit') return { total: b.rounds, done: Math.min(b.rounds, (log && log.rounds[i]) || 0) };
+    return { total: 1, done: log && log.chk[i] ? 1 : 0 };
   }
 
   function renderSessionBar(date, day, mode, log) {
-    const p = sessionProgress(date, day, mode, log);
-    const toggleBtn = p.anyDoneEx
-      ? `<button type="button" class="link small" data-action="toggle-all-done" data-date="${date}">${p.anyExpanded ? 'Thu gọn bài xong' : 'Mở hết bài xong'}</button>`
-      : '';
-    const left = p.total - p.done;
-    return `<div class="sticky-bar" id="session-bar" data-done="${p.done}">
-      ${buddyCanvas(currentAnim(date, day, mode, log), 'sb-buddy', 'bar')}
-      <div class="sb-body">
-        <div class="sb-top">
-          <span>${p.total && left <= 0 ? 'Đã xong mọi mục' : `Xong ${p.done}/${p.total} mục`}</span>
-          <span class="spacer"></span>${toggleBtn}
-        </div>
-        <div class="sb-track"><i style="width:${p.pct}%"></i></div>
-      </div>
+    const p = sessionProgress(date, day, mode, log), left = p.total - p.done;
+    const txt = !p.done ? `${day.blocks.filter(b => BLOCK_RENDERERS[b.type]).length} phần` : (left <= 0 ? 'Xong hết rồi' : `Xong ${p.pct}%`);
+    return `<div class="ses-head" id="session-bar" data-done="${p.done}">
+      <h2>Trong buổi này</h2><span>${txt}</span>
+      ${p.done ? `<div class="ses-track"><i style="width:${p.pct}%"></i></div>` : ''}
     </div>`;
   }
 
@@ -1852,12 +1840,9 @@
     const el = document.getElementById('session-bar');
     const s = sessionFor(date);
     if (!el || !s || s.rest || !s.day) return;
-    const before = Number(el.dataset.done);
-    el.outerHTML = renderSessionBar(date, s.day, modeFor(date), getLog(date, false));
-    const bar = document.getElementById('session-bar');
-    BUDDY.sync(bar);
-    const done = sessionProgress(date, s.day, modeFor(date), getLog(date, false)).done;
-    if (done > before) BUDDY.react(bar.querySelector('canvas'), 'cheer', 1500);
+    const before = Number(el.dataset.done), log = getLog(date, false);
+    el.outerHTML = renderSessionBar(date, s.day, modeFor(date), log);
+    if (sessionProgress(date, s.day, modeFor(date), log).done > before) { const cv = $('#trn-stage canvas'); if (cv) BUDDY.react(cv, 'cheer', 1500); }
   }
 
   const BLOCK_RENDERERS = {
@@ -1880,17 +1865,13 @@
     return true;
   }
 
+  // Vẽ lại một mục: hàng của nó ở màn Hôm nay, và cả màn tập nếu đang mở đúng mục đó
   function updateBlock(date, i) {
-    const el = document.getElementById(`blk-${i}`);
-    const s = sessionFor(date);
-    const cal = getDay(date);
-    if (!el || !s || !s.day || !cal) return;
-    const b = s.day.blocks[i];
-    const renderer = b && BLOCK_RENDERERS[b.type];
-    if (!renderer) return;
-    const mode = modeFor(date);
-    const firstWeighted = b.type === 'exercise' ? isFirstWeightedAt(s.day.blocks, i, mode) : false;
-    el.outerHTML = renderer(date, i, b, s.day.blocks, mode, cal.phase, getLog(date, false), firstWeighted);
+    const s = sessionFor(date), b = s && s.day && s.day.blocks[i];
+    if (!b || !BLOCK_RENDERERS[b.type]) return;
+    const row = document.getElementById(`row-${i}`);
+    if (row) row.outerHTML = renderRow(date, i, b, modeFor(date), getLog(date, false));
+    if (TRN.on && TRN.date === date) trainSync();
   }
 
   function updateNutriSection(date) {
@@ -2153,7 +2134,7 @@
   }
   function chatChip(el) {
     const act = el.dataset.act;
-    if (act === 'go') { closeSheet(); go('today', todayISO()); setTimeout(() => { const bar = $('#session-bar'); if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 340); return; }
+    if (act === 'go') { closeSheet(); go('today', todayISO()); setTimeout(() => { const s = sessionFor(curDate); if (s && !s.rest && s.day.kind !== 'yoga') trainOpen(); }, 340); return; }
     if (act === 'water') {
       const d = todayISO(), n = S.nutrition[d] || (S.nutrition[d] = { protein: 0, water: 0, log: [] });
       n.water += 250; n.log.push({ dp: 0, dw: 250, lbl: '+250 ml' }); save();
@@ -2173,14 +2154,13 @@
 
   function renderHero(date, o) {
     const [, m, d] = date.split('-').map(Number);
-    const b = buddyStats();
     const wd = wdShort(date) === 'CN' ? 'Chủ nhật' : wdLong(date);
     const strip = weekDates(date).map(x => {
       const lbl = wdShort(x);
-      if (!getDay(x)) return `<span class="ws-day none"><i>${lbl}</i><span class="ws-mark"></span></span>`;
+      if (!getDay(x)) return `<span class="ws-day none"><i>${lbl}</i><span class="ws-mark">${parseISO(x).getDate()}</span></span>`;
       const st = dayStatus(x);
       const stTxt = { done: 'đã tập', missed: 'chưa tập', partial: 'tập dở', progress: 'đang tập', rest: 'nghỉ', skipped: 'nghỉ chủ động' }[st] || '';
-      return `<button type="button" class="ws-day ${st} ${x === todayISO() ? 'today' : ''}" data-action="goto-date" data-date="${x}" ${x === date ? 'aria-current="date"' : ''} aria-label="${wdLong(x)} ${dm(x)}${stTxt ? ', ' + stTxt : ''}"><i>${lbl}</i><span class="ws-mark">${st === 'done' ? UI.icon('check') : (st === 'rest' || st === 'skipped' ? UI.icon('bed') : '')}</span></button>`;
+      return `<button type="button" class="ws-day ${st} ${x === todayISO() ? 'today' : ''}" data-action="goto-date" data-date="${x}" ${x === date ? 'aria-current="date"' : ''} aria-label="${wdLong(x)} ${dm(x)}${stTxt ? ', ' + stTxt : ''}"><i>${lbl}</i><span class="ws-mark">${st === 'done' ? UI.icon('check') : parseISO(x).getDate()}</span></button>`;
     }).join('');
     return `<section class="hero" id="hero" data-tone="${o.tone}">
       <header class="hs-top">
@@ -2188,28 +2168,39 @@
         <div class="hs-date"><b>${o.isToday ? 'Hôm nay' : `${wd} ${d}/${m}`}</b><span>${o.countdown}</span></div>
         <button type="button" class="hs-nav" data-action="day-next" aria-label="Ngày sau">${UI.icon('chevronRight')}</button>
       </header>
+      <div class="week-strip">${strip}</div>
+      ${o.isToday ? '' : `<div class="hero-back"><button type="button" class="link small" data-action="day-today">Về hôm nay</button></div>`}
       <div class="hs-main">
         <h1>${o.title}</h1>
         <div class="hs-meta">${[o.sub, ...o.meta].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div>
       </div>
-      <button type="button" class="hs-stage" data-action="buddy-tap" aria-label="${esc(buddyName())}, bạn tập của bạn. Chạm để chào.">
-        ${buddyCanvas(o.anims, 'hs-buddy', 'hero')}
+      <div class="room hs-room${o.demo ? '' : ' solo'}">
+        ${o.demo ? clipHtml(o.demo.m, o.demo.name) : ''}
+        <button type="button" class="hs-stage" data-action="buddy-tap" aria-label="${esc(buddyName())}, bạn tập của bạn. Chạm để chào.">
+          ${buddyCanvas(o.anims, 'hs-buddy', 'hero')}
+        </button>
         <span class="bubble" id="bubble" aria-live="off">${o.say}</span>
-      </button>
-      <div class="hs-act">
-        <div class="hs-btns">${o.cta}<button type="button" class="btn hs-chat" data-action="buddy-chat"${o.cta ? ` aria-label="Chơi với ${esc(buddyName())}"` : ''}>${UI.icon('chat')}<span>${o.cta ? 'Chơi' : `Chơi với ${esc(buddyName())}`}</span></button></div>
-        <div class="hs-level"><b>${esc(buddyName())} cấp ${b.level}</b>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp</span></div>
       </div>
-    </section>
-    <div class="week-strip">${strip}</div>
-    ${o.isToday ? '' : `<div class="hero-back"><button type="button" class="btn sm" data-action="day-today">Về hôm nay</button></div>`}`;
+      <div class="hs-btns">${o.cta}<button type="button" class="btn hs-chat" data-action="buddy-chat"${o.cta ? ` aria-label="Chơi với ${esc(buddyName())}"` : ''}>${UI.icon('chat')}<span>${o.cta ? 'Chơi' : `Chơi với ${esc(buddyName())}`}</span></button></div>
+    </section>`;
+  }
+  // Người mẫu đứng thẳng trong phòng tập: nền kem của video được nhân vào màu phòng nên không thấy khung
+  function clipHtml(m, name) {
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return m.video && !still ? `<video class="room-clip" src="${esc(m.video)}" poster="${esc(m.img)}" autoplay loop muted playsinline aria-label="${esc(name)}"></video>` : `<img class="room-clip" src="${esc(m.img)}" alt="${esc(name)}">`;
+  }
+  // Động tác đại diện cho buổi: bài đầu tiên chưa xong có hình
+  function heroDemo(day, mode, log) {
+    const all = day.blocks.map((b, i) => ({ b, i, list: blockNames(b, mode) })).filter(x => x.list.length);
+    const at = all.find(x => { const n = blockCount(x.i, x.b, mode, log); return n.done < n.total; }) || all[0];
+    return at ? at.list.map(x => ({ name: x.name, m: x.pose ? poseMedia(x.name) : getMedia(x.name) })).find(x => x.m) : null;
   }
   // Đổi ngày: chữ và linh thú trượt theo cùng hướng.
   function turnPage(delta) {
     curDate = addDays(curDate, delta);
     render(false);
     window.scrollTo(0, 0);
-    document.querySelectorAll('.hs-main, .hs-stage').forEach(m => m.classList.add(delta > 0 ? 'from-right' : 'from-left'));
+    document.querySelectorAll('.hs-main, .hs-room').forEach(m => m.classList.add(delta > 0 ? 'from-right' : 'from-left'));
   }
   function renderToday(date) {
     const s = sessionFor(date);
@@ -2251,6 +2242,7 @@
     let h = renderHero(date, {
       isToday, meta,
       tone: sessionTone(day, isRestDay),
+      demo: isRestDay ? null : heroDemo(day, mode, log),
       // Đang tập dở thì linh thú tập cùng; ngoài buổi tập thì nó đứng chơi, bày trò
       anims: !isRestDay && !isDone && prog.done ? sessionAnims(day, mode).join(',') : (isDone ? 'cheer,idle' : (isRestDay && (new Date().getHours() >= 22 || new Date().getHours() < 6) ? 'sleep' : 'wave,idle')),
       say: isSkippedDay ? 'Nghỉ khỏe rồi mai tập tiếp nha.'
@@ -2265,15 +2257,13 @@
         : (leftDays > 0 ? `Còn ${leftDays} ngày` : 'Ngày cuối lịch'),
       cta: isRestDay ? '' : (isDone
         ? `<button type="button" class="btn primary" data-action="summary-sheet">Xem tổng kết</button>`
-        : `<button type="button" class="btn primary" data-action="${day.kind === 'yoga' ? 'yoga-start' : 'go-session'}">${UI.icon('play')} ${prog && prog.done ? 'Tập tiếp' : 'Vào buổi tập'}</button>`),
+        : `<button type="button" class="btn primary" data-action="${day.kind === 'yoga' ? 'yoga-start' : 'train-open'}">${UI.icon('play')} ${prog && prog.done ? 'Tập tiếp' : 'Vào buổi tập'}</button>`),
     });
     if (isToday && date >= '2027-02-07' && !activeProgram()) {
       h += `<div class="missed-banner"><div class="mb-title">Sẵn sàng cho lịch tập tiếp theo?</div>
         <div class="mb-sub">Tạo lịch 1 / 3 / 6 / 12 tháng cá nhân hóa theo cân nặng, chiều cao và dụng cụ của bạn.</div>
         <div class="mb-actions"><button type="button" class="btn primary sm" data-action="open-wizard">Tạo lịch tiếp theo</button></div></div>`;
     }
-    if (isToday) h += renderMissedBanner(date);
-
     // Ghi chú
     const notes = [];
     if (day && day.session !== 'Nghỉ') notes.push(...day.notes);
@@ -2288,27 +2278,12 @@
     if (!isRestDay) {
       h += renderSessionBar(date, day, mode, log);
       const showModeToggle = place === 'home' && (!progAtDate || !day.singleMode);
-      h += `<div class="row session-tools">
-          ${showModeToggle ? `<div class="seg" role="group" aria-label="Dụng cụ" style="flex:1">
-            ${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}
-          </div>` : '<span style="flex:1"></span>'}
-          ${place === 'yoga' && day.canLight && !(log && (log.done || Object.values(log.chk || {}).some(Boolean))) ? `<button type="button" class="btn sm" data-action="yoga-light" data-date="${day.date}" aria-pressed="${!!day.light}">${day.light ? 'Về buổi thường' : (date === todayISO() ? 'Hôm nay tập nhẹ' : 'Tập nhẹ ngày này')}</button>` : ''}
-          ${!(log && log.done) ? `<button type="button" class="btn sm ghost" data-action="skip-today-sheet" data-date="${date}">Không tập?</button>` : ''}
-        </div>`;
-      const blocks = day.blocks;
-      let firstWeighted = true;
-      h += `<div class="session-list">`;
-      blocks.forEach((b, i) => {
-        const renderer = BLOCK_RENDERERS[b.type];
-        if (renderer) {
-          h += renderer(date, i, b, blocks, mode, phase, log, firstWeighted);
-          if (b.type === 'exercise') {
-            const v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode) });
-            if (v && v.reps_mode === 'reps') firstWeighted = false;
-          }
-        }
-      });
-      h += `</div>`;
+      if (showModeToggle) h += `<div class="seg session-tools" role="group" aria-label="Dụng cụ">${Object.entries(MODES).map(([k, v]) => `<button data-action="mode" data-mode="${k}" aria-pressed="${mode === k}">${v}</button>`).join('')}</div>`;
+      h += `<div class="session-list">${day.blocks.map((b, i) => (BLOCK_RENDERERS[b.type] ? renderRow(date, i, b, mode, log) : '')).join('')}</div>`;
+      const lightBtn = place === 'yoga' && day.canLight && !(log && (log.done || Object.values(log.chk || {}).some(Boolean)))
+        ? `<button type="button" class="link" data-action="yoga-light" data-date="${day.date}" aria-pressed="${!!day.light}">${day.light ? 'Về buổi thường' : (date === todayISO() ? 'Hôm nay tập nhẹ' : 'Tập nhẹ ngày này')}</button>` : '';
+      const skipBtn = !(log && log.done) ? `<button type="button" class="link quiet" data-action="skip-today-sheet" data-date="${date}">${isToday ? 'Hôm nay không tập được' : 'Không tập buổi này'}</button>` : '';
+      if (lightBtn || skipBtn) h += `<div class="ses-links">${lightBtn}${skipBtn}</div>`;
     } else if (isSkippedDay) {
       const reasonTxt = skippedInfo.reason === 'tired' ? 'Mệt, nghỉ để cơ thể hồi phục.' : 'Bận việc, nghỉ chủ động hôm nay.';
       h += `<div class="card"><div class="blk-title">${UI.icon('bed')} ${esc(reasonTxt)}</div>
@@ -2320,6 +2295,7 @@
         <div class="blk-sub">Ngủ đủ và ăn đủ đạm cũng là tập.</div></div>`;
     }
 
+    if (isToday) h += renderMissedBanner(date);
     h += renderQuickYoga(date);
     h += `<div id="nutri-section">${renderNutrition(date)}</div>`;
     h += `<div id="habits-section">${renderHabits(date)}</div>`;
@@ -2333,7 +2309,7 @@
             <button class="link" data-action="undone">Bỏ đánh dấu</button>
           </div></div>`;
       } else {
-        h += `<button class="btn good block" style="margin-top:10px" data-action="finish">Hoàn thành buổi tập</button>`;
+        h += `<button class="btn block" style="margin-top:14px" data-action="finish">Đánh dấu đã tập xong</button>`;
       }
     }
     return h;
@@ -2356,33 +2332,20 @@
     </div>`;
   }
 
-  function cueToggle(id, text, name) {
+  // Cách tập: từng bước, nhóm cơ, lỗi hay gặp. Mở ra thì giữ nguyên khi vẽ lại
+  function cueToggle(i, text, name) {
     if (!text) return '';
-    const m = name ? getMedia(name) : null, info = name ? getInfo(name) : null;
-    let body = '';
-    if (!m && info) {
-      const muscles = (info.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
-      if (muscles) body += `<div class="muscles">${muscles}</div>`;
-      body += cueList(text);
-      if (info.mistakes) body += `<div class="mistake">${esc(info.mistakes)}</div>`;
-      text = '';
-    }
-    if (m) {
-      const muscles = (m.muscles || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
-      body += UI.renderPoseViewer(m, name, { defaultMode: 'static', zoomable: true, buddy: poseBuddy(name) });
-      if (muscles) body += `<div class="muscles">${muscles}</div>`;
-    }
-    if (text) body += `<div>${esc(text)}</div>`;
-    if (m && m.mistakes) body += `<div class="mistake">${esc(m.mistakes)}</div>`;
-    if (info) body += listenBtn(name);
-    return `<button type="button" class="link small" data-action="cue" data-target="${id}" aria-expanded="false">Hướng dẫn ${UI.icon('chevronDown')}</button>
-      <div class="cue-wrap" id="${id}"><div class="cue-inner"><div class="cue">${body}</div></div></div>`;
+    const info = name ? getInfo(name) : null, open = TRN.cue;
+    const muscles = ((info && info.muscles) || []).map(x => `<span class="mtag">${esc(x)}</span>`).join('');
+    return `<button type="button" class="trn-how" data-action="cue" data-target="cue-${i}" aria-expanded="${open}">Cách tập ${UI.icon('chevronDown')}</button>
+      <div class="cue-wrap${open ? ' open' : ''}" id="cue-${i}"><div class="cue-inner">${cueList(text)}${info && info.mistakes ? `<div class="mistake">${esc(info.mistakes)}</div>` : ''}${muscles ? `<div class="muscles">${muscles}</div>` : ''}${info ? listenBtn(name) : ''}</div></div>`;
   }
 
-  function renderExercise(date, i, b, next, mode, phase, log, firstWeighted) {
-    let v = ER.resolveExerciseVariant(b, { mode, availableEquipment: ER.mapModeToEquipment(mode), gender: (S.profile && S.profile.gender) || 'male' });
+  // Mọi thứ cần biết về một bài trong buổi: biến thể, số hiệp đã ghi, mục tiêu
+  function exView(i, b, mode, log) {
+    let v = variantOf(b, mode);
     const entry = log && log.ex[i];
-    // Phòng thủ v3.0.2: ngày đã có log thì luôn hiển thị theo tên bài đã tập trong log
+    // Ngày đã có log thì luôn hiển thị theo tên bài đã tập trong log
     if (entry && entry.name && entry.name !== v.name && Array.isArray(entry.sets) && entry.sets.some(x => x && (x.ok || x.w || x.r))) {
       const logCat = CATALOG[entry.name] || {};
       v = Object.assign({}, v, {
@@ -2393,134 +2356,141 @@
         per_side: logCat.per_side !== undefined ? !!logCat.per_side : v.per_side,
       });
     }
-    const isHold = v.reps_mode === 'hold_sec';
-    const isAmrap = v.reps_mode === 'amrap_leave_in_reserve';
-    const isBW = isHold || isAmrap || (CATALOG[v.name] && CATALOG[v.name].start_ratio === null);
+    const isHold = v.reps_mode === 'hold_sec', isAmrap = v.reps_mode === 'amrap_leave_in_reserve';
     const sets = Array.from({ length: v.sets }, (_, k) => (entry && entry.sets[k]) || { w: '', r: '', ok: false, m: null });
-    const doneCount = sets.filter(x => x.ok).length;
-    const isDone = doneCount === v.sets;
-    const m = getMedia(v.name);
-
-    if (isDone && !expandedDoneBlocks.has(`${date}_${i}`)) {
-      const wList = sets.map(x => parseNum(x.w)).filter(n => n !== null);
-      const maxW = wList.length ? Math.max(...wList) : null;
-      const summary = `${doneCount}/${v.sets} hiệp${maxW && !isBW ? ` · ${fmt(maxW)} kg` : ''}`;
-      const colThumb = m ? `<img class="col-thumb" src="${esc(m.img)}" alt="${esc(v.name)}" width="800" height="450" decoding="async" loading="lazy" data-action="open-ex" data-name="${esc(v.name)}" style="cursor:pointer">` : '';
-      return `<div class="card done collapsed" id="blk-${i}">
-        <div class="col-check">${UI.icon('check')}</div>
-        <div class="col-info" data-action="toggle-collapse" data-block="${i}" style="cursor:pointer">
-          <div class="col-name">${esc(v.name)}</div>
-          <div class="col-meta">${summary}</div>
-        </div>
-        ${colThumb}
-        <button type="button" class="btn sm ghost" data-action="toggle-collapse" data-block="${i}">Mở lại</button>
-      </div>`;
+    const range = v.reps_min === v.reps_max ? String(v.reps_min) : `${v.reps_min}–${v.reps_max}`, side = v.per_side ? '/bên' : '';
+    return {
+      v, sets, isHold, isAmrap, range,
+      isBW: isHold || isAmrap || !!(CATALOG[v.name] && CATALOG[v.name].start_ratio === null),
+      doneCount: sets.filter(x => x.ok).length, now: sets.findIndex(x => !x.ok),
+      target: isHold ? `${v.sets} hiệp, giữ ${range} giây${side}` : (isAmrap ? `${v.sets} hiệp, tối đa chừa ${esc(b.leave_in_reserve || '1–2')} lần` : `${v.sets}×${range}${side}`),
+    };
+  }
+  // Các động tác có hình trong một mục, để chiếu trong phòng tập và làm ảnh nhỏ
+  function blockNames(b, mode) {
+    if (b.type === 'exercise') return [{ name: variantOf(b, mode).name }];
+    if (b.type === 'circuit') return (b[mode] || b.one_dumbbell || []).map(x => ({ name: x.name, right: `${x.reps} ${x.unit}${x.per_side ? '/bên' : ''}` }));
+    if (b.type === 'abs') return parseAbsItems(b.text).filter(x => x.name).map(x => ({ name: x.name, right: x.raw.slice(x.name.length).trim(), secs: x.secs, side: x.perSide }));
+    if (b.type === 'cooldown') return STRETCH_STEPS.map(n => ({ name: n }));
+    if (b.type === 'cardio') return (b.name && getInfo(b.name) ? [b.name] : intervalNames(b)).map(n => ({ name: n }));
+    if (b.type === 'yoga_flow') return poseRows(b.steps || []).map(r => ({ name: r.pose, pose: true, right: `${r.time}${r.prop && YDATA.propLabels[r.prop.id] ? `, dùng ${YDATA.propLabels[r.prop.id].toLowerCase()}` : ''}` }));
+    return [];
+  }
+  const PART_ICONS = { breath: 'heart', warmup: 'flame', flow: 'lotus', peak: 'target', cooldown: 'moon' };
+  const isInterval = b => b.type === 'cardio' && /\d+\s*\/\s*\d+\s*×/.test(b.text || '');
+  function blockTitle(b, mode) {
+    const n = blockNames(b, mode).length;
+    switch (b.type) {
+      case 'warmup': return ['Khởi động', `${b.minutes || 5} phút`, 'flame'];
+      case 'cooldown': return ['Giãn cơ', `${b.minutes || 5} phút, ${n} tư thế`, 'lotus'];
+      case 'abs': return ['Bụng', `${(String(b.text).match(/^(\d+ (?:vòng|hiệp))/) || [, '1 lượt'])[1]}, ${n} động tác`, 'target'];
+      case 'cardio': return ['Cardio', b.text, 'heart'];
+      case 'circuit': return [`Tập xoay vòng`, `${b.rounds} vòng, ${n} bài`, 'flame'];
+      default: return [b.title || 'Chuỗi tư thế', `${n} tư thế${b.minutes ? `, ${b.minutes} phút` : ''}`, PART_ICONS[b.part] || 'lotus'];
     }
+  }
+  // Một hàng trong danh sách của buổi. Chạm vào thì mở màn tập ở đúng mục đó
+  function renderRow(date, i, b, mode, log) {
+    const n = blockCount(i, b, mode, log), full = n.done >= n.total;
+    let title, sub, icon;
+    if (b.type === 'exercise') {
+      const x = exView(i, b, mode, log), ws = x.sets.map(y => parseNum(y.w)).filter(y => y !== null);
+      title = x.v.name; sub = `${x.target}${ws.length && !x.isBW ? `, ${fmt(Math.max(...ws))} kg` : ''}${x.v.superset_with_next ? ', làm liền bài dưới' : ''}`;
+    } else [title, sub, icon] = blockTitle(b, mode);
+    const first = b.type === 'exercise' ? { name: title } : blockNames(b, mode).find(x => (x.pose ? poseMedia(x.name) : getMedia(x.name)));
+    const pic = first ? (first.pose ? poseThumb(first.name) : exThumb(first.name)) : UI.icon(icon);
+    return `<button type="button" class="xrow${full ? ' done' : ''}" id="row-${i}" data-action="train-open" data-block="${i}">
+      <span class="xr-pic">${pic}</span>
+      <span class="xr-t"><b>${esc(title)}</b><span>${esc(sub)}</span></span>
+      <span class="xr-n">${full ? `${UI.icon('check')}<span class="sr-only">Đã xong</span>` : (n.done ? `${n.done}/${n.total}` : UI.icon('chevronRight'))}</span>
+    </button>`;
+  }
 
-    const perSide = v.per_side ? '/bên' : '';
-    const repRange = v.reps_min === v.reps_max ? String(v.reps_min) : `${v.reps_min}–${v.reps_max}`;
-    let target;
-    if (isHold) target = `${v.sets} hiệp · giữ ${repRange} giây${perSide}`;
-    else if (isAmrap) target = `${v.sets} hiệp · tối đa, chừa ${esc(b.leave_in_reserve || '1–2')} lần`;
-    else target = `${v.sets}×${repRange}${perSide}`;
-    const rest = v.superset_with_next ? 'làm liền bài dưới' : (v.rest ? `nghỉ ${esc(v.rest)}` : '');
-
+  // Một bài tập tạ hoặc tay không: hiệp đang làm phóng to, các hiệp khác thu nhỏ
+  function renderExercise(date, i, b, next, mode, phase, log, firstWeighted) {
+    const { v, sets, isHold, isAmrap, isBW, range, now, target } = exView(i, b, mode, log);
+    const m = getMedia(v.name), rest = v.superset_with_next ? 'làm liền bài sau' : (v.rest ? `nghỉ ${esc(v.rest)}` : '');
     const sug = isHold ? null : suggestion(mode, v, date, phase);
     const gym = isGymDate(date);
     const hint = isBW ? '' : (gym ? (b.start_weight_hint_full_kit || b.start_weight_hint_one_dumbbell) : (mode === 'one_dumbbell' ? b.start_weight_hint_one_dumbbell : ''));
     let sugHtml = '';
     if (sug) sugHtml = `<div class="sugg ${sug.kind}">${esc(sug.text)}</div>`;
-    else if (hint) sugHtml = `<div class="sugg">Gợi ý khởi điểm: ${esc(hint)}</div>`;
-    const tempoBtn = sug && sug.kind === 'harder'
-      ? `<button type="button" class="btn sm ghost tempo-btn" data-action="tempo" data-block="${i}">▶ Dẫn nhịp 3-2-1</button>` : '';
-    const guideBtn = isHold || isDone ? '' : `<div class="timer-pills"><button type="button" class="timer-pill primary coach-pill" data-action="coach-set-start" data-block="${i}">${UI.icon('sound')} HLV đếm giúp</button><button type="button" class="timer-pill coach-pill" data-action="coach-pace" aria-label="Đổi nhịp đếm">Nhịp: <span data-pace-lbl>${PACE_LBL[S.coach.pace]}</span></button></div>`;
-    const holdBtn = isHold
-      ? `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="abs-timer" data-label="${esc(v.name)}" data-secs="${Number(v.reps_max) || 35}" data-side="${v.per_side ? 1 : 0}">⏱ Giữ ${Number(v.reps_max) || 35}s${v.per_side ? ' × 2 bên' : ''}</button></div>` : '';
+    else if (hint) sugHtml = `<div class="sugg">${/^gợi ý/i.test(hint) ? '' : 'Gợi ý khởi điểm: '}${esc(hint)}</div>`;
 
-    const defaultW = sug && sug.weight ? fmt(sug.weight) : (gym && hint ? fmt(parseHintKg(hint)) : '');
-    const repPh = isAmrap ? 'tối đa' : repRange;
     const repUnit = isHold ? 'giây' : 'lần';
-    let prevW = defaultW;
+    let prevW = sug && sug.weight ? fmt(sug.weight) : (hint && parseHintKg(hint) ? fmt(parseHintKg(hint)) : '');
     const rows = sets.map((x, k) => {
-      const wPh = prevW;
+      const wPh = prevW, big = k === now;
       if (x.w) prevW = x.w;
       const other = x.ok && x.m && x.m !== mode ? `<div class="othermode">(${MODES[x.m]})</div>` : '';
-      const wField = isBW ? '' : `<div class="field"><input inputmode="decimal" enterkeyhint="next" aria-label="Tạ hiệp ${k + 1}" data-field="w" data-block="${i}" data-set="${k}" value="${esc(x.w)}" placeholder="${esc(wPh)}"><span class="unit">kg</span></div>`;
-      const curW = parseNum(x.w || wPh);
-      const plates = !isBW && mode === 'one_dumbbell' && k === 0
-        ? `<div class="plates" id="pl-${i}-${k}">${renderPlateSVG(curW) || esc(platesText(curW))}</div>` : '';
-      const lr = Array.isArray(x.lr) ? x.lr : (x.ok ? [true, true] : [false, false]);
-      const lrPills = v.per_side
-        ? `<div class="lr-pills" role="group" aria-label="Bên trái phải hiệp ${k + 1}">
-            <button type="button" class="lr-btn ${lr[0] ? 'on' : ''}" data-action="set-lr" data-block="${i}" data-set="${k}" data-side="0" aria-pressed="${lr[0]}" title="Bên trái">T</button>
-            <button type="button" class="lr-btn ${lr[1] ? 'on' : ''}" data-action="set-lr" data-block="${i}" data-set="${k}" data-side="1" aria-pressed="${lr[1]}" title="Bên phải">P</button>
-          </div>` : '';
-      return `<div class="set ${isBW ? 'bw' : ''} ${x.ok ? 'ok' : ''}">
-          <div class="lbl">Hiệp ${k + 1}${other}${lrPills}</div>
-          ${wField}
-          <div class="field"><input inputmode="numeric" enterkeyhint="done" aria-label="${isHold ? 'Số giây' : 'Số lần'} hiệp ${k + 1}" data-field="r" data-block="${i}" data-set="${k}" value="${esc(x.r)}" placeholder="${esc(repPh)}"><span class="unit">${repUnit}</span></div>
+      // Ô đang làm hiện sẵn đúng con số sẽ được ghi khi bấm Xong hiệp
+      const rPh = isAmrap ? 'tối đa' : (big ? String(isHold ? v.reps_max : v.reps_min) : range);
+      const input = f => (f === 'w'
+        ? `<input inputmode="decimal" enterkeyhint="next" aria-label="Tạ hiệp ${k + 1}" data-field="w" data-block="${i}" data-set="${k}" value="${esc(x.w)}" placeholder="${esc(wPh || (big ? '0' : ''))}">`
+        : `<input inputmode="numeric" enterkeyhint="done" aria-label="${isHold ? 'Số giây' : 'Số lần'} hiệp ${k + 1}" data-field="r" data-block="${i}" data-set="${k}" value="${esc(x.r)}" placeholder="${esc(rPh)}">`);
+      if (!big) {
+        return `<div class="set ${isBW ? 'bw' : ''} ${x.ok ? 'ok' : ''}">
+          <div class="lbl">Hiệp ${k + 1}${other}</div>
+          ${isBW ? '' : `<div class="field">${input('w')}<span class="unit">kg</span></div>`}
+          <div class="field">${input('r')}<span class="unit">${repUnit}</span></div>
           <input type="checkbox" class="check" aria-label="Xong hiệp ${k + 1}" data-action="set-tick" data-block="${i}" data-set="${k}" ${x.ok ? 'checked' : ''}>
-          ${plates}
+        </div>`;
+      }
+      const num = (f, unit) => `<div class="num"><button type="button" data-action="step" data-f="${f}" data-dir="-1" aria-label="Bớt ${unit}">−</button><label>${input(f)}<span>${unit}</span></label><button type="button" data-action="step" data-f="${f}" data-dir="1" aria-label="Thêm ${unit}">+</button></div>`;
+      const lr = Array.isArray(x.lr) ? x.lr : [false, false], curW = parseNum(x.w || wPh);
+      return `<div class="set now" data-block="${i}" data-set="${k}">
+          <div class="now-h"><b>Hiệp ${k + 1}</b><span>${isAmrap ? 'Làm tối đa' : `Mục tiêu ${range} ${repUnit}${v.per_side ? ' mỗi bên' : ''}`}</span></div>
+          <div class="nums${isBW ? ' one' : ''}">${isBW ? '' : num('w', 'kg')}${num('r', repUnit)}</div>
+          ${!isBW && mode === 'one_dumbbell' ? `<div class="plates" id="pl-${i}-${k}">${renderPlateSVG(curW) || esc(platesText(curW))}</div>` : ''}
+          ${v.per_side ? `<div class="sides" role="group" aria-label="Bên đã làm của hiệp ${k + 1}">${['Bên trái', 'Bên phải'].map((l, sd) => `<button type="button" data-action="set-lr" data-block="${i}" data-set="${k}" data-side="${sd}" aria-pressed="${!!lr[sd]}">${lr[sd] ? UI.icon('check') : ''}${l}</button>`).join('')}</div>` : ''}
         </div>`;
     }).join('');
 
     let warm = '';
-    if (firstWeighted && !isBW) {
+    if (firstWeighted && !isBW && !sets.some(x => x.ok)) {
       const workW = parseNum(sets[0].w) || (sug && sug.weight) || parseHintKg(hint);
       const w50 = nearestStepKg(workW ? workW * 0.5 : null, mode);
       const w75 = nearestStepKg(workW ? workW * 0.75 : null, mode);
       const wu = (log && log.warmup) || [false, false];
       warm = `<div class="warmup-sets" id="wu-${i}">
-        <div class="wu-title">Làm nóng bài tạ đầu</div>
-        <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="0" ${wu[0] ? 'checked' : ''}> 10 lần × <span id="wu-w50-${i}">${w50 ? fmt(w50) + ' kg' : '~50% tạ'}</span> <span class="muted small">(~50%)</span></label>
-        <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="1" ${wu[1] ? 'checked' : ''}> 5 lần × <span id="wu-w75-${i}">${w75 ? fmt(w75) + ' kg' : '~75% tạ'}</span> <span class="muted small">(~75%)</span></label>
+        <div class="wu-title">Làm nóng trước, tạ nhẹ thôi</div>
+        <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="0" ${wu[0] ? 'checked' : ''}> <span>10 lần với <span id="wu-w50-${i}">${w50 ? fmt(w50) + ' kg' : '~50% tạ'}</span></span></label>
+        <label class="warmup-row"><input type="checkbox" class="check" data-action="warmup" data-wk="1" ${wu[1] ? 'checked' : ''}> <span>5 lần với <span id="wu-w75-${i}">${w75 ? fmt(w75) + ' kg' : '~75% tạ'}</span></span></label>
       </div>`;
     }
-    const thumb = m || getInfo(v.name) ? `<button type="button" class="ex-thumb${m ? '' : ' no-pic'}" data-action="open-ex" data-name="${esc(v.name)}" aria-label="Xem hướng dẫn ${esc(v.name)}">${exThumb(v.name)}</button>` : '';
-    const collapseBtn = isDone ? `<button type="button" class="link small" data-action="toggle-collapse" data-block="${i}">Thu gọn</button>` : '';
-    const dayObj = getDay(date);
-    const progAtDate = programForDate(date);
-    let swapRow = '';
-    if (progAtDate && dayObj && dayObj.sessionKey && date >= todayISO()) {
-      const slotIdx = dayObj.blocks.slice(0, i).filter(x => x.type === 'exercise').length;
-      const curWk = currentWeekOf(progAtDate);
-      const swapWk = Math.max(dayObj.week, curWk);
-      swapRow = `<div class="ex-tool-row">
-        <button type="button" class="link small" data-action="swap-ex-sheet" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${swapWk}">↻ Đổi bài</button>
-        <button type="button" class="link small" style="color:var(--text-2)" data-action="exclude-ex" data-name="${esc(v.name)}" data-prog="${esc(progAtDate.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slotIdx}" data-week="${curWk}">Không tập bài này nữa</button>
-      </div>`;
+    const dayObj = getDay(date), prog = programForDate(date);
+    let more = `${now >= 0 && !isHold ? `<button type="button" class="link quiet" data-action="coach-pace">Nhịp đếm: <span data-pace-lbl>${PACE_LBL[S.coach.pace]}</span></button>` : ''}${sug && sug.kind === 'harder' ? `<button type="button" class="link quiet" data-action="tempo" data-block="${i}">Dẫn nhịp 3-2-1</button>` : ''}`;
+    if (prog && dayObj && dayObj.sessionKey && date >= todayISO()) {
+      const slot = dayObj.blocks.slice(0, i).filter(x => x.type === 'exercise').length, curWk = currentWeekOf(prog);
+      const at = `data-prog="${esc(prog.id)}" data-block-idx="${dayObj.blockIndex}" data-sess="${esc(dayObj.sessionKey)}" data-slot="${slot}"`;
+      more += `<button type="button" class="link quiet" data-action="swap-ex-sheet" ${at} data-week="${Math.max(dayObj.week, curWk)}">Đổi bài khác</button>
+        <button type="button" class="link quiet" data-action="exclude-ex" data-name="${esc(v.name)}" ${at} data-week="${curWk}">Không tập bài này nữa</button>`;
     }
-    return `<div class="card ${isDone ? 'done' : ''}" id="blk-${i}">
-        ${v.is_superset ? '<div class="superset-tag">Superset</div>' : ''}
-        <div class="blk-head"><div class="t">
-          <div class="blk-title">${esc(v.name)}</div>
-          <div class="blk-sub">${target}${rest ? ' · ' + rest : ''} ${collapseBtn}</div>
-        </div>${thumb}<span class="badge ${isDone ? 'good' : ''}">${doneCount}/${v.sets}</span></div>
-        ${cueToggle(`cue-${i}`, m ? m.cue : (b.cue || (getInfo(v.name) || {}).cue), v.name)}
-        ${swapRow}
-        ${sugHtml}${tempoBtn}${holdBtn}${guideBtn}${warm}
+    return `<h2 class="trn-name">${esc(v.name)}</h2>
+        <div class="trn-sub">${target}${rest ? `, ${rest}` : ''}</div>
+        ${cueToggle(i, m ? m.cue : (b.cue || (getInfo(v.name) || {}).cue), v.name)}
+        ${sugHtml}${warm}
         <div class="sets">${rows}</div>
-        ${gym && !isBW ? `<div id="ws-${i}">${renderWeightSteps(date, i, v.name, sets, defaultW)}</div>` : ''}
-      </div>`;
+        ${more ? `<div class="trn-more">${more}</div>` : ''}`;
   }
-  // Nút lên, xuống một nấc tạ của máy hoặc tạ ở phòng gym, áp dụng cho các hiệp chưa làm
-  function renderWeightSteps(date, i, name, sets, defaultW) {
-    const at = sets.findIndex(x => !x.ok);
-    if (at < 0) return '';
-    let cur = parseNum(defaultW);
-    for (let k = 0; k <= at; k++) if (parseNum(sets[k].w) !== null) cur = parseNum(sets[k].w);
-    const st = weightStepOf(name, cur, date);
-    if (!st) return '';
-    const btn = (kg, sign, lbl) => (kg ? `<button type="button" class="btn sm" data-action="weight-step" data-block="${i}" data-kg="${kg}" aria-label="${lbl} ${fmt(kg)} kg">${sign} ${fmt(kg)} kg</button>` : '');
-    return `<div class="wstep"><span>Đổi nấc tạ</span>${btn(st.prev, '↓', 'Xuống')}${btn(st.next, '↑', 'Lên')}</div>`;
+  // Nấc tạ kế tiếp lên hoặc xuống: phòng gym theo máy, ở nhà theo bánh tạ đang có
+  function stepKg(name, cur, dir) {
+    const st = weightStepOf(name, cur, curDate);
+    if (st) return dir > 0 ? (st.next || cur) : (st.prev || cur);
+    if (modeFor(curDate) === 'one_dumbbell' && !isGymDate(curDate)) {
+      const all = WEIGHTS.steps.map(x => x.kg).sort((a, b) => a - b);
+      return dir > 0 ? (all.find(x => x > cur) || cur) : (all.filter(x => x < cur).pop() || cur);
+    }
+    const by = ((CATALOG[name] || {}).requires || []).some(x => /barbell/.test(x)) ? 2.5 : 1;
+    return Math.max(0, cur + dir * by);
   }
-  function onWeightStep(i, kg) {
-    const s = sessionFor(curDate), v = ER.resolveExerciseVariant(s.day.blocks[i], { mode: modeFor(curDate) });
-    const log = getLog(curDate, true), entry = log.ex[i] || (log.ex[i] = { sets: [] });
-    Object.assign(entry, { name: v.name, reps_min: v.reps_min, reps_max: v.reps_max, reps_mode: v.reps_mode });
-    while (entry.sets.length < v.sets) entry.sets.push({ w: '', r: '', ok: false, m: null });
-    entry.sets.filter(x => !x.ok).forEach((x, n) => { x.w = n ? '' : fmt(kg); });
-    buzz(10); save(); updateBlock(curDate, i);
+  function onStep(el) {
+    const f = el.dataset.f, dir = +el.dataset.dir, inp = el.closest('.num').querySelector('input');
+    const { v } = exView(TRN.i, sessionFor(curDate).day.blocks[TRN.i], modeFor(curDate), getLog(curDate, false));
+    const cur = parseNum(inp.value || inp.placeholder) || 0;
+    inp.value = f === 'w' ? (stepKg(v.name, cur, dir) > 0 ? fmt(stepKg(v.name, cur, dir)) : '') : String(Math.max(0, cur + dir * (v.reps_mode === 'hold_sec' ? 5 : 1)));
+    buzz(8);
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   // ---------- Khối yoga ----------
@@ -2539,40 +2509,23 @@
       return Object.assign(r, { time });
     });
   }
-  const PART_ICONS = { breath: 'heart', warmup: 'flame', flow: 'lotus', peak: 'target', cooldown: 'moon' };
-  function renderYogaFlow(date, i, b, log) {
-    const ok = !!(log && log.chk[i]), open = !ok || expandedDoneBlocks.has(`${date}_${i}`);
-    const rows = poseRows(b.steps || []);
-    const sub = `${rows.length} tư thế${b.minutes ? `, ${b.minutes} phút` : ''}`;
-    return `<div class="card ${ok ? 'done' : ''}" id="blk-${i}">
-        <div class="blk-head">
-          <div class="t"><div class="blk-title">${UI.icon(PART_ICONS[b.part] || 'lotus')} ${esc(b.title || 'Chuỗi tư thế')}</div>
-          <div class="blk-sub">${sub}${ok ? ` <button type="button" class="link small" data-action="toggle-collapse" data-block="${i}">${open ? 'Thu gọn' : 'Xem lại'}</button>` : ''}</div></div>
-          <input type="checkbox" class="check" aria-label="Xong ${esc(b.title || 'phần này')}" data-action="chk" data-block="${i}" ${ok ? 'checked' : ''}>
-        </div>
-        ${open ? `<div class="pose-list">${rows.map(r => `<button type="button" class="pose-row" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span class="pr-t"><b>${esc(r.pose)}</b><span>${r.time}${r.prop && YDATA.propLabels[r.prop.id] ? `, dùng ${esc(YDATA.propLabels[r.prop.id].toLowerCase())}` : ''}</span></span></button>`).join('')}</div>
-        <div class="timer-pills"><button type="button" class="timer-pill primary" data-action="yoga-start" data-block="${i}">▶ Chỉ tập phần này</button></div>` : ''}
-      </div>`;
+  // Danh sách động tác trong một mục. Chạm vào dòng nào thì người mẫu ở trên tập động tác đó
+  function demoList(b, mode) {
+    const list = blockNames(b, mode), sel = TRN.sel || (list[0] || {}).name;
+    return `<div class="dm-list">${list.map(x => {
+      const info = x.pose ? POSES[x.name] : getInfo(x.name), on = x.name === sel, label = x.name.replace(/\s*\([^)]*\)$/, '').replace(/^./, c => c.toUpperCase());
+      return `<div class="dm${on ? ' on' : ''}"><button type="button" class="xrow sm" data-action="train-pic" data-name="${esc(x.name)}" aria-expanded="${on}"><span class="xr-pic">${x.pose ? poseThumb(x.name) : exThumb(x.name)}</span><span class="xr-t"><b>${esc(label)}</b>${x.right ? `<span>${esc(x.right)}</span>` : ''}</span></button>
+        ${on && info && info.cue ? `<p>${esc(info.cue)}</p>` : ''}${x.secs ? `<button type="button" class="btn sm" data-action="abs-timer" data-label="${esc(x.name)}" data-secs="${x.secs}" data-side="${x.side ? 1 : 0}">Bấm giờ ${x.secs} giây${x.side ? ', hai bên' : ''}</button>` : ''}</div>`;
+    }).join('')}</div>`;
   }
-
+  function renderYogaFlow(date, i, b, log) {
+    const [t, sub] = blockTitle(b, modeFor(date));
+    return `<h2 class="trn-name">${esc(t)}</h2><div class="trn-sub">${esc(sub)}</div>${demoList(b, modeFor(date))}`;
+  }
   function renderCircuit(date, i, b, mode, log) {
-    const done = (log && log.rounds[i]) || 0;
-    const list = b[mode].map(x => {
-      const m = getMedia(x.name);
-      const img = m ? `<img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy">` : exThumb(x.name);
-      return `<li class="circuit-item" data-action="open-ex" data-name="${esc(x.name)}">${img}<span class="ci-name">${esc(x.name)}</span><span class="ci-reps">${x.reps} ${esc(x.unit)}${x.per_side ? '/bên' : ''}</span></li>`;
-    }).join('');
-    const rounds = Array.from({ length: b.rounds }, (_, k) =>
-      `<button class="round ${k < done ? 'ok' : ''}" data-action="round" data-block="${i}" data-n="${k + 1}">${k < done ? '✓' : `V${k + 1}`}</button>`).join('');
-    return `<div class="card ${done >= b.rounds ? 'done' : ''}" id="blk-${i}">
-        <div class="blk-head"><div class="t">
-          <div class="blk-title">Circuit ${b.rounds} vòng</div>
-          <div class="blk-sub">Làm liền các bài, nghỉ ${esc(b.rest_between_rounds)} giữa các vòng · chạm bài để xem 3D</div>
-        </div><span class="badge ${done >= b.rounds ? 'good' : ''}">${done}/${b.rounds}</span></div>
-        <ul class="circuit-list rich">${list}</ul>
-        ${cueToggle(`cue-${i}`, b.cue)}
-        <div class="rounds">${rounds}</div>
-      </div>`;
+    const [t, sub] = blockTitle(b, mode);
+    return `<h2 class="trn-name">${t}</h2><div class="trn-sub">${sub}. Làm liền các bài, nghỉ ${esc(b.rest_between_rounds)} giữa các vòng.</div>
+      ${demoList(b, mode)}${b.cue ? `<p class="trn-note">${esc(b.cue)}</p>` : ''}`;
   }
 
   function parseAbsItems(text) {
@@ -2587,54 +2540,129 @@
     });
   }
 
-  function demoChips(names) {
-    const chips = names.map(name => {
-      const m = getMedia(name);
-      if (!m) return '';
-      const label = name.replace(/\s*\([^)]*\)$/, '').replace(/^./, c => c.toUpperCase());
-      return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(name)}"><img src="${esc(m.img)}" alt="" width="800" height="450" decoding="async" loading="lazy"><span>${esc(label)}</span></button>`;
-    }).join('');
-    return chips ? `<div class="abs-chips">${chips}</div>` : '';
+  function renderSimpleBlock(date, i, b, log) {
+    const mode = modeFor(date), [t, sub] = blockTitle(b, mode);
+    let body = '';
+    if (b.type === 'warmup') {
+      const [steps, note] = String(b.cue || '').split(/\.\s+(?=Trước)/), parts = steps.split('→').map(x => x.trim().replace(/\.$/, '')).filter(Boolean);
+      body = `<ol class="cue-steps warm-steps">${parts.map(x => `<li>${esc(x.charAt(0).toUpperCase() + x.slice(1))}</li>`).join('')}</ol>${note ? `<p class="trn-note">${esc(note)}</p>` : ''}`;
+    } else {
+      body = demoList(b, mode);
+      if (b.type === 'cardio' && b.cue && !blockNames(b, mode).length) body = `<p class="trn-note">${esc(b.cue)}</p>`;
+    }
+    return `<h2 class="trn-name">${t}</h2><div class="trn-sub">${esc(sub)}</div>${body}`;
   }
 
-  function renderSimpleBlock(date, i, b, log) {
-    const titles = { warmup: `Khởi động ${b.minutes || ''} phút`, cooldown: `Giãn cơ ${b.minutes || ''} phút`, abs: 'Bụng', cardio: 'Cardio' };
-    const icons = { warmup: UI.icon('flame'), cooldown: UI.icon('lotus'), abs: UI.icon('target'), cardio: UI.icon('heart') };
-    const ok = !!(log && log.chk[i]);
-    const sub = b.type === 'abs' || b.type === 'cardio' ? b.text : '';
-    const body = b.cue;
-    const isInterval = b.type === 'cardio' && /\d+\s*\/\s*\d+\s*×/.test(b.text);
-    let extra = '';
-    if (b.type === 'abs') {
-      const items = parseAbsItems(b.text);
-      const chips = items.filter(x => x.name && getMedia(x.name)).map(x => {
-        const m = getMedia(x.name);
-        return `<button type="button" class="abs-chip" data-action="open-ex" data-name="${esc(x.name)}"><img src="${esc(m.img)}" alt="${esc(x.name)}" width="800" height="450" decoding="async" loading="lazy"><span>${esc(x.name)}</span></button>`;
-      }).join('');
-      const pills = items.filter(x => x.secs > 0).map(x => {
-        const lbl = x.name || x.raw;
-        return `<button type="button" class="timer-pill primary" data-action="abs-timer" data-label="${esc(lbl)}" data-secs="${x.secs}" data-side="${x.perSide ? 1 : 0}">⏱ ${esc(lbl)} ${x.secs}s${x.perSide ? ' × 2 bên' : ''}</button>`;
-      }).join('');
-      if (chips) extra += `<div class="abs-chips">${chips}</div>`;
-      if (pills) extra += `<div class="timer-pills">${pills}</div>`;
-    } else if (b.type === 'cooldown') {
-      extra += demoChips(STRETCH_STEPS);
-      extra += `<div class="timer-pills"><button type="button" class="timer-pill primary" data-action="cooldown-timer" data-min="${b.minutes || 5}">▶ Bấm giờ giãn cơ (7 tư thế${b.minutes >= 9 ? ' × 2 lượt' : ''}, khoảng ${b.minutes || 5} phút)</button></div>`;
-    } else if (isInterval) {
-      extra += demoChips(intervalNames(b));
-      extra += `<button class="btn primary sm" style="margin-top:8px" data-action="interval" data-block="${i}">▶ Bấm giờ 40/20</button>`;
-    } else if (b.type === 'cardio' && b.name && getInfo(b.name)) {      // cardio bằng máy ở phòng gym
-      extra += `<div class="timer-pills"><button type="button" class="timer-pill" data-action="open-ex" data-name="${esc(b.name)}">Cách tập ${esc(b.name.charAt(0).toLowerCase() + b.name.slice(1))}</button></div>`;
+  // ===================== Màn tập: mỗi lúc một mục, người mẫu và Lân đứng ngay trong phòng =====================
+  const TRN = { on: false, date: '', i: 0, pic: '', sel: '', cue: false };
+  const trainDay = () => { const s = sessionFor(TRN.date); return s && !s.rest ? s.day : null; };
+  const trainDone = i => { const n = blockCount(i, trainDay().blocks[i], modeFor(TRN.date), getLog(TRN.date, false)); return n.done >= n.total; };
+  const trainList = () => trainDay().blocks.map((b, i) => (BLOCK_RENDERERS[b.type] ? i : -1)).filter(i => i >= 0);
+  // Mục chưa xong kế tiếp, hết phía sau thì quay lại phần còn sót phía trước
+  const trainNext = from => { const l = trainList().filter(i => i !== from && !trainDone(i)), a = l.find(i => i > from); return a === undefined ? (l.length ? l[0] : -1) : a; };
+  function trainOpen(i) {
+    const s = sessionFor(curDate);
+    if (!s || s.rest || !s.day) return;
+    TRN.date = curDate;
+    const start = i === undefined;
+    if (start) { const first = trainList().find(x => !trainDone(x)); i = first === undefined ? trainList()[0] : first; }
+    unlockAudio();
+    if (start) { keepAwake(true); startMusic('train'); }
+    if (!TRN.on) { TRN.on = true; document.body.classList.add('training'); $('#train').hidden = false; try { history.pushState({ trn: 1 }, ''); } catch (e) { /* trình duyệt chặn */ } }
+    trainGo(i); syncMusic(); syncCoachButtons();
+  }
+  function trainClose(fromBack) {
+    if (!TRN.on) return;
+    TRN.on = false; TRN.pic = '';
+    document.body.classList.remove('training');
+    if (VOX) VOX.stopFollow();
+    HLV.hush('read');
+    $('#train').hidden = true; $('#trn-stage').innerHTML = '';
+    if (!fromBack && history.state && history.state.trn) history.back();
+    syncMusic();
+  }
+  window.addEventListener('popstate', () => trainClose(true));
+  function trainGo(i) {
+    TRN.i = i; TRN.sel = ''; TRN.cue = false;
+    if (VOX) VOX.stopFollow();
+    trainSync();
+    $('#trn-scroll').scrollTop = 0;
+  }
+  function trainSync() {
+    const day = trainDay(), date = TRN.date, mode = modeFor(date), log = getLog(date, false);
+    if (!day || !day.blocks[TRN.i] || !BLOCK_RENDERERS[day.blocks[TRN.i].type]) { trainClose(); return; }
+    const i = TRN.i, b = day.blocks[i], all = trainList(), at = all.indexOf(i);
+    $('#trn-segs').innerHTML = all.map(x => `<button type="button" class="${trainDone(x) ? 'ok' : ''}" data-action="train-go" data-block="${x}" ${x === i ? 'aria-current="step"' : ''} aria-label="${esc(b.type && day.blocks[x].type === 'exercise' ? variantOf(day.blocks[x], mode).name : blockTitle(day.blocks[x], mode)[0])}"></button>`).join('');
+    $('#trn-count').textContent = `${at + 1}/${all.length}`;
+    $('#trn-prev').disabled = at <= 0; $('#trn-next').disabled = at >= all.length - 1;
+    const names = blockNames(b, mode), cur = b.type === 'exercise' ? { name: exView(i, b, mode, log).v.name } : (names.find(x => x.name === TRN.sel) || names[0]);
+    trainStage(cur, b.type);
+    const firstWeighted = b.type === 'exercise' ? isFirstWeightedAt(day.blocks, i, mode) : false;
+    $('#trn-body').innerHTML = BLOCK_RENDERERS[b.type](date, i, b, day.blocks, mode, (getDay(date) || {}).phase, log, firstWeighted);
+    $('#trn-foot').innerHTML = trainFoot(i, b, mode, log);
+  }
+  function trainStage(cur, type) {
+    const key = cur ? cur.name : type, box = $('#trn-stage');
+    if (TRN.pic === key) return;
+    TRN.pic = key;
+    const m = cur && (cur.pose ? poseMedia(cur.name) : getMedia(cur.name));
+    const anim = !cur ? 'jack' : (cur.pose ? yogaAnim(cur.name).anim : BUDDY.animFor(cur.name, CATALOG));
+    box.classList.toggle('solo', !m);
+    box.innerHTML = `${m ? clipHtml(m, cur.name) : ''}${buddyCanvas(anim, 'trn-buddy', 'train')}`;
+    BUDDY.sync(box);
+  }
+  function trainFoot(i, b, mode, log) {
+    const main = (act, label) => `<button type="button" class="btn primary" data-action="${act}" data-block="${i}">${label}</button>`;
+    const side = (act, label, attr = '') => `<button type="button" class="btn" data-action="${act}" data-block="${i}" ${attr}>${label}</button>`;
+    if (trainDone(i)) {
+      const nx = trainNext(i);
+      if (nx >= 0) return main('train-next', nx > i ? 'Bài tiếp theo' : 'Làm nốt phần còn lại');
+      return log && log.done ? main('summary-sheet', 'Xem tổng kết') : main('finish', 'Hoàn thành buổi tập');
     }
-    return `<div class="card ${ok ? 'done' : ''}" id="blk-${i}">
-        <div class="blk-head">
-          <div class="t"><div class="blk-title">${icons[b.type] || ''} ${esc(titles[b.type] || b.type)}</div>
-          ${sub ? `<div class="blk-sub">${esc(sub)}</div>` : ''}</div>
-          <input type="checkbox" class="check" aria-label="Xong ${esc(titles[b.type])}" data-action="chk" data-block="${i}" ${ok ? 'checked' : ''}>
-        </div>
-        ${cueToggle(`cue-${i}`, body)}
-        ${extra}
-      </div>`;
+    if (b.type === 'exercise') {
+      const x = exView(i, b, mode, log);
+      const help = x.isHold ? side('abs-timer', `Bấm giờ ${Number(x.v.reps_max) || 35}s`, `data-label="${esc(x.v.name)}" data-secs="${Number(x.v.reps_max) || 35}" data-side="${x.v.per_side ? 1 : 0}"`) : side('coach-set-start', `${UI.icon('sound')} Đếm giúp`);
+      return help + main('train-set', `Xong hiệp ${x.now + 1}`);
+    }
+    if (b.type === 'circuit') return main('train-set', `Xong vòng ${((log && log.rounds[i]) || 0) + 1}`);
+    if (b.type === 'cooldown') return side('train-set', 'Đã xong') + main('cooldown-timer', 'Dẫn giãn cơ').replace('<button', `<button data-min="${b.minutes || 5}"`);
+    if (isInterval(b)) return side('train-set', 'Đã xong') + main('interval', 'Bấm giờ tập');
+    if (b.type === 'yoga_flow') return side('train-set', 'Đã xong') + main('yoga-start', 'Dẫn phần này');
+    return main('train-set', `Xong ${blockTitle(b, mode)[0].toLowerCase()}`);
+  }
+  // Nút lớn dưới màn: ghi hiệp, vòng hoặc cả mục, xong mục thì tự sang mục kế
+  function trainSet() {
+    const i = TRN.i, b = trainDay().blocks[i];
+    if (b.type === 'exercise') { const row = $('#trn-body .set.now'); if (row) completeSet(i, +row.dataset.set, row); return; }
+    if (b.type === 'circuit') { onRound(i, ((getLog(curDate, true).rounds[i]) || 0) + 1); return; }
+    onChk(i, true);
+  }
+  function trainAdvance(i, to) {
+    if (!TRN.on || TRN.i !== i) return;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    setTimeout(() => { if (!TRN.on || TRN.i !== i) return; const n = to === undefined ? trainNext(i) : to; if (n >= 0) trainGo(n); }, 420);
+  }
+  // Xong một hiệp: cặp bài làm liền thì qua lại giữa hai bài, không thì hết hiệp mới sang bài kế
+  function trainAfterSet(i, v, full) {
+    if (!TRN.on) return;
+    const blocks = trainDay().blocks, prev = blocks[i - 1];
+    if (v.superset_with_next && blocks[i + 1] && !trainDone(i + 1)) trainAdvance(i, i + 1);
+    else if (prev && prev.type === 'exercise' && variantOf(prev, modeFor(TRN.date)).superset_with_next && !trainDone(i - 1)) trainAdvance(i, i - 1);
+    else if (full) trainAdvance(i);
+  }
+  function onChk(i, on) {
+    buzz(15);
+    getLog(curDate, true).chk[i] = on;
+    save(); updateBlock(curDate, i); updateSessionBar(curDate); updateHabitsSection(curDate);
+    if (on) trainAdvance(i);
+  }
+  function onRound(i, n) {
+    unlockAudio(); buzz(15);
+    const log = getLog(curDate, true), b = sessionFor(curDate).day.blocks[i];
+    log.rounds[i] = n;
+    save(); updateBlock(curDate, i); updateSessionBar(curDate);
+    if (n < b.rounds) { keepAwake(true); startRest(secondsOf(b.rest_between_rounds), `Nghỉ giữa vòng, tiếp theo vòng ${n + 1}/${b.rounds}`, { round: n + 1, rounds: b.rounds }); }
+    else trainAdvance(i);
   }
 
   function renderSessionNote(date) {
@@ -2818,8 +2846,7 @@
     return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`;
   }
   function calIcons(cal, hasNote, st, moved) {
-    return (st === 'missed' ? '<em></em>' : '') + (moved ? UI.icon('moved') : '')
-      + (cal.measure ? UI.icon('scale') : '') + (cal.photo ? UI.icon('camera') : '') + (hasNote ? UI.icon('note') : '');
+    return (moved ? UI.icon('moved') : '') + (cal.photo ? UI.icon('camera') : (cal.measure ? UI.icon('scale') : '')) + (hasNote ? UI.icon('note') : '');
   }
   // Ô ngày trong Lịch. Đang xem một lịch không dùng thì ngày sắp tới hiện đúng nội dung của lịch đó
   function calCell(viewProg, cal, d, t) {
@@ -2857,16 +2884,7 @@
       }
     }
 
-    const legend = `<div class="legend cal-legend">
-      <span class="lg-done"><i></i>Đã tập</span>
-      <span class="lg-part"><i></i>Tập dở</span>
-      <span class="lg-miss"><em></em>Chưa tập</span>
-      <span class="lg-rest"><b>8</b>Ngày nghỉ</span>
-      <span>${UI.icon('moved')}Đã dời</span>
-      <span>${UI.icon('scale')}Cân đo</span>
-      <span>${UI.icon('camera')}Chụp ảnh</span>
-      <span>${UI.icon('note')}Có ghi chú</span>
-    </div>`;
+    const legend = `<div class="legend cal-legend"><span class="lg-done"><i></i>Đã tập</span><span class="lg-part"><i></i>Tập dở</span><span class="lg-miss"><i></i>Chưa tập</span><span>${UI.icon('scale')}Cân đo</span><span>${UI.icon('camera')}Chụp ảnh</span></div>`;
 
     if (range.weeks > 8) {
       const minYM = monthKeyOf(range.start);
@@ -3011,13 +3029,13 @@
   const libCountText = () => `Đang hiện ${filterLibraryList().length} ${curLibPlace() === 'yoga' ? 'tư thế' : 'bài'}`;
   function renderLibrary() {
     const place = curLibPlace(), f = libFilters(place);
+    const extra = (libEquip !== 'Tất cả') + (f.levels && libLevel !== 'Tất cả' ? 1 : 0);
     const chips = (list, cur, action) => `<div class="chips">${list.map(([id, lbl]) => `<button type="button" class="chip" data-action="${action}" data-val="${esc(id)}" aria-pressed="${cur === id}">${esc(lbl)}</button>`).join('')}</div>`;
-    return `<h1>Thư viện động tác</h1>
+    return `<h1>Động tác</h1>
       <div class="seg place-seg" role="group" aria-label="Nơi tập">${Object.entries(PLACES).map(([id, p]) => `<button type="button" data-action="lib-place" data-val="${id}" aria-pressed="${place === id}">${UI.icon(p.icon)} ${p.label.replace('Phòng gym', 'Gym')}</button>`).join('')}</div>
-      <input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="${place === 'yoga' ? 'Tìm tư thế (vd: chiến binh, bồ câu)' : 'Tìm bài hoặc nhóm cơ (vd: ngực, xô)'}" aria-label="Tìm động tác">
-      ${f.levels ? chips(f.levels, libLevel, 'lib-level') : ''}
+      <div class="lib-find"><input type="search" class="search-input" data-lib-search="1" value="${esc(libQuery)}" placeholder="${place === 'yoga' ? 'Tìm tư thế (vd: chiến binh, bồ câu)' : 'Tìm bài hoặc nhóm cơ (vd: ngực, xô)'}" aria-label="Tìm động tác"><button type="button" class="lib-filter" data-action="lib-more" aria-expanded="${libMore}" aria-label="Lọc thêm">${UI.icon('sliders')}${extra ? `<b>${extra}</b>` : ''}</button></div>
+      ${libMore ? `<div class="lib-more">${f.levels ? `<span>Mức</span>${chips(f.levels, libLevel, 'lib-level')}` : ''}<span>Dụng cụ</span>${chips(f.equips, libEquip, 'lib-equip')}</div>` : ''}
       ${chips(f.groups, libGroup, 'lib-group')}
-      ${chips(f.equips, libEquip, 'lib-equip')}
       <div class="muted small" id="lib-count" style="margin-top:6px">${libCountText()}</div>
       <div id="lib-results">${renderLibraryCards()}</div>`;
   }
@@ -3148,7 +3166,7 @@
     }
 
     const b = buddyStats();
-    let h = `<h1 class="sr-only">Tiến độ</h1><section class="hero short" data-tone="arms">
+    let h = `<h1>Tiến độ</h1><section class="hero short" data-tone="arms">
         <div class="hs-duo">
           <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'hs-buddy', 'prog')}</button>
           <div class="hs-big"><span>${esc(buddyName())} đang ở</span><strong>Cấp ${b.level}</strong>${levelPips(b.into)}<span>${b.left} buổi nữa lên cấp ${b.level + 1}</span></div>
@@ -3156,7 +3174,6 @@
         <div class="span-bar" role="img" aria-label="Đã qua ${pct}% chặng"><i style="width:${pct}%"></i></div>
         <div class="span-ends"><span>${dm(range.start)}</span><b>${range.isTet ? (daysLeft > 0 ? `${daysLeft} ngày nữa là Tết` : 'Chúc mừng năm mới') : `Còn ${daysLeft} ngày`}</b><span>${dm(range.isTet ? TET : range.end)}</span></div>
       </section>
-      <div class="outfits">${OUTFITS.map((o, i) => `<div class="outfit ${b.n >= o.at ? 'on' : 'locked'}">${buddyCanvas('idle', 'of-buddy', '', i + 1)}<b>${o.name}</b><span>${b.n >= o.at ? 'Đã mở' : `Còn ${o.at - b.n} buổi`}</span></div>`).join('')}</div>
       <div class="tiles">
         <div class="tile"><div class="v">${doneSessions}/${pastSessions.length}</div><div class="k">Buổi đã tập đến hôm nay</div></div>
         <div class="tile"><div class="v">${streak}</div><div class="k">Ngày liên tiếp không bỏ buổi</div></div>
@@ -3168,15 +3185,14 @@
     h += `<h2>Cân nặng</h2><div class="card">${lineChart('ch-w', measureSeries('weight'), 'kg', goals.weight, range)}</div>`;
     h += `<h2>Vòng bụng</h2><div class="card">${lineChart('ch-waist', measureSeries('waist'), 'cm', goals.waist, range)}</div>`;
 
+    h += `<h2>Đồ của ${esc(buddyName())}</h2><div class="outfits">${OUTFITS.map((o, i) => `<div class="outfit ${b.n >= o.at ? 'on' : 'locked'}">${buddyCanvas('idle', 'of-buddy', '', i + 1)}<b>${o.name}</b><span>${b.n >= o.at ? 'Đã mở' : `Còn ${o.at - b.n} buổi`}</span></div>`).join('')}</div>`;
     const mDates = [...new Set([...plannedMeasureDates, ...Object.keys(S.measures), ...extraMeasureDates])].sort();
-    h += `<h2>Số đo và mục tiêu</h2><div class="card">
-      <div class="muted small">Đặt mục tiêu để hiện đường đứt nét trên biểu đồ.</div>
+    h += `<h2>Sửa số liệu</h2><div class="opts">${optRow('p-goal', 'target', 'Mục tiêu cân và vòng bụng', goals.weight ? `${esc(goals.weight)} kg` : '', `<div class="muted small">Đặt mục tiêu để hiện đường đứt nét trên biểu đồ.</div>
       <div class="inline-inputs" style="margin-bottom:10px">
         <label>Cân mục tiêu (kg)<div class="field"><input inputmode="decimal" data-goal="weight" placeholder="${esc(weightPh)}" value="${esc(goals.weight ?? '')}"><span class="unit">kg</span></div></label>
         <label>Bụng mục tiêu (cm)<div class="field"><input inputmode="decimal" data-goal="waist" placeholder="nhập cm" value="${esc(goals.waist ?? '')}"><span class="unit">cm</span></div></label>
       </div>
-      ${!paceCheck.ok ? `<div class="pace-warn">${esc(paceCheck.message)}</div>` : ''}
-      <table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
+      ${!paceCheck.ok ? `<div class="pace-warn">${esc(paceCheck.message)}</div>` : ''}`)}${optRow('p-list', 'scale', 'Số đo từng ngày', '', `<table class="list"><thead><tr><th>Ngày</th><th>Cân (kg)</th><th>Bụng (cm)</th></tr></thead><tbody>
       ${mDates.map(d => { const m = S.measures[d] || {}; return `<tr><td>${wdShort(d)} ${dm(d)}</td>
         <td><input inputmode="decimal" data-measure="weight" data-date="${d}" value="${esc(m.weight ?? '')}" aria-label="Cân ngày ${dm(d)}"></td>
         <td><input inputmode="decimal" data-measure="waist" data-date="${d}" value="${esc(m.waist ?? '')}" aria-label="Vòng bụng ngày ${dm(d)}"></td></tr>`; }).join('')}
@@ -3185,8 +3201,7 @@
         <button type="button" class="btn sm primary" data-action="measure-today">+ Ghi số đo hôm nay</button>
         <input type="date" class="date-input" id="adhoc-measure-date" value="${t}" aria-label="Chọn ngày đo khác">
         <button type="button" class="btn sm" data-action="add-measure-date">+ Thêm ngày</button>
-      </div>
-    </div>`;
+      </div>`)}</div>`;
 
     h += `<h2>Ảnh trước và sau</h2><div class="card"><div class="habits">
       ${plannedPhotoDates.slice(0, 8).map(d => `<label class="habit"><input type="checkbox" class="check" data-action="photo" data-date="${d}" ${S.photos[d] ? 'checked' : ''}> ${wdShort(d)} ${dm(d)}${d === '2027-02-05' ? ' (ảnh kết quả)' : ''}${d < t && !S.photos[d] ? ' <span class="muted small">(chưa chụp)</span>' : ''}</label>`).join('')}
@@ -3224,9 +3239,9 @@
       });
     });
     const keys = Object.keys(best).sort();
-    if (keys.length || placeOf(range.prog) !== 'yoga') h += `<h2>Tạ từng bài</h2><div class="card">${keys.length ? `<table class="list"><thead><tr><th>Bài</th><th>Gần nhất</th><th>Nặng nhất</th></tr></thead><tbody>
+    if (keys.length || placeOf(range.prog) !== 'yoga') h += `<div class="opts" style="margin-top:20px">${optRow('p-best', 'trophy', 'Tạ từng bài', keys.length ? `${keys.length} bài` : '', keys.length ? `<table class="list"><thead><tr><th>Bài</th><th>Gần nhất</th><th>Nặng nhất</th></tr></thead><tbody>
       ${keys.map(k => { const r = best[k]; return `<tr><td>${esc(k)}</td><td class="num">${r.bw ? `${fmt(r.reps)} lần` : (r.last !== null ? fmt(r.last) + ' kg' : '–')}</td><td class="num">${r.bw ? '' : (r.max !== null ? fmt(r.max) + ' kg' : '–')}</td></tr>`; }).join('')}
-      </tbody></table>` : '<div class="muted small">Tập xong vài hiệp là bảng này sẽ có số liệu.</div>'}</div>`;
+      </tbody></table>` : '<div class="muted small">Tập xong vài hiệp là bảng này sẽ có số liệu.</div>')}</div>`;
     return h;
   }
 
@@ -3557,7 +3572,7 @@
       <h2>Các buổi trong tuần 1</h2><div class="prev-sess-list">${train.map(({ d, day }, k) => {
         const rows = poseRows(day.blocks.flatMap(b => b.steps || []));
         return `<details class="prev-sess" ${k ? '' : 'open'}><summary class="prev-sess-head"><span>${wdLong(d)}</span><span class="badge">${rows.length} tư thế, ${day.estimatedMinutes} phút</span></summary>
-          ${rows.map(r => `<button type="button" class="prev-ex-row" data-action="open-pose" data-pose="${esc(r.pose)}">${poseThumb(r.pose)}<span class="prev-ex-info"><b>${esc(r.pose)}</b><span>${r.time}</span></span></button>`).join('')}
+          ${rows.map(r => `<button type="button" class="prev-ex-row" data-action="open-pose" data-pose="${esc(r.pose)}"><i class="pic">${poseThumb(r.pose)}</i><span class="prev-ex-info"><b>${esc(r.pose)}</b><span>${r.time}</span></span></button>`).join('')}
         </details>`;
       }).join('')}</div>${previewButtons.replace('Đổi bài khác', 'Đổi bộ tư thế')}`;
   }
@@ -3583,7 +3598,7 @@
           <div class="prev-sess-head"><span>${esc(sk)}</span><span class="badge">≈ ${hit && hit.day ? hit.day.estimatedMinutes : p.params.minutes} phút</span></div>
           ${slots.map((sl, si) => {
             const cands = GEN.swapCandidates(p, 0, sk, si, CATALOG, RULES, S.profile || {}, 1);
-            return `<div class="prev-ex-row">${exThumb(sl.name)}
+            return `<div class="prev-ex-row"><i class="pic">${exThumb(sl.name)}</i>
               <div class="prev-ex-info"><b>${esc(sl.name)}</b><span>${sl.sets} hiệp · ${sl.reps_mode === 'hold_sec' ? `giữ ${sl.reps_min}–${sl.reps_max} giây` : (sl.reps_mode === 'amrap_leave_in_reserve' ? 'chừa 2 lần' : `${sl.reps_min}–${sl.reps_max} lần`)}</span></div>
               ${cands.length ? `<button type="button" class="link small" data-action="swap-ex-sheet" data-prog="preview" data-block-idx="0" data-sess="${esc(sk)}" data-slot="${si}" data-week="1">Đổi bài</button>` : ''}
             </div>`;
@@ -3682,6 +3697,10 @@
     <p><b>Muốn xóa:</b> mục Tài khoản, bấm Xóa tài khoản. Dữ liệu trên máy chủ bị xóa ngay.</p></div>
     <div class="actions"><button type="button" class="btn ghost block" data-action="close-sheet">Đóng</button></div>`);
 
+  // Hàng cài đặt: chạm để mở, nhớ hàng đang mở khi vẽ lại
+  const openRows = new Set();
+  const optRow = (id, icon, title, val, body) => `<details class="opt" data-row="${id}" ${openRows.has(id) ? 'open' : ''}><summary><span class="opt-ic">${UI.icon(icon)}</span><b>${title}</b><span class="opt-v">${val}</span>${UI.icon('chevronDown')}</summary><div class="opt-b">${body}</div></details>`;
+  document.addEventListener('toggle', ev => { const r = ev.target.dataset && ev.target.dataset.row; if (r) openRows[ev.target.open ? 'add' : 'delete'](r); }, true);
   function renderMore() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -3702,6 +3721,7 @@
       ? `Nhắc tập vào ${ap.params.trainingDays.map(d => WIZ_DOW_LBL[d]).join(', ')} đến ${dm(ap.endDate)} (báo trước 10 phút).`
       : `Tạo lịch lặp hằng ngày đến ${dm(TET)} (báo trước 10 phút) để thêm vào Lịch iPhone hoặc Google Calendar.`;
 
+    const yes = (on, txt) => (on ? txt : 'Tắt');
     return `<h1>Thêm</h1>
       ${renderAccount()}
       <h2>Lịch của tôi</h2>
@@ -3736,37 +3756,27 @@
           </div>`).join('')}
         </div>
       </div>
-
-      <h2>Giao diện</h2>
-      <div class="seg" role="group" aria-label="Giao diện sáng tối">
-        <button type="button" data-action="theme" data-theme="auto" aria-pressed="${S.theme === 'auto'}">Theo máy</button>
-        <button type="button" data-action="theme" data-theme="light" aria-pressed="${S.theme === 'light'}">Sáng</button>
-        <button type="button" data-action="theme" data-theme="dark" aria-pressed="${S.theme === 'dark'}">Tối</button>
-      </div>
-
-      <h2>Bạn tập</h2>
-      <div class="card buddy-card">
-        <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'bc-buddy', 'more')}</button>
-        <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Lân" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
-      </div>
-
-      <h2>Giọng huấn luyện viên</h2>
-      <div class="card" id="coach-card">${coachCard()}</div>
-
-      <h2>Nhạc nền</h2>
-      <div class="card" id="music-card">${musicCard()}</div>
-
-      <h2>Nhắc giờ tập trên điện thoại</h2>
-      <div class="card">
+      <h2>Khi tập</h2>
+      <div class="opts">
+        ${optRow('coach', 'sound', 'Giọng huấn luyện viên', yes(S.coach.on, S.coach.lang === 'en' ? 'English' : 'Tiếng Việt'), `<div class="card" id="coach-card">${coachCard()}</div>`)}
+        ${optRow('music', 'music', 'Nhạc nền', yes(S.music.calm || S.music.train, { low: 'Nhỏ', mid: 'Vừa', high: 'Lớn' }[S.music.vol]), `<div class="card" id="music-card">${musicCard()}</div>`)}
+        ${optRow('remind', 'bell', 'Nhắc giờ tập', esc(reminderTime), `<div class="card">
         <div class="muted small">${esc(icsDesc)}</div>
         <div class="measure-tools">
           <input type="time" class="time-input" data-reminder-time="1" value="${esc(reminderTime)}" aria-label="Giờ tập hằng ngày">
           <button type="button" class="btn primary sm" data-action="export-ics">${UI.icon('bell')} Tải lịch nhắc (.ics)</button>
         </div>
-      </div>
-
-      <h2>Chương trình tập</h2>
-      <div class="card">
+      </div>`)}
+        ${optRow('gear', 'today', 'Dụng cụ ở nhà', MODES[S.defaultMode], `<div class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-action="default-mode" data-mode="${k}" aria-pressed="${S.defaultMode === k}">${v}</button>`).join('')}</div>
+      <div class="muted small" style="margin-top:6px">Dùng cho lịch tập tại nhà. Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>`)}
+        ${optRow('food', 'protein', 'Đạm và nước', `${esc(goalsFor(todayISO()).protein)} g, ${esc(goalsFor(todayISO()).water)} ml`, `<div class="card">
+        <div class="muted small">Khi cộng đủ mục tiêu Đạm trong ngày, app tự động tick thói quen <b>Đủ đạm</b>.${programForDate(todayISO()) ? ' (Đang áp dụng cho lịch hiện tại.)' : ''}</div>
+        <div class="inline-inputs">
+          <label>Đạm mỗi ngày (g)<div class="field"><input inputmode="numeric" data-goal="protein" value="${esc(goalsFor(todayISO()).protein)}"><span class="unit">g</span></div></label>
+          <label>Nước mỗi ngày (ml)<div class="field"><input inputmode="numeric" data-goal="water" value="${esc(goalsFor(todayISO()).water)}"><span class="unit">ml</span></div></label>
+        </div>
+      </div>`)}
+        ${optRow('kinds', 'sparkles', 'Tập ở nhà, gym, yoga', '', `<div class="card">
         <div class="roadmap-list">${PROGRAMS.map(p => `<div class="roadmap-card ${p.status === 'active' ? 'active' : ''}">
           <div class="roadmap-head">
             <span>${esc(p.title)}</span>
@@ -3776,57 +3786,50 @@
           <div class="roadmap-eq">${p.equipmentPool.slice(0, 8).map(eq => `<span>${esc(eq.label)}</span>`).join('')}${p.equipmentPool.length > 8 ? `<span>và ${p.equipmentPool.length - 8} món khác</span>` : ''}</div>
           ${p.category !== 'home' ? `<button type="button" class="btn sm" style="margin-top:10px" data-action="open-wizard" data-place="${p.category}">Tạo lịch ${p.category === 'yoga' ? 'yoga' : 'gym'}</button>${p.category === 'yoga' ? ' <button type="button" class="btn sm" data-action="quick-yoga">Tập ngay</button>' : ''}` : ''}
         </div>`).join('')}</div>
+      </div>`)}
       </div>
-
-      <h2>Dụng cụ mặc định</h2>
-      <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-action="default-mode" data-mode="${k}" aria-pressed="${S.defaultMode === k}">${v}</button>`).join('')}</div>
-      <div class="muted small" style="margin-top:6px">Dùng cho lịch tập tại nhà. Mỗi ngày vẫn đổi riêng được ở màn Hôm nay.</div>
-
-      <h2>Mục tiêu đạm và nước</h2>
-      <div class="card">
-        <div class="muted small">Khi cộng đủ mục tiêu Đạm trong ngày, app tự động tick thói quen <b>Đủ đạm</b>.${programForDate(todayISO()) ? ' (Đang áp dụng cho lịch hiện tại.)' : ''}</div>
-        <div class="inline-inputs">
-          <label>Đạm mỗi ngày (g)<div class="field"><input inputmode="numeric" data-goal="protein" value="${esc(goalsFor(todayISO()).protein)}"><span class="unit">g</span></div></label>
-          <label>Nước mỗi ngày (ml)<div class="field"><input inputmode="numeric" data-goal="water" value="${esc(goalsFor(todayISO()).water)}"><span class="unit">ml</span></div></label>
-        </div>
-      </div>
-
-      <h2>Sao lưu dữ liệu</h2>
-      <div class="card">
+      <h2>Ứng dụng</h2>
+      <div class="opts">
+        ${optRow('theme', 'sun', 'Giao diện', { auto: 'Theo máy', light: 'Sáng', dark: 'Tối' }[S.theme] || 'Theo máy', `<div class="seg" role="group" aria-label="Giao diện sáng tối">
+        <button type="button" data-action="theme" data-theme="auto" aria-pressed="${S.theme === 'auto'}">Theo máy</button>
+        <button type="button" data-action="theme" data-theme="light" aria-pressed="${S.theme === 'light'}">Sáng</button>
+        <button type="button" data-action="theme" data-theme="dark" aria-pressed="${S.theme === 'dark'}">Tối</button>
+      </div>`)}
+        ${optRow('buddy', 'heart', 'Bạn tập', esc(buddyName()), `<div class="card buddy-card">
+        <button type="button" class="hs-pet" data-action="buddy-chat" aria-label="Chơi với ${esc(buddyName())}">${buddyCanvas('idle', 'bc-buddy', 'more')}</button>
+        <label>Tên bạn tập<div class="field"><input type="text" data-buddy-name="1" maxlength="14" placeholder="Lân" value="${esc((S.buddy && S.buddy.name) || '')}" autocomplete="off"></div></label>
+      </div>`)}
+        ${optRow('backup', 'note', 'Sao lưu dữ liệu', S.lastBackupAt ? (backupDays === 0 ? 'Hôm nay' : `${backupDays} ngày trước`) : (needBackupWarn && !(ACC && ACC.user) ? '<span class="opt-warn">Nên sao lưu</span>' : 'Chưa có'), `<div class="card">
         <div class="muted small">${ACC && ACC.user ? 'Lịch và nhật ký đã có trong tài khoản. File sao lưu giữ thêm cả ảnh tiến độ, vì ảnh chỉ nằm trên máy này.' : 'Dữ liệu chỉ nằm trong trình duyệt của máy này.'} ${backupStatus}</div>
         ${needBackupWarn && !(ACC && ACC.user) ? `<div class="backup-warn">Bạn đã tập ${totalDone} buổi và ${backupDays === null ? 'chưa sao lưu lần nào' : `đã ${backupDays} ngày chưa sao lưu`}. Hãy xuất file sao lưu để giữ an toàn dữ liệu!</div>` : ''}
         <div class="actions" style="display:grid;gap:8px;margin-top:10px">
           <button class="btn primary" id="export-btn" data-action="export">Xuất file sao lưu</button>
           <label class="btn" style="text-align:center">Nhập từ file sao lưu<input type="file" accept="application/json,.json" data-action="import" hidden></label>
         </div>
-      </div>
-
-      <h2>Tập khi không có mạng</h2>
-      <div class="card">
+      </div>`)}
+        ${optRow('offline', 'moved', 'Tập khi không có mạng', '', `<div class="card">
         <div class="muted small" id="precache-status">Tải trước toàn bộ ${readyMediaCount()} ảnh bài tập (${S.profile && S.profile.gender === 'female' ? 'ưu tiên bản nữ' : 'bản nam'}) và giọng huấn luyện viên (khoảng 20 MB) để tập kể cả khi tắt mạng.</div>
         <button class="btn block" style="margin-top:10px" data-action="precache-media" id="precache-btn">Tải sẵn ảnh và giọng về máy</button>
-      </div>
-
-      ${standalone ? '' : `<h2>Cài lên màn hình chính</h2><div class="card"><ol class="steps">
+      </div>`)}
+        ${standalone ? '' : optRow('install', 'calendarPlus', 'Cài lên màn hình chính', '', `<div class="card"><ol class="steps">
         ${isIOS
           ? '<li>Mở trang này bằng <b>Safari</b>.</li><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).</li><li>Chọn <b>Thêm vào MH chính</b>.</li>'
           : '<li>Mở trang này bằng <b>Chrome</b>.</li><li>Bấm <b>⋮</b> ở góc trên.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>'}
-        </ol><div class="muted small">Sau khi cài, app mở toàn màn hình và dùng được khi không có mạng.</div></div>`}
-
-      <h2>Bảng ghép tạ (1 quả)</h2>
-      <div class="card"><div class="muted small" style="margin-bottom:6px">${esc(WEIGHTS.note)}</div>
+        </ol><div class="muted small">Sau khi cài, app mở toàn màn hình và dùng được khi không có mạng.</div></div>`)}
+      </div>
+      <h2>Tra cứu</h2>
+      <div class="opts">
+        ${optRow('plates', 'scale', 'Bảng ghép tạ 1 quả', '', `<div class="card"><div class="muted small" style="margin-bottom:6px">${esc(WEIGHTS.note)}</div>
         <table class="list"><thead><tr><th>Tổng bánh</th><th>Mỗi đầu lắp</th></tr></thead><tbody>
         ${WEIGHTS.steps.map(s => `<tr><td class="num"><b>${fmt(s.kg)} kg</b></td><td>${renderPlateSVG(s.kg, true) || esc(s.each_end)}</td></tr>`).join('')}
-        </tbody></table></div>
-
-      <h2>Quy tắc tăng tạ</h2>
-      <div class="card small">
+        </tbody></table></div>`)}
+        ${optRow('rules', 'progress', 'Quy tắc tăng tạ', '', `<div class="card small">
         <p style="margin-top:0">Mỗi bài có khoảng lần, ví dụ 3×10–12. Khi <b>mọi hiệp</b> đều đạt số lần trên cùng, buổi sau app gợi ý lên mức tạ kế tiếp. Chưa đạt thì giữ tạ và cố thêm lần.</p>
         <p>Tạ đã 14,5 kg hoặc bài tay không: tăng độ khó (hạ chậm 3–4 giây, dừng 2 giây ở điểm khó, hoặc thêm 2–3 lần mỗi hiệp).</p>
         <p style="margin-bottom:0">Số tạ ghi là tổng bánh trên mỗi quả, chưa tính tay đòn. Bài có "/bên" thì ghi số lần của 1 bên.</p>
+      </div>`)}
       </div>
-
-      <h2>Khác</h2>
+      <div style="height:28px"></div>
       <button class="btn block" data-action="reset-all" style="color:var(--miss)">Xóa toàn bộ dữ liệu</button>
       <div class="muted small" style="margin-top:14px;text-align:center">Tập đến Tết · lịch hiện tại ${dm(range.start)}–${dm(range.end)}</div>`;
   }
@@ -3853,7 +3856,7 @@
       html += `<div class="prev-sess-list">${cands.map(c => {
         const m = getMedia(c.name);
         return `<div class="prev-ex-row">
-          ${exThumb(c.name)}
+          <i class="pic">${exThumb(c.name)}</i>
           <div class="prev-ex-info"><b>${esc(c.name)}</b><span>Mức ${c.level} · ${esc(((m || getInfo(c.name)) || {}).equipment || '')}</span></div>
           <button type="button" class="btn sm primary" data-action="apply-swap" data-prog="${esc(progId)}" data-block-idx="${blockIdx}" data-sess="${esc(sessKey)}" data-slot="${slotIdx}" data-week="${effWeek}" data-name="${esc(c.name)}">Chọn</button>
         </div>`;
@@ -3965,6 +3968,7 @@
     if (ev.key === 'Escape') {
       if ($('#lightbox').classList.contains('open')) closeLightbox();
       else if ($('#overlay').classList.contains('open')) closeSheet();
+      else trainClose();
     }
   });
 
@@ -4045,7 +4049,6 @@
         closeSheet();
         startYoga({ date: todayISO(), day: quick.day, quick: { goal: quick.goal } });
         break;
-      case 'weight-step': onWeightStep(+bi, +el.dataset.kg); break;
       case 'pick-one':
         el.parentElement.querySelectorAll('[data-action="pick-one"]').forEach(x => x.setAttribute('aria-pressed', x === el));
         break;
@@ -4113,36 +4116,21 @@
       case 'cue': {
         const c = document.getElementById(el.dataset.target);
         if (!c) break;
-        const open = !c.classList.contains('open');
-        c.classList.toggle('open', open);
-        el.setAttribute('aria-expanded', open ? 'true' : 'false');
-        el.innerHTML = `${open ? 'Ẩn hướng dẫn' : 'Hướng dẫn'} ${UI.icon('chevronDown')}`;
-        if (open) POSE.mountAll(c);
-        else POSE.sync();
+        TRN.cue = !c.classList.contains('open');
+        c.classList.toggle('open', TRN.cue);
+        el.setAttribute('aria-expanded', TRN.cue);
         break;
       }
-      case 'toggle-collapse': {
-        const key = `${curDate}_${bi}`;
-        if (expandedDoneBlocks.has(key)) expandedDoneBlocks.delete(key);
-        else expandedDoneBlocks.add(key);
-        updateBlock(curDate, +bi);
-        updateSessionBar(curDate);
-        break;
-      }
-      case 'toggle-all-done': {
-        const s = sessionFor(date);
-        if (!s || !s.day) break;
-        const p = sessionProgress(date, s.day, modeFor(date), getLog(date, false));
-        s.day.blocks.forEach((b, idx) => {
-          if (b.type === 'exercise') {
-            const key = `${date}_${idx}`;
-            if (p.anyExpanded) expandedDoneBlocks.delete(key);
-            else expandedDoneBlocks.add(key);
-          }
-        });
-        rerender();
-        break;
-      }
+      case 'train-open': trainOpen(bi === undefined ? undefined : +bi); break;
+      case 'train-close': trainClose(); break;
+      case 'train-go': trainGo(+bi); break;
+      case 'train-step': { const l = trainList(), n = l[l.indexOf(TRN.i) + +el.dataset.dir]; if (n !== undefined) trainGo(n); break; }
+      case 'train-next': { const n = trainNext(TRN.i); if (n >= 0) trainGo(n); break; }
+      case 'train-set': unlockAudio(); buzz(15); trainSet(); break;
+      case 'train-pic': TRN.sel = el.dataset.name; trainSync(); break;
+      case 'step': onStep(el); break;
+      case 'lib-more': libMore = !libMore; rerender(); break;
+      case 'music-btn': if (BGM && BGM.kind()) openSheet(`<div id="music-sheet">${musicSheet()}</div>`); else toggleMusic(); break;
       case 'set-tick': onSetTick(el); break;
       case 'warmup': {
         buzz(15);
@@ -4153,7 +4141,7 @@
         break;
       }
       case 'tempo': unlockAudio(); startTempo(+bi); break;
-      case 'coach-set-start': unlockAudio(); startGuide(+bi); break;
+      case 'coach-set-start': unlockAudio(); startGuide(+bi); if (TRN.on) $('#trn-scroll').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); break; // đang đếm thì phải thấy người mẫu
       case 'coach-pace': buzz(10); cyclePace(); break;
       case 'coach-toggle': toggleCoach(); if (BGM) BGM.apply(); break;
       case 'music-toggle': buzz(10); toggleMusic(); break;
@@ -4213,33 +4201,6 @@
         }).catch(() => {});
         break;
       case 'precache-media': precacheAllMedia(); break;
-      case 'chk': {
-        buzz(15);
-        const log = getLog(curDate, true);
-        log.chk[bi] = el.checked;
-        save();
-        updateBlock(curDate, +bi);
-        updateSessionBar(curDate);
-        updateHabitsSection(curDate);
-        break;
-      }
-      case 'round': {
-        unlockAudio(); buzz(15);
-        const log = getLog(curDate, true);
-        const n = +el.dataset.n;
-        const cur = log.rounds[bi] || 0;
-        log.rounds[bi] = cur >= n ? n - 1 : n;
-        save();
-        updateBlock(curDate, +bi);
-        updateSessionBar(curDate);
-        const day = sessionFor(curDate).day;
-        const b = day.blocks[bi];
-        if (log.rounds[bi] > cur && log.rounds[bi] < b.rounds) {
-          keepAwake(true);
-          startRest(secondsOf(b.rest_between_rounds), `Nghỉ giữa vòng · tiếp theo vòng ${log.rounds[bi] + 1}/${b.rounds}`, { round: log.rounds[bi] + 1, rounds: b.rounds });
-        }
-        break;
-      }
       case 'interval': {
         unlockAudio();
         const b = sessionFor(curDate).day.blocks[bi];
@@ -4267,7 +4228,7 @@
       case 'finish': {
         const log = getLog(date, true);
         log.done = true;
-        save(); closeSheet(); stopRest(); keepAwake(false);
+        save(); closeSheet(); trainClose(); stopRest(); keepAwake(false);
         if (BGM) BGM.stop(4);
         rerender();
         if (tab === 'today') {
@@ -4298,7 +4259,6 @@
       case 'play-back': chatView('play'); break;
       case 'chat-chip': chatChip(el); break;
       case 'chat-close': closeSheet(); break;
-      case 'go-session': { const bar = $('#session-bar'); if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
       case 'undone': { const log = getLog(date, false); if (log) { log.done = false; save(); } closeSheet(); rerender(); break; }
       case 'nutri-add': {
         const dp = +el.dataset.p || 0, dw = +el.dataset.w || 0;
@@ -4711,7 +4671,7 @@
     if (setRowEl) {
       const wIn = setRowEl.querySelector('input[data-field="w"]');
       const rIn = setRowEl.querySelector('input[data-field="r"]');
-      if (wIn && !set.w && wIn.placeholder && parseNum(wIn.placeholder) !== null) set.w = wIn.placeholder;
+      if (wIn && !set.w && parseNum(wIn.placeholder) > 0) set.w = wIn.placeholder;
       if (!set.r && v.reps_mode === 'reps') set.r = String(v.reps_min);
       if (rIn && rIn.value) set.r = rIn.value;
     }
@@ -4723,6 +4683,7 @@
     updateBlock(date, i);
     updateSessionBar(date);
     const doneCount = entry.sets.filter(x => x.ok).length;
+    trainAfterSet(i, v, doneCount >= v.sets);
     if (v.superset_with_next) {
       const nx = s.day.blocks[i + 1];
       if (nx && nx[mode]) HLV.saySuperset(nx[mode].name);
@@ -4817,8 +4778,6 @@
         if (pl) pl.innerHTML = renderPlateSVG(wVal) || esc(platesText(wVal));
         const wu50 = document.getElementById(`wu-w50-${i}`);
         const wu75 = document.getElementById(`wu-w75-${i}`);
-        const ws = document.getElementById(`ws-${i}`);
-        if (ws) ws.innerHTML = renderWeightSteps(curDate, i, v.name, entry.sets, '');
         if (k === 0 && wu50 && wu75 && wVal) {
           const m50 = nearestStepKg(wVal * 0.5, modeFor(curDate));
           const m75 = nearestStepKg(wVal * 0.75, modeFor(curDate));

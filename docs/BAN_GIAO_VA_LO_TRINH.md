@@ -6,6 +6,16 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2027-01-01 (tối) — Làm lại giao diện, nhạc nền (Claude, cache v29)
+- **Vì sao:** người dùng chê giao diện cũ xấu và rối. Đã xem cách bố trí của khoảng 20 app tập luyện rồi làm lại; chỉ học cách sắp xếp, không lấy hình hay thương hiệu của app nào.
+- **Màn tập (`#train`, `TRN` trong `app.js`):** mỗi lúc một bài. Các hàm `trainOpen`, `trainGo`, `trainSync`, `trainClose`. Mở màn thì `pushState`, nên nút Back của Android đóng màn tập chứ không thoát app. Cặp superset tự qua lại (`trainAfterSet`).
+- **Trang Hôm nay:** chỉ còn phần đầu (`renderHero`) và danh sách hàng (`renderRow`). Nhập số liệu nằm hết ở màn tập. `BLOCK_RENDERERS` nay vẽ cho màn tập. Cần vẽ lại một bài thì gọi `updateBlock(i)`.
+- **Màu:** một màu nhấn `--cta`, nền trung tính, nền phòng tập `--room`, `--floor`. Video và ảnh nền kem được nhân màu (`mix-blend-mode: multiply`) lên nền phòng tập nên không lộ khung. Ảnh nhỏ đặt trong `<i class="pic">`. Video mới phải giữ nền kem sáng, đồng đều, không thì lộ viền.
+- **Cài đặt và Tiến độ:** mỗi mục là một hàng mở ra (`optRow`), nhớ trạng thái mở ở `openRows`.
+- **Nhạc nền (`app/music.js`):** 12 bản CC0 của HoliznaCC0 ở `app/audio/music/` (`calm` cho yoga và giãn cơ, `drive` và `soft` lúc tập). Cài đặt ở `S.music`. Tự nhỏ lại khi huấn luyện viên nói.
+- **Kiểm thử:** 9 bộ trong `tools/` đều 0 lỗi. Edge ẩn ở 320, 360, 390px, sáng và tối, nam và nữ: đi trọn buổi tập tới màn hoàn thành, gym, đổi bài, yoga, giãn cơ, ngày nghỉ, mở trình tạo lịch; không tràn ngang, không lỗi console.
+- **Còn lại:** chưa thử iPhone/Android thật, nhất là nhạc và giọng phát cùng lúc. Nút tải sẵn chưa gồm nhạc.
+
 ### 2027-01-01 — Giọng thu sẵn lồng theo nhịp video (Claude, cache v28)
 - **Vì sao:** người dùng không thích giọng máy đọc tách rời video. Nay video chạy là giọng hô theo: "Hít vào, hạ xuống", "Thở ra, đẩy lên. Một"; giữ dáng và yoga thì "Hít vào, hai, ba, bốn". Động tác nào chậm thì hô dài hơn.
 - **Giọng:** nam và nữ miền Nam (giọng `Adam`, `Thục Đoan` của VieNeu-TTS v3 Turbo, giấy phép Apache-2.0, chạy ngay trên máy), do người dùng nghe và chọn. Hồ sơ nam nghe giọng nam, hồ sơ nữ nghe giọng nữ. Đủ tiếng Việt và tiếng Anh. Tệp ở `app/audio/<vi|en>/<m|f>/<gói>.m4a`: `m-` là động tác, `y-` là tư thế yoga, `c-` là câu dùng chung.

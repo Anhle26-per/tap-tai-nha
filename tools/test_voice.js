@@ -25,7 +25,7 @@ for (const lang of ['vi', 'en']) {
   }
 }
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-walk(path.join(ROOT, 'app/audio')).forEach(f => ok(files.has(f), `tệp thừa ${f}`, 'thừa'));
+walk(path.join(ROOT, 'app/audio')).filter(f => !f.startsWith(path.join(ROOT, 'app/audio/music'))).forEach(f => ok(files.has(f), `tệp thừa ${f}`, 'thừa'));
 const vids = walk(path.join(ROOT, 'app/video')).map(f => path.relative(path.join(ROOT, 'app/video'), f).replace(/\\/g, '/'));
 vids.forEach(f => { const b = D.beats[f]; ok(b && b.length % 2 === 1 && b.every((x, i) => !i || x - b[i - 1] > .35) && b[b.length - 1] < 12, `nhịp ${f}: ${b}`, 'nhịp'); });
 D.flip.forEach(s => ok(vids.includes(`exercises/${s}.mp4`), `flip lạ ${s}`));
