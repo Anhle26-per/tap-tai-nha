@@ -861,6 +861,7 @@ table.list input { width: 76px; min-height: 36px; border: 1px solid var(--line);
 .summary-tile {
   background: var(--surface-2); border-radius: 12px; padding: 10px 12px; text-align: center;
 }
+.summary-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .summary-tile b { display: block; font-size: 22px; font-weight: 800; color: var(--text); }
 .summary-tile span { font-size: 12px; color: var(--text-2); }
 

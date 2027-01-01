@@ -4286,7 +4286,7 @@
     const yoga = !!(s && s.day && s.day.kind === 'yoga');
     const tiles = yoga
       ? [[`${s.day.estimatedMinutes} phút`, 'Thời gian tập'], [poseRows(s.day.blocks.flatMap(x => x.steps || [])).length, 'Tư thế trong buổi']]
-      : [[st.setsDone, 'Hiệp đã xong'], [st.volumeKg ? `${fmt(st.volumeKg)} kg` : 'Tay không', 'Tổng tạ đã nâng']];
+      : [st.setsDone ? [st.setsDone, 'Hiệp đã xong'] : null, st.volumeKg ? [`${fmt(st.volumeKg)} kg`, 'Tổng tạ đã nâng'] : null].filter(Boolean);
     openSheet(`<div class="sum-stage" data-tone="${sessionTone(s && s.day, false)}">${buddyCanvas('cheer,flip,dance,laugh', 'sum-buddy')}</div>
       <h3 class="sum-title">${levelUp ? `${esc(buddyName())} lên cấp ${b.level}!` : 'Xong buổi rồi!'}</h3>
       <div class="muted sum-sub">Buổi ${esc(sessionName(s))} đã xong. ${newFit ? `Mở mới: ${newFit.name}.` : `${b.left} buổi nữa ${esc(buddyName())} lên cấp ${b.level + 1}.`}</div>
