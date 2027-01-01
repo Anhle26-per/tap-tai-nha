@@ -6,13 +6,13 @@
 
 ## Nhật ký bàn giao gần nhất
 
-### 2027-01-02 (tối) — Kiểm thử e2e và 9 lỗi tìm được (Claude, cache v30, CHƯA ĐẨY)
+### 2027-01-02 (tối) — Kiểm thử e2e và 9 lỗi tìm được (Claude, cache v30)
 - **Bộ chạy `tools/e2e/`** (xem `README.md` trong đó): bấm app thật trên Edge ẩn, 5 tệp theo luồng. Cả máy tối đa 2 Edge cùng lúc nhờ tệp khóa. Chỉ dùng Firebase giả. Ca hỏng thì mã thoát khác 0 và có ảnh ở `tools/e2e/out/`.
 - **Đã sửa:** đổi dụng cụ giữa bài không còn ghi hiệp vào bài khác tên (ghi theo `exView`); Back lúc đang dẫn chỉ tắt đồng hồ (`pushScreen`, `popScreen`, cờ `selfBack`); dẫn hết giãn cơ hoặc 40/20 thì tự ghi xong (`doneBlock`); nút ghi số đo mở đúng hàng; số đo ngoài khoảng hợp lý không lưu (`MEASURE_OK`) và trình tạo lịch báo rõ, không tự điền thay; dữ liệu có mục `null` không làm trắng màn (`normalizeState`); Đặt lại đạm nước chỉ gỡ tick do app tự bật (`nutrition[date].auto`).
 - **Gộp hai máy (`merge3`):** thói quen trong ngày và các hiệp của một bài gộp theo từng vị trí; một hiệp đi nguyên khối; cùng ô mà khác tên bài thì lấy một bên.
 - **Chưa kiểm được:** tiếng có phát ra thật không, iPhone/Android thật, Firebase và luật thật.
 
-### 2027-01-02 — Khởi động có dẫn, gọn Hôm nay, Tiến độ, Lịch (Claude, cache v30, CHƯA ĐẨY)
+### 2027-01-02 — Khởi động có dẫn, gọn Hôm nay, Tiến độ, Lịch (Claude, cache v30)
 - **5 động tác khởi động mới** có đủ ảnh, video nam nữ, lời Việt và Anh: `nghieng-co`, `xoay-vai`, `xoay-hong`, `xoay-co-tay-co-chan`, `hit-dat-xuong-ba-vai`. Tổng 474 video. Trong `ingest_video.py`: `SLOW` lấy đoạn khuỷu còn thẳng của hai video bả vai, `MIRROR` lật gương video cổ của nữ vì bản gốc chỉ nghiêng một bên.
 - **Khởi động (`app/warmup.js`, thuần hàm):** `WARM.build({ minutes, kind, machine, gym, limitations })` trả động tác và chuỗi bước cho `startGuidedSequence`. `kind` đoán từ nhóm động tác của các bài trong buổi (`WARM.kindOf`). Máy làm nóng ở phòng gym đọc từ lời dặn của khối (`WARM.machineOf`). Bước có `half` là `turn` (đổi chiều) hoặc `swap` (đổi bên) thì giọng nhắc ở giữa chừng. Lời đổi chiều ở `lines.turn`.
 - **Hôm nay:** phần dưới danh sách bài nằm trong `dayRows()`, mỗi việc một `optRow`. Số liệu đổi thì vẽ lại đúng hàng đó bằng `redrawRow()`.
