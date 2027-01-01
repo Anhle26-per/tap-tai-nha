@@ -82,7 +82,7 @@ for (const [slug, p] of Object.entries(coach.poses)) {
 const LINES = {
   ready: ['name', 'reps', 'sets', 'secs'], go: [], half: [], last3: [], lastRep: [], setDone: ['set', 'sets'],
   rest: ['name', 'secs'], rest10: ['name'], nextSet: ['name', 'set', 'sets', 'reps'], swap: [],
-  loopStart: ['name', 'secs'], loopHalf: [], loop10: [], workoutDone: [], yogaStart: ['name'], yogaSwap: [], yogaEnd: [],
+  loopStart: ['name', 'secs'], loopHalf: [], turn: [], loop10: [], workoutDone: [], yogaStart: ['name'], yogaSwap: [], yogaEnd: [],
 };
 sameKeys(coach.lines, Object.keys(LINES), 'lines');
 for (const [k, allowed] of Object.entries(LINES)) {

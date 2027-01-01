@@ -574,9 +574,25 @@ body.training { overflow: hidden; }
 .chat-form .chat-back { background: var(--surface-2); color: var(--text); }
 
 /* ---------- Lịch ---------- */
-.week { margin: 10px 0; background: var(--surface); border-radius: var(--radius); padding: 12px 8px 8px; }
+.week { margin: 8px 0; background: var(--surface); border-radius: var(--radius); }
+.week.now { box-shadow: inset 0 0 0 2px var(--cta); }
+.week > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; list-style: none; cursor: pointer; }
+.week > summary::-webkit-details-marker { display: none; }
+.week > summary > div:first-child { flex: 1; min-width: 0; }
+.week > summary b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.week > summary em { padding: 2px 9px; border-radius: 999px; background: var(--cta); color: var(--cta-ink); font-size: 13px; font-weight: 700; font-style: normal; white-space: nowrap; }
+.week > summary b span { font: inherit; color: inherit; white-space: nowrap; }
+.week > summary span { font-size: 14px; color: var(--text-2); }
+.week > summary > .ico-svg { flex: none; width: 18px; height: 18px; color: var(--text-2); transition: transform .2s var(--ease-out); }
+.week[open] > summary > .ico-svg { transform: rotate(180deg); }
+.wk-sum { display: grid; justify-items: end; gap: 5px; }
+.wk-dots { display: flex; gap: 4px; }
+.wk-dots i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-2); }
+.wk-dots .done { background: var(--cta); box-shadow: none; } .wk-dots .partial, .wk-dots .progress { background: var(--cta-soft); box-shadow: inset 0 0 0 1.5px var(--leaf); }
+.wk-dots .today { background: var(--text); box-shadow: none; }
+.wk-dots .rest, .wk-dots .skipped { width: 5px; height: 5px; margin: 2px; background: var(--text-2); box-shadow: none; opacity: .45; } .wk-dots .none { visibility: hidden; }
+.week-b { padding: 0 8px 8px; }
 .week-head { display: flex; align-items: baseline; gap: 10px; margin: 0 6px 8px; }
-.week-head b { font-size: 17px; font-weight: 800; }
 .week-head .link { padding: 0; }
 .grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .card > .grid7 { margin: 0 -8px; }
@@ -605,6 +621,7 @@ body.training { overflow: hidden; }
 /* ---------- Progress ---------- */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-radius: var(--radius); overflow: hidden; }
 .tile { background: var(--surface); padding: 14px 16px; }
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .tile .v { font-size: 30px; font-weight: 850; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tile .k { font-size: 14px; line-height: 1.3; color: var(--text-2); margin-top: 2px; }
 
@@ -1288,12 +1305,17 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .chal-t b { display: block; font-size: 17px; font-weight: 800; line-height: 1.3; }
 .chal-bar { height: 8px; margin: 7px 0 5px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .chal-bar i { display: block; height: 100%; border-radius: 4px; background: var(--cta); transition: width .4s; }
-.chal.on .medal, .badge-cell.on .medal { background: var(--cta); color: var(--cta-ink); }
+.chal.on .medal { background: var(--cta); color: var(--cta-ink); }
 .chal.on .medal .ico-svg { stroke-width: 3; }
 .badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; margin: 12px 0 0; padding: 18px 10px; border-radius: var(--radius); background: var(--surface); }
 .badge-cell { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
-.badge-cell .medal { width: 56px; height: 56px; margin-bottom: 5px; background: var(--surface-2); color: var(--text-2); }
-.badge-cell .medal .ico-svg { width: 26px; height: 26px; }
+/* Huy hiệu: dáng linh thú trong vòng tròn, viền chạy theo phần đã đạt */
+.medal.pet { position: relative; width: 56px; height: 56px; background: var(--cta); }
+.medal.pet::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: url(img/badges.webp) var(--x) var(--y) / 400% 300% no-repeat var(--room); }
+.badge-cell .medal.pet { width: 84px; height: 84px; margin-bottom: 6px; background: conic-gradient(var(--cta) var(--p), var(--surface-2) 0); }
+.badge-cell:not(.on) .medal.pet::before { background-color: var(--surface-2); background-blend-mode: normal; filter: grayscale(1); opacity: .45; }
+.badge-cell:not(.on) .medal.pet::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--surface); z-index: 0; }
+.badge-cell .medal.pet::before { z-index: 1; }
 .badge-cell b { font-size: 14px; font-weight: 700; line-height: 1.25; }
 .badge-cell span { font-size: 13px; color: var(--text-2); }
 .win-rows { display: grid; gap: 12px; margin: 12px 0 0; text-align: left; }
@@ -1331,3 +1353,7 @@ button.prev-ex-row { width: 100%; text-align: left; color: inherit; cursor: poin
 .cir-avs { display: flex; } .cir-avs .cir-av { width: 34px; height: 34px; font-size: 14px; border: 2px solid var(--surface); } .cir-avs .cir-av + .cir-av { margin-left: -10px; }
 .cir-field { display: block; margin: 14px 0; } .cir-field span { display: block; margin-bottom: 6px; font-weight: 700; }
 .cir-field input { width: 100%; min-height: 50px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; }
+.invite { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
+.invite p { flex: 1; min-width: 0; margin: 0; } .invite b { display: block; font-size: 16px; font-weight: 800; } .invite span { display: block; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.invite .btn { flex: none; }
+#day-rows .chal { margin: 0; padding: 6px 0 0; } #day-rows .extra-card { margin: 0; padding: 0; }

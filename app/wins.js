@@ -47,7 +47,7 @@
   ];
   function badges(stats, owned) {
     const own = owned || {};
-    return BADGES.map(b => { const have = Math.max(0, num(stats && stats[b.stat])); return { ...b, have: Math.min(b.need, have), on: !!own[b.id] || have >= b.need, at: own[b.id] || 0 }; });
+    return BADGES.map((b, n) => { const have = Math.max(0, num(stats && stats[b.stat])); return { ...b, n, have: Math.min(b.need, have), on: !!own[b.id] || have >= b.need, at: own[b.id] || 0 }; });
   }
 
   // Thử thách tuần. unit chỉ để hiện chữ; ctx quyết định thử thách nào hợp với lịch đang dùng

@@ -2243,6 +2243,76 @@
       "breath": "Breathe steadily, never hold your breath.",
       "down": "",
       "up": ""
+    },
+    "nghieng-co": {
+      "name": "Neck tilts",
+      "kind": "loop",
+      "setup": "Stand tall with your hands on your hips and your shoulders low. Tilt your head slowly from side to side.",
+      "cues": [
+        "Ear toward your shoulder.",
+        "Keep your shoulders still.",
+        "Pause in the middle."
+      ],
+      "fix": "Go slowly, and only as far as it feels easy.",
+      "breath": "Breathe out as you tilt, in as you return.",
+      "down": "",
+      "up": ""
+    },
+    "xoay-vai": {
+      "name": "Arm circles",
+      "kind": "loop",
+      "setup": "Arms out to your sides at shoulder height, standing tall. Draw smooth circles from your shoulders.",
+      "cues": [
+        "Keep both circles even.",
+        "Shoulders away from your ears.",
+        "Reverse direction halfway."
+      ],
+      "fix": "If your shoulders get tired, lower your arms and make smaller circles.",
+      "breath": "Breathe steadily with your circles.",
+      "down": "",
+      "up": ""
+    },
+    "xoay-hong": {
+      "name": "Hip circles",
+      "kind": "loop",
+      "setup": "Feet shoulder width apart, hands on your hips, knees soft. Draw a big slow circle with your hips.",
+      "cues": [
+        "Keep your head almost still.",
+        "Finish the whole circle slowly.",
+        "Reverse direction halfway."
+      ],
+      "fix": "Make the circle smaller if your lower back pinches.",
+      "breath": "Breathe steadily and relax your belly.",
+      "down": "",
+      "up": ""
+    },
+    "xoay-co-tay-co-chan": {
+      "name": "Wrist and ankle rolls",
+      "kind": "loop",
+      "setup": "Clasp your hands in front of your chest and rest one foot on its toes. Roll your wrists and your heel together.",
+      "cues": [
+        "Keep your wrists loose.",
+        "Toes stay in one place.",
+        "Switch feet halfway."
+      ],
+      "fix": "Hold a wall if you need help with balance.",
+      "breath": "Breathe steadily, shoulders relaxed.",
+      "down": "",
+      "up": ""
+    },
+    "hit-dat-xuong-ba-vai": {
+      "name": "Scapular push up",
+      "kind": "loop",
+      "setup": "High plank, hands under your shoulders, elbows straight. Let your chest sink a little, then push the floor away.",
+      "cues": [
+        "Elbows stay straight.",
+        "Only your shoulder blades move.",
+        "Keep your hips still."
+      ],
+      "fix": "Drop to your knees if your hips start to sag.",
+      "breath": "Breathe in as you sink, out as you push.",
+      "down": "",
+      "up": ""
     }
   },
   "poses": {
@@ -3187,6 +3257,14 @@
       "We're done. Have a peaceful day.",
       "Thank your body for today.",
       "Sit up slowly and have some warm water."
+    ],
+    "turn": [
+      "Now reverse direction.",
+      "Halfway. Go the other way.",
+      "Change direction.",
+      "First half done, circle the other way.",
+      "Switch and circle back the other way.",
+      "Half left, reverse it."
     ]
   }
 }

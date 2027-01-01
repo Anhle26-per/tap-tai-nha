@@ -6,6 +6,13 @@
 
 ## Nhật ký bàn giao gần nhất
 
+### 2027-01-02 — Khởi động có dẫn, gọn Hôm nay, Tiến độ, Lịch (Claude, cache v30, CHƯA ĐẨY)
+- **CÒN THIẾU:** ảnh và video nam, nữ của 5 động tác mới (`nghieng-co`, `xoay-vai`, `xoay-hong`, `xoay-co-tay-co-chan`, `hit-dat-xuong-ba-vai`). Video đã quay trong Flow, chờ tải về. Chưa có thì `node tools/test_warmup.js` báo 5 lỗi và **không được đẩy**.
+- **Khởi động (`app/warmup.js`, thuần hàm):** `WARM.build({ minutes, kind, machine, gym, limitations })` trả động tác và chuỗi bước cho `startGuidedSequence`. `kind` đoán từ nhóm động tác của các bài trong buổi (`WARM.kindOf`). Máy làm nóng ở phòng gym đọc từ lời dặn của khối (`WARM.machineOf`). Bước có `half` là `turn` (đổi chiều) hoặc `swap` (đổi bên) thì giọng nhắc ở giữa chừng. Lời đổi chiều ở `lines.turn`.
+- **Hôm nay:** phần dưới danh sách bài nằm trong `dayRows()`, mỗi việc một `optRow`. Số liệu đổi thì vẽ lại đúng hàng đó bằng `redrawRow()`.
+- **Lịch:** mỗi tuần là `<details class="week">`, tuần này mở sẵn. Số tuần bắt đầu từ 2 là theo giáo án gốc, không phải lỗi.
+- **Tiến độ:** ô, biểu đồ nào chưa có số thì không hiện; chưa có số đo thì hiện một lời mời ghi số đo.
+
 ### 2027-01-01 (khuya, tiếp) — Món ăn, tổng kết chặng, nhóm bạn (Claude, cache v30)
 - **Món ăn (`app/food.js`, thuần hàm):** `FOOD.suggest(số gam thiếu, giờ, S.food, seed)` trả tối đa ba lựa chọn cho bữa sắp ăn, mỗi bữa nhắm tối đa 40 g, một bữa tối đa một ly uống. Số gam đạm là ước tính làm tròn theo bảng dinh dưỡng phổ biến, không phải số đo từng món; giữ câu nhắc người bệnh thận hỏi bác sĩ.
 - **Tổng kết (`chapterStats`, `chapterSheet`, `chapterNext` trong `app.js`):** mở từ Tiến độ bất cứ lúc nào, tự mời ở Hôm nay khi hết lịch. `WINS.nextPlan()` gợi ý số buổi, phút, mức; chỉ điền sẵn vào trình tạo lịch, không tự tạo lịch. Yoga chỉ có tổng kết, chưa gợi ý lịch.

@@ -311,7 +311,7 @@
     };
     // Lời của một động tác: lời riêng nếu có, không thì rút từ cue và mistakes
     function move(name) {
-      const base = plainName(name), info = infoOf(base), own = data().moves[info.slug] || {}, vi = DATAS.vi.moves[info.slug] || {};
+      const base = plainName(name), info = infoOf(base), own = data().moves[info.slug] || data().poses[info.slug] || {}, vi = DATAS.vi.moves[info.slug] || (DATAS.vi.poses[info.slug] ? { kind: 'loop' } : {});
       const st = isEn() ? [] : sentences(info.cue);
       const pair = (WORDS.find(([re]) => re.test(base)) || []).slice(1);
       const w = vi.down || vi.up ? [vi.down, vi.up] : (pair.length ? pair : (BY_PATTERN[info.pattern] || ['', '']));
@@ -418,11 +418,11 @@
         [m.setup, lv === 2 ? m.cues[0] : ''].forEach(t => { const k = t && lv && !swap ? est(tidy(t)) : Infinity; if (k < room) { room -= k; list.push(t); } });
         return say(list, { scope, cut: true });
       }
-      const half = seq.calm && /đổi (chân|tay|bên)/i.test(m.info.cue || '');
+      const half = ph.half || (seq.calm && /đổi (chân|tay|bên)/i.test(m.info.cue || '') ? 'swap' : '');
       const tip = i => () => say(m.cues[i % Math.max(1, m.cues.length)] || '', { pri: PRI.TIP, scope, fit: (s * (i ? 1 : .5) - 4) * 1000 });
       if (lv && s >= 15) at(4, tip(0));
       if (lv === 2 && s >= 30) at(s * .3, () => say(m.breath, { pri: PRI.TIP, scope, fit: s * 180 }));
-      if (s >= 20) at(s / 2, () => say(half ? line('swap', V) : (seq.calm ? T().calm.half : line('loopHalf', V, H)), { scope }));
+      if (s >= 20) at(s / 2, () => say(half ? line(half, V) : (seq.calm ? T().calm.half : line('loopHalf', V, H)), { scope }));
       if (lv === 2 && s >= 30) at(s * .5 + 4, () => say(seq.calm ? m.cues[1] || '' : (m.info.gentle ? choose('gentle', T().gentle) : choose('keep', T().keep.filter(t => !H.hold || !/nhịp|rhythm/.test(t)))), { pri: PRI.CHEER, scope, fit: (s * .5 - 14) * 1000 }));
       if (s >= 25) at(s - 10, () => say(seq.calm ? T().plain.loop10 : line('loop10', V, H), { scope, fit: 6500 }));
       return say(seq.calm ? T().calm.go : line('loopStart', V, H), { scope, cut: true });

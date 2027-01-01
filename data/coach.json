@@ -2240,6 +2240,76 @@
    "breath": "Hít vào nở ngực, thở ra thả vai.",
    "down": "",
    "up": ""
+  },
+  "nghieng-co": {
+   "kind": "loop",
+   "setup": "Đứng thẳng, hai tay chống hông, vai buông thấp. Nghiêng đầu chậm sang từng bên.",
+   "cues": [
+    "Tai tiến về vai, vai đứng yên.",
+    "Về giữa rồi mới đổi bên.",
+    "Mắt nhìn thẳng ra trước.",
+    "Thấy căng nhẹ là đủ."
+   ],
+   "fix": "Đi thật chậm, chỉ nghiêng tới chỗ còn dễ chịu.",
+   "breath": "Thở ra khi nghiêng, hít vào khi về giữa.",
+   "down": "",
+   "up": ""
+  },
+  "xoay-vai": {
+   "kind": "loop",
+   "setup": "Dang hai tay ngang vai, người đứng thẳng. Vẽ vòng tròn vừa phải từ khớp vai.",
+   "cues": [
+    "Vòng tròn đều tay hai bên.",
+    "Vai hạ thấp, xa tai.",
+    "Bụng siết nhẹ, lưng thẳng.",
+    "Nửa sau mình xoay ngược lại."
+   ],
+   "fix": "Mỏi vai thì hạ tay thấp hơn và vẽ vòng nhỏ lại.",
+   "breath": "Thở đều theo vòng tay.",
+   "down": "",
+   "up": ""
+  },
+  "xoay-hong": {
+   "kind": "loop",
+   "setup": "Hai chân rộng bằng vai, tay chống hông, gối hơi chùng. Vẽ vòng tròn lớn bằng hông.",
+   "cues": [
+    "Đầu giữ gần như đứng yên.",
+    "Đi hết vòng, thật chậm.",
+    "Hai bàn chân bám chắc sàn.",
+    "Nửa sau mình xoay ngược lại."
+   ],
+   "fix": "Vòng nhỏ lại nếu thấy cộm ở lưng dưới.",
+   "breath": "Thở đều, thả lỏng bụng.",
+   "down": "",
+   "up": ""
+  },
+  "xoay-co-tay-co-chan": {
+   "kind": "loop",
+   "setup": "Đan hai tay trước ngực, một mũi chân chạm sàn. Cuộn cổ tay và xoay gót chân cùng lúc.",
+   "cues": [
+    "Cổ tay cuộn mềm, không gồng.",
+    "Mũi chân giữ nguyên một chỗ.",
+    "Sức nặng dồn vào chân trụ.",
+    "Giữa chừng mình đổi chân."
+   ],
+   "fix": "Khó giữ thăng bằng thì vịn tường rồi xoay từng chân.",
+   "breath": "Thở đều, vai thả lỏng.",
+   "down": "",
+   "up": ""
+  },
+  "hit-dat-xuong-ba-vai": {
+   "kind": "loop",
+   "setup": "Chống tay cao, tay ngay dưới vai, khuỷu thẳng. Cho ngực hạ nhẹ rồi đẩy sàn cho lưng trên đầy lên.",
+   "cues": [
+    "Khuỷu luôn thẳng.",
+    "Chỉ bả vai chuyển động.",
+    "Hông và đầu đứng yên.",
+    "Đẩy sàn ra xa ở trên cùng."
+   ],
+   "fix": "Chống gối xuống sàn nếu hông bị võng.",
+   "breath": "Hít vào khi hạ, thở ra khi đẩy.",
+   "down": "",
+   "up": ""
   }
  },
  "poses": {
@@ -3126,6 +3196,14 @@
    "Mình xong rồi, chúc bạn thật an yên.",
    "Cảm ơn cơ thể bạn đã đi cùng hôm nay.",
    "Ngồi dậy chậm thôi, uống chút nước ấm nhé."
+  ],
+  "turn": [
+   "Giờ mình xoay ngược lại.",
+   "Nửa sau, đổi chiều nhé.",
+   "Đổi chiều nào.",
+   "Xong nửa đầu, xoay chiều kia.",
+   "Xoay sang chiều ngược lại nhé.",
+   "Còn nửa nữa, đổi chiều đi."
   ]
  }
 }
