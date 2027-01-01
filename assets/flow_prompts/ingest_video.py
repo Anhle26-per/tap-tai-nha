@@ -26,7 +26,8 @@ from home_female import LOOP  # noqa: E402
 from video_prompts import CYCLIC  # noqa: E402
 
 # Khung đầu trùng khung cuối: giữ nguyên cả video, không phát ngược
-LOOPED = ({f"G{g}-{s}" for g in "MF" for s in CYCLIC} | {f"GF-{s}" for s in LOOP} | {"GF-russian-twist", "GF-hollow-hold", "GF-superman", "GF-nhon-bap-chan-1-chan", "GF-nhon-bap-chan-tay-khong"}) - {"GF-da-chan-luan-phien"}
+LOOPED = ({f"G{g}-{s}" for g in "MF" for s in CYCLIC} | {f"GF-{s}" for s in LOOP} | {"GF-russian-twist", "GF-hollow-hold", "GF-superman", "GF-nhon-bap-chan-1-chan", "GF-nhon-bap-chan-tay-khong"}
+          | {f"G{g}-{s}" for g in "MF" for s in ("nghieng-co", "xoay-vai", "xoay-hong", "xoay-co-tay-co-chan")}) - {"GF-da-chan-luan-phien"}
 
 W, H = 160, 90
 OUT_W, OUT_H = 960, 540
@@ -83,7 +84,9 @@ PICK = {
 
 
 # Thời điểm lấy hai tư thế cho ảnh ghép, khi đoạn CUT không cho thấy rõ động tác
-PAIR_AT = {"GM-xach-ta-di-bo": (0, 0.45), "GM-keo-xa-am": (0, 4), "GF-superman": (0, 1.0), "GF-hollow-hold": (0, 2.1),
+PAIR_AT = {"GM-nghieng-co": (0.95, 3.0), "GF-nghieng-co": (0.1, 2.3), "GM-xoay-vai": (0.05, 1.0), "GF-xoay-vai": (1.2, 1.85), "GM-xoay-hong": (0.75, 1.4),
+           "GF-xoay-hong": (0.65, 1.5), "GM-xoay-co-tay-co-chan": (0.05, 1.4), "GF-xoay-co-tay-co-chan": (0.05, 1.3),
+           "GM-xach-ta-di-bo": (0, 0.45), "GM-keo-xa-am": (0, 4), "GF-superman": (0, 1.0), "GF-hollow-hold": (0, 2.1),
            "GF-nhon-bap-chan-1-chan": (1.1, 0.1), "GF-nhon-bap-chan-tay-khong": (1.1, 0.1)}
 
 
@@ -154,6 +157,12 @@ def dest(key):
     return ROOT / base / ("f/" if g == "F" else "") / f"{slug}.mp4"
 
 
+# Chỉ lấy đoạn khuỷu còn thẳng (sau đó người mẫu gập tay), chiếu chậm lại: (đầu, cuối, hệ số chậm)
+SLOW = {"GF-hit-dat-xuong-ba-vai": (0.62, 1.34, 1.9), "GM-hit-dat-xuong-ba-vai": (0.1, 0.72, 2.1)}
+# Video chỉ nghiêng một bên: đi rồi về, sau đó tới bản lật gương, hòa hình lúc đầu thẳng: (đầu, cuối, hệ số nhanh)
+MIRROR = {"GF-nghieng-co": (0.1, 2.75, 0.72)}
+
+
 def turn_time(path):
     """Lúc người tập ở cuối nhịp: thời điểm khung hình khác khung đầu nhiều nhất."""
     raw = subprocess.run(
@@ -175,6 +184,8 @@ def big_frame(path, t):
 
 def span(kind_key, src):
     """Đoạn lấy từ video: đầu nhịp và cuối nhịp."""
+    if kind_key in SLOW:
+        return SLOW[kind_key][:2]
     return CUT.get(kind_key) or (0, turn_time(src))
 
 
@@ -234,7 +245,17 @@ def encode_one(item):
     out.parent.mkdir(parents=True, exist_ok=True)
     slug = key[3:]
     size = f"scale={OUT_W}:{OUT_H}:flags=lanczos,fps=24"
-    if key in LOOPED:
+    if key in SLOW:
+        t0, t1, k = SLOW[key]
+        fc = (f"[0:v]{size},trim={t0}:{t1},setpts={k}*(PTS-STARTPTS),minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir,split[f][t];"
+              f"[t]reverse[r];[f][r]concat=n=2:v=1,fps=24[v]")
+    elif key in MIRROR:
+        t0, t1, k = MIRROR[key]
+        n, x = 2 * k * (t1 - t0), .25                # một bên dài n giây
+        fc = (f"[0:v]{size},trim={t0}:{t1},setpts={k}*(PTS-STARTPTS),fps=24,split[f][t];[t]reverse[r];[f][r]concat=n=2:v=1,fps=24,split=3[a][b][c];"
+              f"[a]trim={n / 2:.3f},setpts=PTS-STARTPTS,settb=1/24[a1];[b]hflip,settb=1/24[b1];[c]trim=0:{n / 2:.3f},setpts=PTS-STARTPTS,settb=1/24[c1];"
+              f"[a1][b1]xfade=duration={x}:offset={n / 2 - x:.3f},settb=1/24[ab];[ab][c1]xfade=duration={x}:offset={1.5 * n - 2 * x:.3f},fps=24[v]")
+    elif key in LOOPED:
         fc = f"[0:v]{size}[v]"
     elif key[0] == "Y":
         # Yoga: phát ngược (vào thế) rồi phát xuôi (ra thế)

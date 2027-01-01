@@ -26,7 +26,8 @@ def beats(f):
                 j += 1
             marks.append(round((n if j == n - 1 else (i + j) / 2) / FPS, 2))
             far = False
-    return marks if len(marks) > 2 else [0.0, round(n / 2 / FPS, 2), round(n / FPS, 2)]
+    # Hai mốc sát nhau là do xoay nhỏ, hình ít đổi nên đo bị nhiễu: chia đôi cả vòng
+    return marks if len(marks) > 2 and min(b - a for a, b in zip(marks, marks[1:])) > .35 else [0.0, round(n / 2 / FPS, 2), round(n / FPS, 2)]
 
 
 if __name__ == "__main__":

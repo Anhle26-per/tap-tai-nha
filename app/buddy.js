@@ -34,6 +34,8 @@ window.Buddy = (() => {
     [/^đạp đùi/i, 'squat'], [/^đá đùi trước/i, 'knees'], [/^(cuốn đùi|đá mông cáp)/i, 'kick'], [/^kéo cáp qua háng/i, 'hinge'], [/^dạng hông/i, 'sideleg'],
     [/^gập bụng cáp/i, 'crunch'], [/^nâng gối ghế treo/i, 'hangknee'], [/^chống xoay cáp/i, 'frontraise'],
     [/^(đi bộ dốc|máy trượt elip)/i, 'knees'], [/^chèo thuyền/i, 'row'],
+    // Khởi động
+    [/^(nghiêng cổ|xoay vai)/i, 'stshoulder'], [/^xoay (hông|cổ tay)/i, 'knees'], [/^mèo bò/i, 'birddog'],
     // Giãn cơ
     [/kéo gót|giãn đùi trước/i, 'stquad'], [/bồ câu/i, 'stpigeon'], [/giãn ngực/i, 'stchest'], [/giãn vai/i, 'stshoulder'], [/em bé/i, 'stchild'], [/rắn hổ mang/i, 'stcobra'], [/gập người|giãn đùi sau/i, 'stham'], [/giãn/i, 'idle'],
     [/plank nghiêng/i, 'sideplank'], [/hollow/i, 'hollow'], [/chặt củi/i, 'chop'], [/chống đẩy ghế/i, 'dip'], [/burpee/i, 'burpee'],
